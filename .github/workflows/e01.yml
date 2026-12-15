@@ -1,4 +1,4 @@
-name: Fundação E01
+name: Agrobanc E01 e E02
 on: [push, pull_request]
 permissions:
   contents: read
@@ -32,3 +32,16 @@ jobs:
           export PATH="$MYSQL_BASE/sbin:$PATH"
           export LD_LIBRARY_PATH="$MYSQL_BASE/lib64:$MYSQL_BASE/lib64/mysql/private"
           php testes/laboratorio.php --mysql-8037
+      - name: Preparar instalação do domínio principal
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: agrobanc-www
+          if-no-files-found: error
+          path: |
+            entrega/www/raiz-www.zip
+            entrega/www/agrobanc_privado.zip
+            entrega/www/001_fundacao.sql
+            entrega/www/002_revisoes.sql
+            entrega/www/003_publicacao.sql
+            entrega/www/SHA256.txt
+            docs/WWW.md

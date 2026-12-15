@@ -1,0 +1,56 @@
+<?php
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+chdir(dirname(__DIR__));
+$destino = 'entrega/www';
+if (!is_dir($destino) && !mkdir($destino, 0750, true)) {
+    throw new RuntimeException('Sem pasta de entrega.');
+}
+$grupos = [
+    'publico/www' => ['index.php', 'feira.css', 'feira.js', 'ligacao.php'],
+    'privado' => ['Feira/Catalogo.php', 'Feira/config.exemplo.php', 'Persistencia/Conexao.php',
+        'Nucleo/carregar.php', 'Nucleo/Contratos.php', 'Nucleo/Motor.php', 'Nucleo/Precos.php', 'Nucleo/Resultado.php'],
+];
+$manifesto = '';
+foreach ($grupos as $raiz => $lista) {
+    $nome = $raiz === 'privado' ? 'agrobanc_privado.zip' : 'raiz-www.zip';
+    $zip = new ZipArchive();
+    if ($zip->open("$destino/$nome", ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+        throw new RuntimeException('Falha ao abrir pacote.');
+    }
+    foreach ($lista as $arquivo) {
+        $caminho = "$raiz/$arquivo";
+        if (realpath($caminho) !== getcwd() . "/$caminho" || !$zip->addFile($caminho, $arquivo)) {
+            throw new RuntimeException("Origem inválida em $arquivo");
+        }
+        $zip->setMtimeName($arquivo, 1609459200);
+    }
+    if (!$zip->close() || $zip->open("$destino/$nome", ZipArchive::CHECKCONS) !== true || $zip->numFiles !== count($lista)) {
+        throw new RuntimeException("Pacote inválido em $nome");
+    }
+    foreach ($lista as $arquivo) {
+        if ($zip->getFromName($arquivo) !== file_get_contents("$raiz/$arquivo")) {
+            throw new RuntimeException('Arquivos divergentes.');
+        }
+    }
+    $zip->close();
+    $manifesto .= hash_file('sha256', "$destino/$nome") . "  $nome\n";
+}
+foreach (['001_fundacao', '002_revisoes', '003_publicacao'] as $nome) {
+    $arquivo = "banco/migracoes/$nome.sql";
+    [$corpo, $registro] = explode("-- REGISTRO\n", file_get_contents($arquivo));
+    if (!str_contains($registro, hash('sha256', $corpo)) || !copy($arquivo, "$destino/$nome.sql")) {
+        throw new RuntimeException('Migração divergente.');
+    }
+    $manifesto .= hash_file('sha256', $arquivo) . "  $nome.sql\n";
+}
+foreach (['usuario', 'senha', 'banco'] as $campo) {
+    if ((require 'privado/Feira/config.exemplo.php')[$campo] !== '') {
+        throw new RuntimeException('O modelo de configuração deve estar vazio.');
+    }
+}
+file_put_contents("$destino/SHA256.txt", $manifesto);
+echo "OK · Pacotes da feira e migrações conferidos.\n";

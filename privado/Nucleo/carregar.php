@@ -1,0 +1,7 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/Contratos.php';
+require_once __DIR__ . '/Precos.php';
+require_once __DIR__ . '/Resultado.php';
+require_once __DIR__ . '/Motor.php';

@@ -1,0 +1,45 @@
+# Agrobanc · Feira em www.agrobanc.com.br
+
+O domínio principal usa o catálogo PHP com banco MySQL. O primeiro recorte permite consultar ofertas liberadas, pesquisar produtos, filtrar dias, ordenar preços e comparar bancas. A configuração inicial é de leitura. Contas, gestão das ofertas pelo vendedor, conversas, pedidos e pagamentos ainda não estão disponíveis. A E01 é um diagnóstico separado, exclusivo de homologação.
+
+## 1. Fechar a listagem de arquivos antes de instalar
+
+1. No cPanel em **Domínios**, confirme o diretório associado a `agrobanc.com.br` e ao alias `www`. Não altere a pasta principal de outros sites. Restrinja temporariamente essa raiz em **Privacidade do diretório** e confirme a restrição nos dois endereços. Em **Índices**, escolha **Sem indexação**. Essa segunda opção sozinha permite acesso por URL direta.
+2. No **Gerenciador de arquivos**, mostre os arquivos ocultos. Guarde uma cópia protegida da instalação anterior e exporte o banco, se houver. Mova para fora de **todas** as raízes web as cópias do repositório, incluindo `agrobanc2027-main/`, `privado/`, `banco/`, `publico/`, `docs/`, `ferramentas/`, `testes/`, `INICIO.html`, arquivos de Git, compactados e SQL. Preserve `cgi-bin/`, certificados e arquivos do provedor. Não apague pastas que atendem a outros sites.
+3. Se qualquer credencial ou chave real esteve nesses arquivos, revogue-a, substitua-a e revise os registros de acesso antes de liberar a consulta. Não envie senhas em capturas ou no GitHub.
+4. Confirme AutoSSL para o domínio principal e para www. Configure HTTPS e o redirecionamento do domínio sem www para `https://www.agrobanc.com.br/` no painel, preservando caminho e consulta. Confirme o resultado antes de abrir ao público. PHP 8.3+ de 64 bits, PDO MySQL e acesso à pasta privada são necessários. Confirme a cobertura de atualizações de segurança do PHP e do MySQL com o provedor.
+
+## 2. Obter a entrega no GitHub
+
+Após o merge, abra **Actions → Agrobanc E01 e E02**. Selecione a execução verde da `main` correspondente ao commit integrado. Em **Artifacts**, baixe **agrobanc-www** e extraia no computador. O arquivo de orientações fica em `docs/`. Os dois ZIPs, o manifesto SHA256.txt e os três SQL ficam em `entrega/www/`. Confira as somas antes de personalizar. O ZIP inteiro do repositório não deve ser enviado ao cPanel.
+
+## 3. Banco pelo phpMyAdmin
+
+Use uma base exclusiva do domínio principal. Não reutilize a base da sonda. Confirme a base na aba **Estrutura**. Faça a importação com o operador de migrações, um arquivo por vez em UTF-8. Pare na primeira falha.
+
+- Base nova e vazia — `001_fundacao.sql`, `002_revisoes.sql` e `003_publicacao.sql`, nessa ordem.
+- Base existente — confira os registros e as somas de `agb_migracao`, o esquema e os backups. Se 001 e 002 já estiverem aplicadas e conferidas, importe só 003. Se houver divergência, não prossiga.
+- Não importe scripts da sonda ou cargas fictícias. A versão 003 não libera ofertas existentes.
+
+```sql
+SELECT id, LOWER(HEX(sha256)), aplicada_utc FROM agb_migracao ORDER BY id;
+SELECT COUNT(*) AS liberadas FROM agb_publicacao WHERE liberada = 1;
+```
+
+Confira os três IDs e compare cada hash com o valor de UNHEX no fim do SQL correspondente. O hash interno cobre o corpo anterior a `-- REGISTRO`. Na primeira instalação deve haver zero liberações.
+
+Crie um usuário de aplicação exclusivo com SELECT em `agb_publicacao`, `agb_oferta_revisao`, `agb_oferta`, `agb_lote`, `agb_produto` e `agb_banca`. Sem permissão de escrita ou acesso à memória de cálculos. Se o painel não oferecer essa granularidade, peça ao provedor o ajuste. Nunca use o operador de migrações no site.
+
+## 4. Separar os dois destinos
+
+- **Privado** — em uma pasta nova `agrobanc_privado/`, fora das raízes de todos os sites, extraia `agrobanc_privado.zip` e retire o ZIP. Confira as subpastas Feira, Nucleo e Persistencia. Copie `Feira/config.exemplo.php` para `Feira/config.php` e preencha no cPanel os dados da conta de leitura. Em atualizações preserve o arquivo local. Restrinja a leitura ao usuário do PHP.
+- **Público** — extraia `raiz-www.zip` diretamente na pasta do domínio e retire o ZIP. Os únicos arquivos da aplicação na raiz são `index.php`, `ligacao.php`, `feira.css` e `feira.js`. A ligação padrão pressupõe pastas irmãs. Se necessário, altere somente o caminho de retorno de `ligacao.php` para o caminho absoluto privado. Nunca grave dados de login na área pública.
+- **No PC** — mantenha SQL, manuais, ZIPs, inventários e backups. O painel não precisa de terminal, instalador de dependências ou serviço em segundo plano.
+
+## 5. Conferir e reverter
+
+Com o acesso ainda restrito, confira `https://www.agrobanc.com.br/` no celular e no PC. É esperado ver a feira sem ofertas em uma base nova. O catálogo depende de publicações autorizadas, com preço, revisão, estoque e retirada válidos. Não há cadastro de ofertas na web nesta etapa. Após uma publicação válida, compare produto, quantidade, preço por referência, data e economia com o registro da banca. Verifique a busca, a ordenação e o estado sem resultados.
+
+Em caso de 503, anote apenas a referência da tela. Verifique a ligação, o PHP, as permissões e o banco. Se houver listagem, download de PHP, erro de certificado ou acesso indevido, mantenha a restrição. O titular decide quando liberar a consulta.
+
+Para retornar, mantenha o acesso restrito e recupere o par de diretórios anterior e a configuração compatível de cópia protegida. Evite restaurar a listagem insegura. A migração 003 é aditiva. Preserve os registros e não remova tabelas. DDL pode ser parcial em caso de falha. Isole a base afetada, restaure uma exportação em outra base vazia e confira as contagens, versões e dados posteriores antes de religar.
