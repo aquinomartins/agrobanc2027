@@ -163,6 +163,8 @@ CONF);
     require __DIR__ . '/http.php';
     require __DIR__ . '/feira.php';
     require __DIR__ . '/contas.php';
+    require __DIR__ . '/catalogo.php';
+    require __DIR__ . '/demonstracao.php';
     if (in_array('--navegador', $argv, true)) {
         require __DIR__ . '/navegador.php';
     }

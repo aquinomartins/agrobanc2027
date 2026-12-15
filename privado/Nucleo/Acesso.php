@@ -27,7 +27,8 @@ final class Acesso
                 'privacidade' => ['painel', 'solicitacoes', 'responder'],
                 'auditoria' => ['painel', 'auditoria'],
                 'acessos' => ['painel', 'operadores', 'retirar'],
-                'suporte', 'moderacao' => ['painel'],
+                'moderacao' => ['painel', 'moderar_catalogo'],
+                'suporte' => ['painel'],
                 default => [],
             }, true);
     }

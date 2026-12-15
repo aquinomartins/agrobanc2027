@@ -84,6 +84,7 @@ try {
     }
     require __DIR__ . '/navegador-feira.php';
     require __DIR__ . '/navegador-contas.php';
+    require __DIR__ . '/navegador-catalogo.php';
 } finally {
     driver($sessao, null, 'DELETE');
 }

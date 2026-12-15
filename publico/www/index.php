@@ -35,6 +35,7 @@ try {
     if (!$pasta || !$web || str_starts_with($pasta . '/', $web . '/')) {
         throw new RuntimeException();
     }
+    require_once $pasta . '/Feira/formatar.php';
     $config = require $pasta . '/Feira/config.php';
     if (!is_string($config['dominio'] ?? null) || $config['dominio'] !== ($_SERVER['HTTP_HOST'] ?? '')) {
         http_response_code(421);
@@ -49,35 +50,6 @@ try {
     http_response_code(503);
     $referencia = bin2hex(random_bytes(8));
     error_log("Agrobanc feira $referencia " . get_class($erro));
-}
-
-function h(string $v): string
-{
-    return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-}
-
-function dinheiro(int $v): string
-{
-    return 'R$ ' . number_format(intdiv($v, 100), 0, ',', '.') . ($v % 100 ? sprintf(',%02d', $v % 100) : '');
-}
-
-function medida(array $o): string
-{
-    $n = $o['conteudo'];
-    if ($o['unidade'] === 'un') {
-        return "$n un.";
-    }
-    if ($n % 1000 === 0) {
-        return intdiv($n, 1000) . ($o['unidade'] === 'g' ? ' kg' : ' L');
-    }
-    return $n . ' ' . $o['unidade'];
-}
-
-function retirada(int $tempo): string
-{
-    $local = (new DateTimeImmutable("@$tempo"))->setTimezone(new DateTimeZone('America/Sao_Paulo'));
-    $dia = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][$local->format('w')];
-    return $dia . ', ' . $local->format('d/m · H:i');
 }
 
 function linkPagina(int $n): string
@@ -148,23 +120,23 @@ function linkPagina(int $n): string
     $ref = $itens[0]['referencia'];
 ?>
 <section class="produto">
-<h2><?= $titulo ?></h2>
+<h2><?= $titulo ?></h2><small><?= h($itens[0]['regiao']) ?></small>
 <?php foreach ($itens as $i => $item):
     $loja = h($item['vendedor']);
-    $foto = 'fotos/' . $item['id'] . '-' . $item['revisao'] . '.webp';
+    $foto = 'foto.php?uso=capa&amp;id=' . $item['id'];
 ?>
 <div class="fala pos<?= $i ?>"><b aria-hidden="true"><?= h(preg_replace('/^(.).*$/us', '$1', $item['vendedor'])) ?></b>
 <p><strong><?= $loja ?></strong><?= h($item['recado']) ?></p></div>
 <article>
-<?php if (is_file(__DIR__ . '/' . $foto)): ?>
+<?php if ($item['capa']): ?>
 <img width="88" height="88" alt="<?= $titulo ?>" src="<?= $foto ?>" loading="lazy">
 <?php endif ?>
-<div class="dados"><strong><?= $titulo ?></strong><span><?= $loja ?></span>
+<div class="dados"><strong><?= $titulo ?></strong><span><a href="loja.php?id=<?= $item['banca'] ?>"><?= $loja ?></a></span>
 <small>Retirada · <?= retirada($item['retirada']) ?></small></div>
 <div class="preco"><?= dinheiro($item['preco']) ?><small><?= medida($item) ?></small></div>
 <details><summary>Ver oferta</summary>
 <p><?= dinheiro($item['unitario']) ?> por <?= $ref ?> · Mínimo de <?= $item['minimo'] ?> <?= $item['minimo'] === 1 ? 'pacote' : 'pacotes' ?></p>
-<p>Compra mínima de <strong><?= dinheiro($item['total']) ?></strong> para retirada em São Sebastião, DF.</p>
+<p>Compra mínima de <strong><?= dinheiro($item['total']) ?></strong> para retirada em <?= h($item['ponto']) ?>.</p>
 </details>
 </article>
 <?php endforeach ?>

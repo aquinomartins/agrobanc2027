@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
 
-copy('entrega/www/004_contas.sql', "$lab/banco/004.sql");
-importar('004');
 $origemConta = "https://localhost:$porta";
 $cfgConta = ['dominio' => "localhost:$porta", 'servidor' => 'localhost', 'porta' => 3306,
     'banco' => 'ensaio', 'usuario' => 'contas', 'senha' => bin2hex(random_bytes(24)),
@@ -14,12 +12,26 @@ foreach ([
     'codigo' => 'SELECT,INSERT,DELETE',
     'dispositivo' => 'SELECT,INSERT,UPDATE',
     'chave' => 'SELECT,INSERT,UPDATE(uso,revogada,contador)',
-    'membro' => 'SELECT',
-    'banca' => 'SELECT,UPDATE(nome)',
+    'membro' => 'SELECT,INSERT',
+    'banca' => 'SELECT,INSERT,UPDATE(nome)',
     'operador' => 'SELECT,UPDATE(revogado)',
     'limite' => 'SELECT,INSERT,UPDATE',
     'evento_acesso' => 'SELECT,INSERT',
     'direito' => 'SELECT,INSERT,UPDATE',
+    'regiao' => 'SELECT,INSERT,UPDATE(ativa)',
+    'categoria' => 'SELECT,INSERT',
+    'produto' => 'SELECT,INSERT',
+    'produto_referencia' => 'SELECT,INSERT',
+    'banca_perfil' => 'SELECT,INSERT,UPDATE(retirada,avatar,estado)',
+    'imagem' => 'SELECT,INSERT,DELETE',
+    'lote' => 'SELECT,INSERT',
+    'estoque' => 'SELECT,INSERT,UPDATE(saldo)',
+    'movimento' => 'SELECT,INSERT',
+    'oferta' => 'SELECT,INSERT',
+    'publicacao' => 'SELECT,INSERT,UPDATE(revisao,liberada,retirada_utc,minimo,recado)',
+    'oferta_revisao' => 'SELECT,INSERT',
+    'oferta_termos' => 'SELECT,INSERT',
+    'acao_catalogo' => 'SELECT,INSERT',
 ] as $nome => $permissoes) {
     $pdo->exec("GRANT $permissoes ON ensaio.agb_$nome TO contas@localhost");
 }
@@ -41,7 +53,8 @@ function contaHttp(array &$cliente, string $acao, array $campos = [], int $statu
         'method' => $post ? 'POST' : 'GET', 'ignore_errors' => true, 'header' => $headers,
         'content' => $post ? json_encode(['acao' => $acao] + $campos, JSON_THROW_ON_ERROR) : '',
     ]]);
-    $corpo = file_get_contents("$origemConta/feira/acesso.php", false, $ctx);
+    $url = "$origemConta/feira/acesso.php" . ($acao === 'foto' ? '?foto=1' : '');
+    $corpo = file_get_contents($url, false, $ctx);
     $h = function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : $http_response_header;
     $resp = json_decode($corpo, true, 12, JSON_THROW_ON_ERROR);
     conferir(str_contains($h[0], " $status "), "conta $acao esperava $status, $h[0] " . ($resp['erro'] ?? ''));
@@ -87,7 +100,7 @@ $estado = contaHttp($um, 'estado');
 conferir($estado['email'] === $email && !$estado['operador'] && !$estado['bancas'], 'cadastro sem elevação');
 contaHttp($um, 'perfil', ['espaco' => 'administracao'], 403);
 contaHttp($um, 'auditoria', [], 403);
-$uid = $pdo->query('SELECT id FROM agb_conta')->fetchColumn();
+$uid = $pdo->query('SELECT id FROM agb_conta WHERE email=' . $pdo->quote($email))->fetchColumn();
 $pdo->exec("INSERT INTO agb_membro VALUES ('$uid', @b1, 'titular', 1)");
 $propria = $pdo->query('SELECT HEX(@b1)')->fetchColumn();
 $outra = $pdo->query('SELECT HEX(@b2)')->fetchColumn();
@@ -95,6 +108,9 @@ $perfil = ['espaco' => 'vendedor', 'banca' => $propria];
 contaHttp($um, 'perfil', $perfil);
 contaHttp($um, 'renomear', $perfil + $cad);
 conferir(contaHttp($um, 'banca', $perfil)['nome'] === $cad['nome'], 'titular edita própria banca');
+conferir($pdo->query('SELECT estado FROM agb_banca_perfil WHERE banca=@b1')->fetchColumn() === 'pendente', 'nome exige revisão');
+$pdo->exec("UPDATE agb_banca_perfil SET estado='habilitada' WHERE banca=@b1");
+$pdo->exec('UPDATE agb_publicacao SET liberada=1 WHERE oferta_id=@o');
 foreach (['perfil', 'banca', 'renomear'] as $operacao) {
     contaHttp($um, $operacao, ['banca' => $outra] + $perfil + $cad, 403);
 }

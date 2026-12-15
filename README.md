@@ -10,6 +10,8 @@ A [E03](docs/CONTAS.md) implementa a área **Minha conta** com verificação, re
 
 O [núcleo E02](docs/NUCLEO.md) calcula no servidor. Execute `php ferramentas/simular.php` no laboratório para conferir os cenários JSON. O pacote da feira é independente da sonda E01 abaixo.
 
+A [E04](docs/CATALOGO.md) conecta a feira às bancas habilitadas, às revisões publicadas e ao saldo compartilhado do lote. O GitHub gera os dados fictícios em um artefato separado para ensaio.
+
 ## Homologação sem terminal
 
 1. O Codex desenvolve e testa em uma branch e abre um Pull Request para `main`. O titular revisa os arquivos, o resultado dos testes e as instruções antes de fazer o merge.

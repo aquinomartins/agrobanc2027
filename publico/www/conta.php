@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 header('Cache-Control: no-store');
-header("Content-Security-Policy: default-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
-header('Permissions-Policy: camera=(), microphone=(), publickey-credentials-create=(self), publickey-credentials-get=(self)');
+header("Content-Security-Policy: default-src 'self'; img-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
+header('Permissions-Policy: camera=(self), microphone=(), publickey-credentials-create=(self), publickey-credentials-get=(self)');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 if (($_SERVER['HTTPS'] ?? '') !== 'on') {
@@ -20,6 +20,8 @@ if (($_SERVER['HTTPS'] ?? '') !== 'on') {
 <title>Minha conta · Agrobanc</title>
 <link rel="stylesheet" href="feira.css">
 <link rel="stylesheet" href="conta.css">
+<link rel="stylesheet" href="bancas.css">
+<script src="bancas.js" defer></script>
 <script src="conta.js" defer></script>
 </head>
 <body>
