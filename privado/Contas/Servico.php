@@ -1,0 +1,147 @@
+<?php
+declare(strict_types=1);
+
+namespace Agrobanc\Contas;
+
+use Agrobanc\Http\Falha;
+use Agrobanc\Nucleo\{Motor, Politica, Tipo};
+use DateTimeImmutable;
+use PDO;
+use PDOStatement;
+use Throwable;
+
+require_once __DIR__ . '/Identidade.php';
+require_once __DIR__ . '/Chaves.php';
+require_once __DIR__ . '/Permissoes.php';
+
+final class Servico
+{
+    use Identidade, Chaves, Permissoes;
+
+    private ?array $pessoa = null;
+    private string $papel = 'visitante';
+    private string $recurso = 'conta';
+    private ?array $mensagem = null;
+
+    public function __construct(private PDO $db, private array $cfg, private string $ref) {}
+
+    private function sql(string $sql, array $valores = []): PDOStatement
+    {
+        $q = $this->db->prepare($sql);
+        $q->execute($valores);
+        return $q;
+    }
+
+    private function exigir(bool $ok, int $status = 403, string $codigo = 'negado'): void
+    {
+        if (!$ok) {
+            throw new Falha($status, $codigo, 'Operação não autorizada.');
+        }
+    }
+
+    private function campo(array $dados, string $chave, int $limite = 32): string
+    {
+        $v = $dados[$chave] ?? null;
+        $this->exigir(is_string($v) && !preg_match('/[\x00-\x1F\x7F]/', $v)
+            && preg_match('/\A.{1,' . $limite . '}\z/u', $v) === 1 && trim($v) !== '', 422, 'campos');
+        return $chave === 'senha' ? $v : trim($v);
+    }
+
+    private function auditar(string $acao, string $motivo): void
+    {
+        $this->sql('INSERT INTO agb_evento_acesso (requisicao, ator, papel, acao, recurso, motivo)
+            VALUES (?, ?, ?, ?, ?, ?)', [$this->ref, $this->pessoa['id'] ?? null, $this->papel, $acao, $this->recurso, $motivo]);
+    }
+
+    private function limitar(string $chave, int $max): void
+    {
+        $id = hash_hmac('sha256', $chave, $this->cfg['segredo'], true);
+        $janela = intdiv(time(), 900);
+        $this->sql('INSERT INTO agb_limite VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE tentativas=tentativas+1', [$id, $janela]);
+        $tentativas = $this->sql('SELECT tentativas FROM agb_limite WHERE referencia=? AND janela=?', [$id, $janela])->fetchColumn();
+        $this->exigir($tentativas <= $max, 429, 'limite');
+    }
+
+    private function permitir(string $operacao, string $papel, string $recurso, string $vinculo = '', bool $segundoFator = false): void
+    {
+        $this->recurso = $recurso;
+        $this->exigir($this->pessoa !== null, 401, 'sessao');
+        $ator = $this->pessoa['id'];
+        $geracao = $this->pessoa['geracao'];
+        $fatos = compact('ator', 'geracao', 'papel', 'operacao', 'recurso', 'vinculo', 'segundoFator') + ['ativo' => true];
+        $motor = new Motor([new Politica($recurso, 0, 253402300799, 0, 0)]);
+        $decisao = $motor->pedir(Tipo::Acesso, $ator, $recurso, $geracao, new DateTimeImmutable(), $fatos);
+        $this->exigir($decisao->permitida);
+        $this->papel = $papel;
+    }
+
+    public function executar(string $acao, array $dados): array
+    {
+        $operacoes = ['estado', 'cadastro', 'recuperar', 'confirmar', 'redefinir', 'entrar', 'sair',
+            'revogar', 'perfil', 'banca', 'renomear', 'solicitar', 'operadores', 'retirar', 'auditoria',
+            'solicitacoes', 'responder', 'opcoes', 'provar', 'remover', 'nome'];
+        $this->exigir(in_array($acao, $operacoes, true), 400, 'acao');
+        try {
+            // Contadores independentes da transação de negócio, inclusive em recusas.
+            $ip = $_SERVER['REMOTE_ADDR'] ?? 'local';
+            $this->limitar("geral|$ip", 300);
+            if (in_array($acao, ['cadastro', 'recuperar', 'entrar'], true)) {
+                $email = strtolower($this->campo($dados, 'email', 254));
+                $this->exigir(filter_var($email, FILTER_VALIDATE_EMAIL) !== false, 422, 'campos');
+                $this->limitar("$acao|ip|$ip", $acao === 'entrar' ? 35 : 12);
+                $this->limitar("$acao|email|$email", $acao === 'entrar' ? 8 : 3);
+            }
+            if (isset($dados['senha']) || in_array($acao, ['opcoes', 'provar'], true)) {
+                $this->limitar("prova|$ip", 60);
+                if (isset($_SESSION['conta'])) {
+                    $this->limitar('reauth|' . $_SESSION['conta'], 20);
+                }
+            }
+            $this->db->beginTransaction();
+            $this->identificar($acao);
+            $id = $this->pessoa['id'] ?? '';
+            $visitante = ['cadastro', 'recuperar', 'entrar', 'confirmar', 'redefinir'];
+            if (in_array($acao, $visitante, true)) {
+                $this->exigir($this->pessoa === null);
+            } elseif ($id !== '') {
+                $this->permitir('perfil', 'comprador', "conta:$id");
+            } elseif (!in_array($acao, ['estado', 'opcoes', 'provar'], true)) {
+                throw new Falha(401, 'sessao', 'Entre novamente.');
+            }
+            $resposta = match ($acao) {
+                'estado' => $this->estado(),
+                'cadastro', 'recuperar' => $this->enviarCodigo($acao, $email),
+                'confirmar', 'redefinir' => $this->confirmar($acao, $dados),
+                'entrar' => $this->entrar($email, $dados),
+                'sair' => $this->sair(),
+                'revogar' => $this->revogar($dados),
+                'opcoes', 'provar', 'remover' => $this->chaves($acao, $dados),
+                default => $this->espacos($acao, $dados),
+            };
+            if ($acao !== 'estado') {
+                $this->auditar($acao, 'ok');
+            }
+            $this->db->commit();
+        } catch (Throwable $erro) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            if ($erro instanceof Falha && $erro->status !== 429) {
+                $this->auditar($acao, $erro->codigo);
+            }
+            throw $erro;
+        }
+        session_write_close();
+        if ($this->mensagem) {
+            [$destino, $texto] = $this->mensagem;
+            if (!mail($destino, 'Agrobanc - Conta', $texto, ['From' => $this->cfg['remetente'],
+                'Content-Type' => 'text/plain; charset=UTF-8'])) {
+                error_log("Agrobanc $this->ref entrega indisponível");
+                if (in_array($acao, ['cadastro', 'recuperar'], true)) {
+                    throw new Falha(503, 'envio', 'Envio indisponível.');
+                }
+            }
+        }
+        return $resposta;
+    }
+}

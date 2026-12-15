@@ -4,7 +4,9 @@
 
 ## Domínio principal
 
-A [instalação da feira](docs/WWW.md) usa PHP, MySQL e dois ZIPs separados no artefato **agrobanc-www** do GitHub Actions da main. Não extraia o repositório no diretório público. A consulta lista apenas ofertas autorizadas e permite busca por produto, filtro por dia e comparação de preços. Sem contas ou pedidos nesta etapa.
+A [instalação da feira](docs/WWW.md) usa PHP, MySQL e dois ZIPs separados no artefato **agrobanc-www** do GitHub Actions da main. Não extraia o repositório no diretório público. A consulta lista apenas ofertas autorizadas e permite busca por produto, filtro por dia e comparação de preços. Pedidos permanecem para a etapa comercial.
+
+A [E03](docs/CONTAS.md) implementa a área **Minha conta** com verificação, recuperação, sessões e autorização por recurso. As chaves de acesso ficam desativadas no modelo de configuração até a validação do ambiente.
 
 O [núcleo E02](docs/NUCLEO.md) calcula no servidor. Execute `php ferramentas/simular.php` no laboratório para conferir os cenários JSON. O pacote da feira é independente da sonda E01 abaixo.
 

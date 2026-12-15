@@ -1,0 +1,19 @@
+#conta { max-width: 610px; margin: auto; overflow-wrap: anywhere }
+.painel { background: white; padding: clamp(16px,4vw,32px); border: 1px solid var(--borda); border-radius: 18px }
+#conta h1 { margin-bottom: 10px }
+#conta h2 { font-size: 1.16rem; margin: 18px 0 10px }
+#conta p { margin: 10px 0 }
+#conta input, #conta select, #conta button, #conta label { display: block; width: 100%; margin: 8px 0 }
+#conta input { padding: 10px; min-height: 46px; border: 1px solid #9eb8ad; border-radius: 9px }
+#conta label { font-weight: 600; font-size: .95rem }
+#conta input { font-weight: 400 }
+#conta form { margin: 16px 0 }
+#conta .alternativa { color: var(--verde); background: #e5f2e8 }
+#conta button:disabled { opacity: .55; cursor: wait }
+#conta details { margin: 14px 0; padding: 4px 0; border-top: 1px solid var(--borda) }
+#conta summary { background: transparent; color: var(--verde); text-align: left; padding: 12px 4px; list-style: disclosure-closed }
+#conta details[open] > summary { list-style: disclosure-open }
+#conta .item { border-left: 3px solid #9ac593; padding-left: 14px; margin: 16px 0 }
+#aviso:not(:empty) { padding: 12px; background: #e5f2e8; border-radius: 8px; font-weight: 600 }
+#aviso.erro:not(:empty) { color: #82220c; background: #fff1e9 }
+#conta .privacidade { margin-top: 22px }

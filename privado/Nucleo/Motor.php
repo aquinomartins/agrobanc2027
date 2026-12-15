@@ -36,7 +36,7 @@ final readonly class Politica
 final readonly class Motor implements Avaliador
 {
     public const VERSAO = '2.0.0';
-    private const ACOES = ['D04' => 'Calcular preço', 'D05' => 'Ordenar ofertas',
+    private const ACOES = ['D01' => 'Autorizar', 'D04' => 'Calcular preço', 'D05' => 'Ordenar ofertas',
         'D08' => 'Cotar incentivo', 'D11' => 'Comparar resultados'];
     private const DEPENDENCIAS = ['D05' => ['D04'], 'D11' => ['D08']];
 
@@ -99,10 +99,12 @@ final readonly class Motor implements Avaliador
         $motivo = match (true) {
             !isset(self::ACOES[$c->tipo->value]) => 'politica_nao_implementada',
             self::ACOES[$c->tipo->value] !== $c->acao => 'finalidade_invalida',
+            $c->tipo === Tipo::Acesso && !Acesso::permitido($c, $fatos) => 'acesso_negado',
             !$c->simulacao && in_array($c->tipo, [Tipo::Incentivo, Tipo::Resultado], true) => 'somente_simulacao',
             default => 'calculado',
         };
         $valores = $motivo !== 'calculado' ? [] : match ($c->tipo) {
+            Tipo::Acesso => ['operacao' => $fatos['operacao']],
             Tipo::Preco => Precos::calcular($fatos),
             Tipo::Ordenacao => Precos::selecionar($fatos, $p->teto),
             Tipo::Incentivo => Resultado::cotar($fatos, $p->bonus),
