@@ -36,7 +36,7 @@ final readonly class Politica
 final readonly class Motor implements Avaliador
 {
     public const VERSAO = '2.0.0';
-    private const ACOES = ['D01' => 'Autorizar', 'D02' => 'Gerir catálogo', 'D04' => 'Calcular preço', 'D05' => 'Ordenar ofertas',
+    private const ACOES = ['D01' => 'Autorizar', 'D02' => 'Gerir catálogo', 'D03' => 'Definir elegibilidade', 'D04' => 'Calcular preço', 'D05' => 'Ordenar ofertas',
         'D08' => 'Cotar incentivo', 'D11' => 'Comparar resultados'];
     private const DEPENDENCIAS = ['D05' => ['D04'], 'D11' => ['D08']];
 
@@ -79,12 +79,12 @@ final readonly class Motor implements Avaliador
     }
 
     public function pedir(Tipo $tipo, string $ator, string $escopo, int $revisao, DateTimeImmutable $data,
-        array $fatos, bool $simulacao = false): Decisao
+        array $fatos, bool $simulacao = false, ?string $semente = null): Decisao
     {
         $p = $this->resolver($escopo, $data->getTimestamp(), $simulacao);
         $acao = self::ACOES[$tipo->value] ?? 'Indisponível';
         $c = new Contexto($tipo, $ator, $acao, $escopo, $revisao, $p->versao(), $data,
-            hash('sha256', json_encode($fatos, JSON_THROW_ON_ERROR)), $simulacao);
+            hash('sha256', json_encode($fatos, JSON_THROW_ON_ERROR)), $simulacao, $semente);
         return $this->avaliar($c, $fatos);
     }
 
@@ -102,13 +102,15 @@ final readonly class Motor implements Avaliador
             $c->tipo === Tipo::Acesso && !Acesso::permitido($c, $fatos) => 'acesso_negado',
             $c->tipo === Tipo::Catalogo && !Catalogo::permitido($c, $fatos) => 'catalogo_negado',
             !$c->simulacao && in_array($c->tipo, [Tipo::Incentivo, Tipo::Resultado], true) => 'somente_simulacao',
+            $c->tipo === Tipo::Elegibilidade => Elegibilidade::motivo($fatos, $c->instante->getTimestamp()),
             default => 'calculado',
         };
         $valores = $motivo !== 'calculado' ? [] : match ($c->tipo) {
             Tipo::Catalogo => ['operacao' => $fatos['operacao']],
             Tipo::Acesso => ['operacao' => $fatos['operacao']],
+            Tipo::Elegibilidade => ['oferta' => $fatos['oferta']['id']],
             Tipo::Preco => Precos::calcular($fatos),
-            Tipo::Ordenacao => Precos::selecionar($fatos, $p->teto),
+            Tipo::Ordenacao => Precos::selecionar($fatos, $p->teto, $c->semente),
             Tipo::Incentivo => Resultado::cotar($fatos, $p->bonus),
             Tipo::Resultado => Resultado::comparar($fatos, $p->bonus),
         };
@@ -140,7 +142,7 @@ final readonly class Motor implements Avaliador
         $instante = new DateTimeImmutable($c['instante']['date'], new \DateTimeZone($c['instante']['timezone']));
         $motor = new self([new Politica(...$m['politica'])]);
         $d = $motor->pedir(Tipo::from($c['tipo']), $c['ator'], $c['recurso'], $c['revisao'], $instante,
-            $m['fatos'], $c['simulacao']);
+            $m['fatos'], $c['simulacao'], $c['semente'] ?? null);
         if (!hash_equals($id, $d->id) || $motor->memoria($d, $m['fatos']) !== $json) {
             throw new DomainException('Memória divergente.');
         }

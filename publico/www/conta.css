@@ -17,3 +17,4 @@
 #aviso:not(:empty) { padding: 12px; background: #e5f2e8; border-radius: 8px; font-weight: 600 }
 #aviso.erro:not(:empty) { color: #82220c; background: #fff1e9 }
 #conta .privacidade { margin-top: 22px }
+.auditoria-comparacao { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .89rem }

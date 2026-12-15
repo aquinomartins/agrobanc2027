@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use Agrobanc\Feira\Catalogo;
 use Agrobanc\Http\Falha;
+use Agrobanc\Feira\Comparacoes;
 use Agrobanc\Persistencia\Conexao;
 
 require_once __DIR__ . '/../Http/Falha.php';
@@ -10,8 +11,11 @@ require_once __DIR__ . '/../Nucleo/carregar.php';
 require_once __DIR__ . '/../Persistencia/Conexao.php';
 require_once __DIR__ . '/Catalogo.php';
 require_once __DIR__ . '/formatar.php';
+require_once __DIR__ . '/Comparacoes.php';
+require_once __DIR__ . '/Entrada.php';
+require_once __DIR__ . '/Filtros.php';
 
-function abrirFeira(string $arquivo): Catalogo
+function conectarFeira(string $arquivo): PDO
 {
     $pasta = realpath(require $arquivo);
     $web = realpath($_SERVER['DOCUMENT_ROOT']);
@@ -22,5 +26,15 @@ function abrirFeira(string $arquivo): Catalogo
     if (($config['dominio'] ?? null) !== ($_SERVER['HTTP_HOST'] ?? '')) {
         throw new Falha(421, 'origem', 'Endereço da feira inválido.');
     }
-    return new Catalogo(Conexao::abrir($config));
+    return Conexao::abrir($config);
+}
+
+function abrirFeira(string $arquivo): Catalogo
+{
+    return new Catalogo(conectarFeira($arquivo));
+}
+
+function abrirComparacoes(string $arquivo): Comparacoes
+{
+    return new Comparacoes(conectarFeira($arquivo));
 }

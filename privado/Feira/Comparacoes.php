@@ -1,0 +1,157 @@
+<?php
+declare(strict_types=1);
+
+namespace Agrobanc\Feira;
+
+use Agrobanc\Http\Falha;
+use Agrobanc\Nucleo\{Decisao, Motor, Politica, Tipo};
+use DateTimeImmutable;
+use PDO;
+use PDOException;
+
+final readonly class Comparacoes
+{
+    private Motor $motor;
+    private Catalogo $catalogo;
+
+    public function __construct(private PDO $db)
+    {
+        $this->motor = new Motor([new Politica('feira', 0, 253402300799, 500, 0)]);
+        $this->catalogo = new Catalogo($db);
+    }
+
+    private static function fatos(array $linha, int $demanda, string $modalidade): array
+    {
+        $fatos = Catalogo::fatos($linha, $demanda) + array_intersect_key($linha,
+            array_flip(['regiao_id', 'acucar', 'modalidade', 'limite', 'lote']));
+        $fatos['variedade'] = $linha['variedade_grupo'];
+        $fatos['limite'] = (int)$fatos['limite'];
+        $fatos['publicavel'] = true; // A consulta já verificou publicação, aprovação, região ativa e capa.
+        $fatos['encargos'] = $modalidade === 'entrega' ? null : 0;
+        return $fatos;
+    }
+
+    private static function item(array $linha, array $calculo): array
+    {
+        return array_intersect_key($linha, array_flip(['id', 'banca', 'produto', 'vendedor', 'nome', 'unidade',
+            'conteudo', 'preco', 'revisao', 'regiao_id', 'regiao', 'variedade', 'embalagem', 'acucar', 'ponto',
+            'modalidade', 'ate', 'limite', 'retirada', 'minimo', 'recado', 'capa', 'segunda'])) + $calculo;
+    }
+
+    public function regioes(): array
+    {
+        return $this->catalogo->regioes();
+    }
+
+    public function buscar(array $filtros, string $sessao): array
+    {
+        $grupos = $this->catalogo->grupos($filtros);
+        $agora = new DateTimeImmutable();
+        $instante = new DateTimeImmutable('@' . (intdiv($agora->getTimestamp(), 30) * 30));
+        $restricoes = array_intersect_key($filtros, array_flip(['regiao', 'variedade', 'dia', 'unidade',
+            'semAcucar', 'modalidade', 'precoMax']));
+        $modo = $filtros['modo'];
+        $pares = $pendentes = $conjuntos = [];
+        foreach (array_slice($grupos, 0, 6, true) as $grupo => $linhas) {
+            $ofertas = $porId = $motivos = [];
+            foreach ($linhas as $linha) {
+                $oferta = self::fatos($linha, $filtros['demanda'], $filtros['modalidade']);
+                $verificacao = $this->motor->pedir(Tipo::Elegibilidade, 'publico', 'feira', $oferta['revisao'],
+                    $agora, compact('oferta', 'restricoes'));
+                $id = $oferta['id'];
+                if ($verificacao->permitida) {
+                    $ofertas[] = $oferta;
+                    $porId[$id] = $linha;
+                } else {
+                    $motivos[$id] = ['revisao' => $oferta['revisao'], 'motivo' => $verificacao->motivo];
+                    if ($verificacao->motivo === 'frete_a_combinar') {
+                        $preco = $this->motor->pedir(Tipo::Preco, 'publico', 'feira', $oferta['revisao'], $agora, $oferta);
+                        $pendentes[] = self::item($linha, $preco->valores);
+                    }
+                }
+            }
+            $fatos = compact('modo', 'ofertas', 'grupo', 'motivos') + ['demanda' => $filtros['demanda']];
+            $decisao = $this->motor->pedir(Tipo::Ordenacao, 'publico', 'feira', 1, $instante, $fatos, false, $sessao);
+            $this->guardar($decisao, $fatos, $sessao, $motivos);
+            $conjuntos[] = $decisao->id;
+            if ($decisao->valores['ordem']) {
+                $pares[] = self::projetar($decisao, $porId);
+            }
+        }
+        return compact('pares', 'pendentes', 'conjuntos') + ['mais' => count($grupos) > 6];
+    }
+
+    private function guardar(Decisao $d, array $fatos, string $sessao, array $motivos): void
+    {
+        $agora = $d->contexto->instante->getTimestamp();
+        $validade = $d->validade->getTimestamp();
+        $ordem = $d->valores['ordem'];
+        foreach ($fatos['ofertas'] as $o) {
+            if (in_array($o['id'], $ordem, true)) {
+                $validade = min($validade, $o['limite'], $o['retirada']);
+            }
+        }
+        try {
+            $q = $this->db->prepare('INSERT INTO agb_comparacao VALUES (UNHEX(?), UNHEX(?), ?, ?, ?, ?)');
+            $q->execute([$d->id, $sessao, $this->motor->memoria($d, $fatos), json_encode($motivos, JSON_THROW_ON_ERROR),
+                gmdate('Y-m-d H:i:s', $agora), gmdate('Y-m-d H:i:s', $validade)]);
+        } catch (PDOException $erro) {
+            if (($erro->errorInfo[1] ?? 0) !== 1062) {
+                throw $erro;
+            }
+        }
+    }
+
+    private static function projetar(Decisao $d, array $linhas): array
+    {
+        $v = $d->valores;
+        $itens = array_map(static fn($id) => self::item($linhas[$id], $v['calculos'][$id]), $v['ordem']);
+        return ['id' => $d->id, 'politica' => $d->contexto->politica, 'instante' => $d->contexto->instante->format(DATE_ATOM),
+            'itens' => $itens, 'criterio' => $v['criterio'], 'analise' => $v['analise']];
+    }
+
+    public function consultar(string $id, string $sessao): array
+    {
+        $q = $this->db->prepare('SELECT memoria, expira>UTC_TIMESTAMP() AS vigente FROM agb_comparacao
+            WHERE id=UNHEX(?) AND sessao=UNHEX(?)');
+        $q->execute([$id, $sessao]);
+        $r = $q->fetch();
+        if (!$r) {
+            throw new Falha(404, 'ausente', 'Comparação indisponível.');
+        }
+        if (!$r['vigente']) {
+            throw new Falha(409, 'atualizar', 'Atualize a feira para comparar ofertas válidas.');
+        }
+        $memoria = json_decode($r['memoria'], true, 32, JSON_THROW_ON_ERROR);
+        $d = Motor::reproduzir($r['memoria'], $id);
+        $ordem = $d->valores['ordem'];
+        if (!$ordem) {
+            return self::projetar($d, []);
+        }
+        $atuais = $this->catalogo->atuais($ordem);
+        foreach ($memoria['fatos']['ofertas'] as $anterior) {
+            $o = $anterior['id'];
+            if (in_array($o, $ordem, true) && (!isset($atuais[$o])
+                || self::fatos($atuais[$o], $anterior['demanda'], 'retirada') !== $anterior)) {
+                throw new Falha(409, 'atualizar', 'As condições mudaram. Atualize para comparar.');
+            }
+        }
+        return self::projetar($d, $atuais);
+    }
+
+    public function registrar(string $id, string $sessao, int $posicao, string $evento): void
+    {
+        $par = $this->consultar($id, $sessao);
+        if ($posicao < 1 || $posicao > count($par['itens']) || !in_array($evento, ['visivel', 'abrir'], true)) {
+            throw new Falha(400, 'evento', 'Evento inválido.');
+        }
+        try {
+            $q = $this->db->prepare('INSERT INTO agb_exposicao (comparacao,posicao,evento) VALUES (UNHEX(?),?,?)');
+            $q->execute([$id, $posicao, $evento]);
+        } catch (PDOException $erro) {
+            if (($erro->errorInfo[1] ?? 0) !== 1062) {
+                throw $erro;
+            }
+        }
+    }
+}

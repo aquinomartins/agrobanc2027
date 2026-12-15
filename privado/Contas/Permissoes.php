@@ -88,6 +88,20 @@ trait Permissoes
             return ['itens' => $this->sql('SELECT instante, ator, papel, acao, recurso, motivo, requisicao
                 FROM agb_evento_acesso ORDER BY id DESC LIMIT 100')->fetchAll()];
         }
+        if ($acao === 'comparacaoAuditar') {
+            $idComparacao = $this->campo($dados, 'id', 64);
+            $this->exigir(preg_match('/^[a-f0-9]{64}$/D', $idComparacao) === 1, 422, 'campos');
+            $r = $this->sql('SELECT memoria, motivos, criada, expira FROM agb_comparacao WHERE id=UNHEX(?)',
+                [$idComparacao])->fetch();
+            $this->exigir((bool)$r, 404, 'ausente');
+            $d = \Agrobanc\Nucleo\Motor::reproduzir($r['memoria'], $idComparacao);
+            $vistos = $this->sql('SELECT posicao, evento, ocorrida FROM agb_exposicao WHERE comparacao=UNHEX(?)
+                ORDER BY posicao, evento', [$idComparacao])->fetchAll();
+            $this->recurso = $idComparacao;
+            return ['id' => $idComparacao, 'politica' => $d->contexto->politica, 'avaliador' => $d->versaoAvaliador,
+                'instante' => $r['criada'], 'validade' => $r['expira'], 'reproducao' => $d->valores,
+                'motivos' => json_decode($r['motivos'], true, 8, JSON_THROW_ON_ERROR), 'exposicoes' => $vistos];
+        }
         if ($acao === 'solicitacoes') {
             return ['itens' => $this->sql('SELECT id, tipo, criado FROM agb_direito WHERE respondido IS NULL
                 AND conta<>? ORDER BY criado LIMIT 50', [$id])->fetchAll()];

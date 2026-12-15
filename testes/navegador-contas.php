@@ -65,6 +65,10 @@ conferir($pdo->query("SELECT COUNT(*) FROM agb_evento_acesso WHERE requisicao='$
 passoConta("await api('auditoria')", [], 'negado');
 passoConta("await chave('administrar', arguments[0])", [$senhaProva]);
 passoConta("await api('auditoria')");
+passoConta("const r = await api('comparacaoAuditar', {id:arguments[0]});
+    if (r.id !== arguments[0] || r.reproducao.ordem.length !== 2 || r.exposicoes.length !== 1 ||
+        'sessao' in r || 'semente' in r || 'memoria' in r) throw Error('auditoria sem dados de sessão')", [$parAuditavel]);
+
 passoConta("await api('operadores')", [], 'negado');
 $novoProtocolo = bin2hex(random_bytes(12));
 file_put_contents("$lab/banco/operador.sql", str_replace($protocolo, $novoProtocolo,
