@@ -47,7 +47,7 @@ table{font-size:9.5pt}th,td{padding:5px 7px}th{background:#e4f3e8!important;colo
 </section>
 <section>
 <h2>Fundação E01</h2>
-<p>Confira os arquivos com SHA256.txt e INVENTARIO.txt. Leia INSTALACAO.md, TESTES.md e REVERSAO.md no computador. Esta página fica no PC.</p>
+<p>No ZIP da main, abra a pasta docs e confira SHA256-E01.txt, INSTALACAO.md, TESTES.md e REVERSAO.md. No kit do laboratório, use SHA256.txt e INVENTARIO.txt. Esta página fica no PC.</p>
 <p>O aceite da SuperDomínios depende da sua conferência.</p></section>
 </div>
 <div class="seguro"><strong>Envie apenas os arquivos de cada destino.</strong> O projeto completo, as cópias de segurança e a configuração do banco precisam ficar fora da web.</div>
@@ -58,21 +58,21 @@ O objetivo desta rodada é verificar PHP, sessão, consulta e transação em uma
 <ul>
 <li>Extraia o projeto em uma pasta nova no PC. Se já houver desenvolvimento, abra a nova pasta como referência para uma migração controlada. Evite extrair por cima de arquivos modificados.</li>
 <li>Abra <code>INICIO.html</code> no navegador do computador e use <strong>Gerar chave de teste</strong>. Guarde a chave em local seguro durante a sessão. O gerador roda localmente. Não use a senha da hospedagem.</li>
-<li>No painel da SuperDomínios, entre em <strong>Serviços</strong>, selecione a hospedagem e abra o painel disponível. Os nomes abaixo seguem o DirectAdmin. Se o painel da conta for diferente, confirme os equivalentes com o suporte.</li>
-<li>Use uma hospedagem com PHP web 8.3 ou superior compatível, sessão, PDO MySQL e HTTPS. Descubra se o seletor de versão de PHP altera outros sites antes de modificá-lo. O alvo ensaiado é MySQL 8.4. Confira o tipo e a versão efetivos do banco no phpMyAdmin. Se a conta oferecer apenas MariaDB, confirme com o suporte a opção de MySQL antes de aprovar a plataforma.</li>
+<li>No painel da SuperDomínios, entre em <strong>Serviços</strong>, selecione a hospedagem e abra o painel disponível. No cPanel, consulte Domínios, Status SSL/TLS e Bancos de dados MySQL.</li>
+<li>Use uma hospedagem com PHP web 8.3 ou superior compatível, sessão, PDO MySQL e HTTPS. Descubra se o seletor de versão de PHP altera outros sites antes de modificá-lo. A referência é MySQL 8.4. O MySQL Community Server 8.0.37 (GPL) também foi ensaiado para a E01. Consulte o provedor sobre suporte e atualizações de segurança. Confira o tipo e a versão efetivos do banco no phpMyAdmin. Se a conta oferecer apenas MariaDB, confirme com o suporte a opção de MySQL antes de aprovar a plataforma.</li>
 </ul>
 <h2 id="1--separe-os-destinos">1 · Separe os destinos</h2>
 <ol type="1">
-<li>Em <strong>Gerenciar subdomínios</strong>, confirme o endereço de teste já autorizado e seu certificado HTTPS. Verifique o diretório que o painel associou ao endereço. Restrinja o acesso pelo painel quando possível, inclusive por eventuais endereços alternativos. O formulário da sonda tem proteção própria por chave.</li>
+<li>Em <strong>Domínios</strong>, confirme o endereço de teste já autorizado e seu certificado HTTPS. Verifique o diretório que o painel associou ao endereço. Restrinja o acesso pelo painel quando possível, inclusive por eventuais endereços alternativos. O formulário da sonda tem proteção própria por chave.</li>
 <li>Crie uma pasta privada, por exemplo <code>agrobanc_privado</code>, fora das raízes web de todos os sites e subdomínios da conta. Não basta colocá-la fora da pasta de teste se continuar acessível pelo site principal. Obtenha o caminho absoluto real pelo painel ou suporte. Confira se o PHP pode ler esse caminho. Se faltar isolamento ou acesso, não envie a configuração.</li>
-<li>Em <strong>Banco de Dados</strong>, crie uma base <strong>vazia e exclusiva</strong> e um usuário próprio, limitado a ela. Para o ensaio o usuário da aplicação precisa de SELECT e INSERT nessa tabela. A conta administrativa que importa o SQL precisa também de CREATE e UPDATE. Anote servidor, porta, nome completo com eventual prefixo e usuário. O teste destina-se ao banco local da hospedagem. Não exponha o banco à internet para executar o ensaio.</li>
+<li>Em <strong>Bancos de dados MySQL</strong>, confirme ou crie uma base <strong>vazia e exclusiva</strong> e um usuário próprio, limitado a ela. Para o ensaio o usuário da aplicação precisa de SELECT e INSERT nessa tabela. A conta administrativa que importa o SQL precisa também de CREATE e UPDATE. Anote servidor, porta, nome completo com eventual prefixo e usuário. O teste destina-se ao banco local da hospedagem. Não exponha o banco à internet para executar o ensaio.</li>
 </ol>
 <h2 id="2--importe-o-sql">2 · Importe o SQL</h2>
-<p>Extraia banco-E01.zip apenas no PC. No phpMyAdmin, selecione a nova base na coluna esquerda. Abra <strong>Importar</strong>, selecione <code>01_instalar.sql</code> em UTF-8 e execute uma vez. Confira a tabela <code>agb_e01_verificacao</code>, mecanismo InnoDB e uma única linha com a chave <code>marcador</code> e o valor <code>FEIRA-01</code>. O arquivo não cria usuários ou bancos e não exclui tabelas. Se encontrar uma tabela com esse nome, interrompa a importação e confira o destino.</p>
+<p>Use a pasta <code>banco/</code> da main ou extraia banco-E01.zip do kit no PC. No phpMyAdmin, selecione a nova base na coluna esquerda. Abra <strong>Importar</strong>, selecione <code>01_instalar.sql</code> em UTF-8 e execute uma vez. Confira a tabela <code>agb_e01_verificacao</code>, mecanismo InnoDB e uma única linha com a chave <code>marcador</code> e o valor <code>FEIRA-01</code>. O arquivo não cria usuários ou bancos e não exclui tabelas. Se encontrar uma tabela com esse nome, interrompa a importação e confira o destino.</p>
 <p>Na sequência, importe migracoes/001_fundacao.sql, migracoes/002_revisoes.sql e teste/01_ficticios.sql, um de cada vez em homologação. Execute conferir.sql. Confira os dois IDs, sete tabelas, marcador e exemplo de açaí conforme INSTALACAO.md. Pare em caso de erro. Reserve 02 e 03 para o ciclo nos aparelhos.</p>
 <p>O operador de migrações precisa também de REFERENCES. Preserve todas as subpastas privadas e iniciar.php. Mantenha ambiente igual a homologacao. O limite de inatividade é de cinco minutos.</p>
 <h2 class="nova" id="3--configure-o-diretório-privado">3 · Configure o diretório privado</h2>
-<p>Envie <code>privado-E01.zip</code> à pasta privada, extraia os arquivos e remova o ZIP enviado. No primeiro nível da pasta devem ficar <code>iniciar.php</code>, <code>Diagnostico.php</code>, <code>config.exemplo.php</code> e todas as pastas do ZIP. Crie ali uma cópia de <code>config.exemplo.php</code> chamada <code>config.php</code>. Edite <strong>essa cópia privada</strong> diretamente no painel.</p>
+<p>Envie o conteúdo de <code>privado/</code> da main à pasta privada. Se usar o kit, extraia <code>privado-E01.zip</code> ali e remova o ZIP enviado. No primeiro nível da pasta devem ficar <code>iniciar.php</code>, <code>Diagnostico.php</code>, <code>config.exemplo.php</code> e todas as subpastas privadas. Crie ali uma cópia de <code>config.exemplo.php</code> chamada <code>config.php</code>. Edite <strong>essa cópia privada</strong> diretamente no painel.</p>
 <table>
 <thead>
 <tr class="header">
@@ -109,7 +109,7 @@ O objetivo desta rodada é verificar PHP, sessão, consulta e transação em uma
 </table>
 <p>Salve em UTF-8 sem BOM. Use permissões mínimas compatíveis com o PHP da hospedagem. Não envie esse arquivo ao Codex. A leitura é permitida durante 48 horas a partir da última modificação do arquivo privado. O fim desse prazo não apaga arquivos. Para novo ensaio, gere outra chave e salve a configuração. Não substitua essa configuração por arquivos de outra versão.</p>
 <h2 id="4--envie-a-parte-pública">4 · Envie a parte pública</h2>
-<p>Extraia <code>publico-E01.zip</code> em seu computador e envie apenas os arquivos extraídos para a pasta web exclusiva de teste. Preserve a proteção configurada no painel. Em <code>ligacao.php</code> ajuste somente a linha de retorno para o caminho privado real. Um exemplo <strong>ilustrativo</strong> é <code>return '/home/CONTA/agrobanc_privado';</code>. Nunca inclua credenciais em <code>ligacao.php</code>. A configuração padrão relativa só vale quando as duas pastas são irmãs e a privada está realmente isolada.</p>
+<p>Use o conteúdo de <code>publico/</code> da main ou extraia <code>publico-E01.zip</code> do kit no PC. Envie só os cinco arquivos públicos para a pasta web exclusiva de teste. Preserve a proteção configurada no painel. Em <code>ligacao.php</code> ajuste somente a linha de retorno para o caminho privado real. Um exemplo <strong>ilustrativo</strong> é <code>return '/home/CONTA/agrobanc_privado';</code>. Nunca inclua credenciais em <code>ligacao.php</code>. A configuração padrão relativa só vale quando as duas pastas são irmãs e a privada está realmente isolada.</p>
 <p>Acesse o subdomínio com HTTPS e o caminho <code>/index.php</code>. Se houver download do PHP, código exposto, erro de certificado ou redirecionamento inesperado, interrompa o ensaio e confirme a configuração com o provedor. Nunca desabilite a proteção para forçar um indicador positivo.</p>
 <h2 class="nova" id="5--demonstre-a-leitura-real">5 · Demonstre a leitura real</h2>
 <table>
@@ -222,7 +222,7 @@ O objetivo desta rodada é verificar PHP, sessão, consulta e transação em uma
 </tr>
 <tr class="even">
 <td>Produto ou versão do banco</td>
-<td>Confirme com o painel. Uma versão diferente exige repetição dos testes e homologação própria.</td>
+<td>Confirme com o painel. Outras versões ou edições exigem repetição dos testes e homologação própria.</td>
 </tr>
 <tr class="odd">
 <td>Tabela, marcador ou reversão</td>

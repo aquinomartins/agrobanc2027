@@ -13,6 +13,17 @@ recusar(fn() => $app->exec("UPDATE agb_e01_verificacao SET valor='x'"), PDOExcep
 $tabelas = $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES
     WHERE TABLE_SCHEMA=DATABASE() AND ENGINE='InnoDB' AND TABLE_COLLATION LIKE 'utf8mb4%'")->fetchColumn();
 conferir($tabelas === 7, 'tabelas InnoDB utf8mb4');
+$collations = $pdo->query("SELECT TABLE_COLLATION, COUNT(*) FROM information_schema.TABLES
+    WHERE TABLE_SCHEMA = DATABASE() GROUP BY TABLE_COLLATION")->fetchAll(PDO::FETCH_KEY_PAIR);
+conferir(($collations['utf8mb4_0900_ai_ci'] ?? 0) === 6 && ($collations['utf8mb4_unicode_ci'] ?? 0) === 1,
+    'collations do esquema e da sonda');
+$indice = $pdo->query("SELECT COLUMN_NAME FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='agb_lote' AND INDEX_NAME='lote_banca' AND NON_UNIQUE=0
+    ORDER BY SEQ_IN_INDEX")->fetchAll(PDO::FETCH_COLUMN);
+conferir($indice === ['banca_id', 'id'], 'índice único da banca e do lote');
+conferir($pdo->query("SELECT @@session.time_zone = '+00:00' AND inicio_utc = @inicio
+    AND TIMESTAMPDIFF(MICROSECOND, inicio_utc, fim_utc) = 259200000000
+    FROM agb_oferta_revisao")->fetchColumn() === 1, 'vigência exata de três dias em UTC');
 foreach (glob("$lab/banco/migracoes/*.sql") as $arquivo) {
     $q = $pdo->prepare('SELECT LOWER(HEX(sha256)) FROM agb_migracao WHERE id = ?');
     $q->execute([substr(basename($arquivo), 0, 3)]);
@@ -38,7 +49,20 @@ foreach ([
 $pdo->beginTransaction();
 $pdo->exec("INSERT INTO agb_e01_verificacao VALUES ('ensaio', '🥚')");
 conferir($app->query('SELECT COUNT(*) FROM agb_e01_verificacao')->fetchColumn() === 1, 'isolamento');
+$app->exec('SET SESSION innodb_lock_wait_timeout = 1');
+$disputa = $app->prepare('INSERT INTO agb_e01_verificacao (chave, valor) VALUES (?, ?)');
+try {
+    $disputa->execute(['ensaio', 'segunda conexão']);
+    throw new RuntimeException('A segunda conexão ignorou o bloqueio da chave.');
+} catch (PDOException $e) {
+    conferir($e->errorInfo[1] === 1205, 'espera pelo bloqueio InnoDB');
+}
 $pdo->rollBack();
+$app->beginTransaction();
+$disputa->execute(['ensaio', 'segunda conexão']);
+conferir($disputa->rowCount() === 1, 'chave liberada após rollback');
+$app->rollBack();
+echo "OK · Collations, índice composto, datas UTC e bloqueio concorrente com liberação após rollback.\n";
 foreach (['02_trocar' => 'FEIRA-02', '03_restaurar' => 'FEIRA-01'] as $arquivo => $valor) {
     importar($arquivo);
     importar($arquivo);

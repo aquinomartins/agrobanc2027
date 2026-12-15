@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Agrobanc\Acesso\Autorizacao;
 use Agrobanc\Aplicacao\Executar;
 use Agrobanc\Dominio\Medidas;
+use Agrobanc\Homologacao\Diagnostico;
 use Agrobanc\Http\Falha;
 use Agrobanc\Nucleo\{Avaliador, Contexto, Decisao, Estoque, Pedidos, Tipo};
 use Agrobanc\Persistencia\Conexao;
@@ -40,6 +41,25 @@ recusar(fn() => new Medidas(1.1, 1, 'ml'), TypeError::class);
 conferir(Conexao::produto('8.4.1', 'MySQL Community Server') === 'MySQL', 'Oracle');
 conferir(Conexao::produto('8.4.1-MariaDB', 'MySQL') === 'MariaDB', 'MariaDB');
 conferir(Conexao::produto('8.4.1', 'outro') !== 'MySQL', 'servidor desconhecido');
+$community = 'MySQL Community Server - GPL';
+foreach ([
+    ['8.4.13-0ubuntu0.26.04.1', '(Ubuntu)', true],
+    ['8.4.1', $community, true],
+    ['8.0.37', $community, true],
+    ['8.0.36', $community, false],
+    ['8.0.38', $community, false],
+    ['8.0.370', $community, false],
+    ['8.0.37-MariaDB', $community, false],
+    ['8.0.37', 'MariaDB', false],
+    ['8.0.37', 'outra edição', false],
+    ['8.4.1', 'MariaDB', false],
+    ['8.4.1', 'outro', false],
+    ['8.40.1', $community, false],
+    ['8.4.inválida', $community, false],
+] as [$numero, $edicaoTeste, $esperado]) {
+    $item = Diagnostico::verificarBanco($numero, $edicaoTeste);
+    conferir($item['ok'] === $esperado, "regra do banco $numero ($edicaoTeste)");
+}
 $tipos = array_column(Tipo::cases(), 'value');
 conferir($tipos === array_map(fn(int $n) => sprintf('D%02d', $n), range(1, 14)), 'D01 a D14');
 if (is_file(__DIR__ . '/../plano/escopo.json')) {

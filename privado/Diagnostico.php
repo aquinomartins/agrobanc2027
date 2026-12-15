@@ -10,6 +10,21 @@ use Throwable;
 
 final class Diagnostico
 {
+    /** A compatibilidade da sonda não certifica o servidor para produção. */
+    public static function verificarBanco(string $versao, string $edicao): array
+    {
+        $tipo = Conexao::produto($versao, $edicao);
+        preg_match('/^(\d+\.\d+\.\d+)(?:[-+].*)?$/D', $versao, $partes);
+        $numero = $partes[1] ?? '?';
+        if ($tipo === 'MySQL' && str_starts_with($numero, '8.4.')) {
+            return ['ok' => true, 'texto' => "MySQL $numero. Família de referência."];
+        }
+        if ($versao === '8.0.37' && $edicao === 'MySQL Community Server - GPL') {
+            return ['ok' => true, 'texto' => 'MySQL 8.0.37 Community. Testado para a E01. Confirme o suporte e as atualizações com o provedor.'];
+        }
+        return ['ok' => false, 'texto' => "$tipo $numero. Confirme a edição no phpMyAdmin e valide esta versão separadamente. A referência é MySQL 8.4."];
+    }
+
     /** As mensagens exibidas são fixas. Não retornar mensagens de exceções do servidor. */
     public static function executar(#[\SensitiveParameter] array $config): array
     {
@@ -40,11 +55,8 @@ final class Diagnostico
                 $etapa = 'Banco';
                 $dica = 'Confirme o produto e a versão no phpMyAdmin.';
                 $info = $pdo->query('SELECT VERSION() AS versao, @@version_comment AS edicao')->fetch();
-                $tipo = Conexao::produto($info['versao'], $info['edicao']);
-                preg_match('/^(\d+\.\d+)/', preg_replace('/^5\.5\.5-/', '', $info['versao']), $m);
-                $versao = $m[1] ?? '?';
-                $alvo = $tipo === 'MySQL' && $versao === '8.4';
-                $registrar('Banco', $alvo, "$tipo $versao. " . ($alvo ? 'Família de referência.' : 'Confirme o mecanismo e valide esta versão separadamente. A referência é MySQL 8.4.'));
+                $banco = self::verificarBanco($info['versao'], $info['edicao']);
+                $registrar('Banco', $banco['ok'], $banco['texto']);
                 $etapa = 'Tabela de teste';
                 $dica = 'Confira a base selecionada e a importação de 01_instalar.sql. A tabela precisa usar InnoDB.';
                 $tabela = $pdo->prepare('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?');

@@ -10,9 +10,25 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Conferir arquivos para instalação manual
+        run: sha256sum --strict -c docs/SHA256-E01.txt
       - name: Ferramentas de laboratório
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends php-cli php-cgi php-mysql php-zip mysql-server-core lighttpd lighttpd-mod-openssl openssl
       - name: Formato, análise estática, pacotes, migrações, unidade e integração HTTPS
         run: php ferramentas/revisar.php --sem-caderno
+      - name: Verificar os mesmos pacotes no MySQL Community 8.0.37
+        run: |
+          # A imagem oficial fornece apenas o binário e bibliotecas. Sem contêiner em execução.
+          export MYSQL_BASE="$(mktemp -d)"
+          id=$(docker create mysql@sha256:598bf8b783dddc9070e9011aeb1eb5947f0bf7c4eda8ac510906556b8a2b6d0a)
+          trap 'docker rm -v "$id" >/dev/null' EXIT
+          mkdir -p "$MYSQL_BASE"/{sbin,share,lib64/mysql}
+          docker cp "$id":/usr/sbin/mysqld "$MYSQL_BASE/sbin/"
+          docker cp "$id":/usr/share/mysql-8.0 "$MYSQL_BASE/share/"
+          docker cp "$id":/usr/lib64/mysql/private "$MYSQL_BASE/lib64/mysql/"
+          docker cp -L "$id":/usr/lib64/libaio.so.1 "$MYSQL_BASE/lib64/libaio.so.1"
+          export PATH="$MYSQL_BASE/sbin:$PATH"
+          export LD_LIBRARY_PATH="$MYSQL_BASE/lib64:$MYSQL_BASE/lib64/mysql/private"
+          php testes/laboratorio.php --mysql-8037
