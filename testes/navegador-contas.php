@@ -63,6 +63,7 @@ file_put_contents("$lab/banco/operador.sql", str_replace(
 importar('operador');
 conferir($pdo->query("SELECT COUNT(*) FROM agb_evento_acesso WHERE requisicao='$protocolo'")->fetchColumn() === 1, 'concessão auditada');
 passoConta("await api('auditoria')", [], 'negado');
+passoConta("await api('comparacaoAuditar', {id:arguments[0]})", [$parAuditavel], 'negado');
 passoConta("await chave('administrar', arguments[0])", [$senhaProva]);
 passoConta("await api('auditoria')");
 passoConta("const r = await api('comparacaoAuditar', {id:arguments[0]});

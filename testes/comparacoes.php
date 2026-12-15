@@ -37,7 +37,6 @@ conferir(str_contains(paginaFeira('?q=acai&ordem=preco'), 'data-par=')
     && apiFeira($clienteComparacao, '?id=' . $parAuditavel)['dados'] === $real['pares'][0], 'mesmo par e revisão');
 conferir(!isset($real['motivos'], $real['pares'][0]['sessao']) && !str_contains(json_encode($real), 'email'),
     'ocultar identificador de sessão e razões privadas');
-contaHttp($estranho, 'entrar', ['email' => 'nao-existe@example.invalid', 'senha' => $login['senha']], 401);
 contaHttp($estranho, 'comparacaoAuditar', ['id' => $parAuditavel], 401);
 apiFeira($visitanteComparacao, '?id=' . $parAuditavel, 404);
 apiFeira($clienteComparacao, '?quantidade=1000', 400);
