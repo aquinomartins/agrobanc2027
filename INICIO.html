@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Agrobanc · Comece aqui</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.54 system-ui,-apple-system,sans-serif;background:#f5f8f5;color:#173a2e}
+:root{--verde:#11573d;--linha:#cfded4}header{background:#fff;border-bottom:1px solid var(--linha)}
+main,.topo{width:min(100% - 32px,960px);margin:auto}.topo,.botoes{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.topo{padding:16px 0}.topo b{font-size:1.65rem;letter-spacing:-.045em}.topo span{margin-left:auto;font-weight:650;color:#50685b;font-size:.84rem}
+main{padding:30px 0 48px}.abertura{background:#104d38;color:#fff;padding:clamp(22px,4vw,40px);border-radius:20px}
+.cap{font-weight:720;letter-spacing:.1em;font-size:.8rem;color:#f2d687}.abertura h1{max-width:690px;font-size:clamp(1.8rem,4.4vw,2.7rem);line-height:1.11;letter-spacing:-.045em;margin:12px 0}
+.abertura p{max-width:680px;margin:0;color:#e1f3e8}.atalho,a{color:var(--verde);font-weight:650;text-underline-offset:3px}.atalho{margin-top:22px;background:white;display:inline-block;text-decoration:none;border-radius:9px;padding:11px 18px}
+select,input,button,textarea{font:inherit;color:inherit}button{background:var(--verde);color:white;border:none;font-weight:680;min-height:44px;padding:11px 16px;cursor:pointer;border-radius:10px}button:disabled{opacity:.45}
+button:hover{background:#0b402d}input,textarea{min-width:0;width:100%;border:1px solid #adc9b8;border-radius:9px;background:#f9fbf9;padding:10px;margin:10px 0}
+:focus-visible{outline:3px solid #d4960b;outline-offset:3px}.dupla{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.dupla section,.guia{background:white;border:1px solid var(--linha);border-radius:16px;padding:clamp(16px,3vw,30px);min-width:0}
+.dupla h2{margin-top:0;font-size:1.23rem}.dupla p{margin:10px 0}.dupla small{display:block;color:#4a6258;font-size:.88rem}
+#chave{letter-spacing:.01em;font:14px/1.5 monospace;resize:none;overflow-wrap:anywhere;word-break:break-all}
+.sec{background:#e9f4ea;color:var(--verde)}.sec:hover{background:#cde7d3}.botoes{gap:8px}
+.seguro{background:#fff6d9;border-left:4px solid #dfb127;border-radius:3px 12px 12px 3px;color:#594920;padding:16px 20px;margin:16px 0}
+.guia{overflow-wrap:anywhere}.guia h1{color:var(--verde);font-size:1.6rem;line-height:1.18;margin:0 0 1em}.guia h2{line-height:1.24;font-size:1.25rem;margin:1.6em 0 .7em;border-top:1px solid var(--linha);padding-top:1em;letter-spacing:-.02em}
+code{background:#eff6ee;font-size:.92em;padding:2px 4px;border-radius:5px}li{margin-bottom:.58em}
+ol,ul{padding-left:1.35rem}table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left;font-size:.94rem}th,td{padding:10px 11px;vertical-align:top;border-bottom:1px solid var(--linha)}th{color:white;background:var(--verde)}tr:nth-child(even) td{background:#f4f8f4}td:first-child,th:first-child{width:32%}footer{color:#52665c;font-size:.89rem;padding:16px 0}
+@media(max-width:690px){.dupla{grid-template-columns:1fr}.topo{gap:9px}.topo b{font-size:1.35rem}.topo svg{width:43px}.topo span{font-size:.75rem}.guia{font-size:15px}th,td{padding:8px 6px}main{padding-top:16px}.guia h1{font-size:1.4rem}.botoes button{flex:auto}.cap{font-size:.75rem}}
+@media print{body{font:10pt/1.38 'DM Sans',sans-serif;background:white}header,footer,.abertura,.dupla,.seguro{display:none}
+main,.guia{border:none;margin:0;width:100%;padding:0}.guia h1{font-size:19pt}.guia h2{font-size:14pt;margin:.65em 0 .4em;break-after:avoid;padding-top:.6em}.guia p,.guia li{margin:.36em 0}
+table{font-size:9.5pt}th,td{padding:5px 7px}th{background:#e4f3e8!important;color:#11573d}tr,li{break-inside:avoid}.guia h2.nova{break-before:page}a{color:#11573d}
+@page{size:A4;margin:19mm 16mm 20mm}}
+</style>
+</head>
+<body>
+<header><div class="topo"><svg viewBox="0 0 74 60" width="68" height="55" aria-hidden="true"><path fill="#e9a423" d="M23 24a14 14 0 0 1 28 0z"/><path d="M37 2v4M21 7l3 4M53 7l-3 4M64 16l-5 2M10 16l5 2" stroke="#e9a423" stroke-width="3" stroke-linecap="round"/><path fill="#75ad37" d="M2 30q15-7 40-1Q23 33 9 43zM12 46q16-13 41-16-19 8-29 24z"/><path fill="#11573d" d="M28 55Q42 32 72 27 52 38 45 55zM49 54q4-13 22-23-4 16-22 23"/></svg><b>Agrobanc</b><span>E00 / E01</span></div></header>
+<main>
+<div class="abertura"><div class="cap">TESTE E01.1 &nbsp; / &nbsp; SUPERDOMÍNIOS</div>
+<h1>Primeiro, confira a hospedagem.</h1>
+<p>Teste a comunicação entre o navegador, o PHP e o MySQL em uma base separada. O ensaio não exige terminal e não movimenta dinheiro.</p>
+<a class="atalho" href="#guia">Abrir instruções de instalação ↓</a></div>
+<div class="dupla">
+<section>
+<h2>Chave temporária</h2><small>Gere no seu computador. Use a mesma chave na configuração privada e na tela de verificação.</small>
+<textarea autocomplete="off" readonly spellcheck="false" rows="2" id="chave" aria-label="Chave aleatória do ensaio" placeholder="A chave aparecerá aqui."></textarea>
+<div class="botoes"><button id="gerar">Gerar chave de teste</button><button id="copiar" class="sec" disabled>Copiar</button></div>
+<small id="msg" role="status">A chave não é enviada nem salva por esta página.</small>
+</section>
+<section>
+<h2>Fundação E01</h2>
+<p>Confira os arquivos com SHA256.txt e INVENTARIO.txt. Leia INSTALACAO.md, TESTES.md e REVERSAO.md no computador. Esta página fica no PC.</p>
+<p>O aceite da SuperDomínios depende da sua conferência.</p></section>
+</div>
+<div class="seguro"><strong>Envie apenas os arquivos de cada destino.</strong> O projeto completo, as cópias de segurança e a configuração do banco precisam ficar fora da web.</div>
+<article id="guia" class="guia"><h1 id="agrobanc--roteiro-de-instalação-na-superdomínios">Agrobanc · Roteiro de instalação na SuperDomínios</h1>
+<p><strong>Fundação E01 · 15/12/2026 · Ensaio E01.1</strong><br />
+O objetivo desta rodada é verificar PHP, sessão, consulta e transação em uma base vazia. A feira comercial e o cadastro pertencem às próximas entregas. Use este caderno e os arquivos da mesma versão.</p>
+<h2 id="antes-do-envio">Antes do envio</h2>
+<ul>
+<li>Extraia o projeto em uma pasta nova no PC. Se já houver desenvolvimento, abra a nova pasta como referência para uma migração controlada. Evite extrair por cima de arquivos modificados.</li>
+<li>Abra <code>INICIO.html</code> no navegador do computador e use <strong>Gerar chave de teste</strong>. Guarde a chave em local seguro durante a sessão. O gerador roda localmente. Não use a senha da hospedagem.</li>
+<li>No painel da SuperDomínios, entre em <strong>Serviços</strong>, selecione a hospedagem e abra o painel disponível. Os nomes abaixo seguem o DirectAdmin. Se o painel da conta for diferente, confirme os equivalentes com o suporte.</li>
+<li>Use uma hospedagem com PHP web 8.3 ou superior compatível, sessão, PDO MySQL e HTTPS. Descubra se o seletor de versão de PHP altera outros sites antes de modificá-lo. O alvo ensaiado é MySQL 8.4. Confira o tipo e a versão efetivos do banco no phpMyAdmin. Se a conta oferecer apenas MariaDB, confirme com o suporte a opção de MySQL antes de aprovar a plataforma.</li>
+</ul>
+<h2 id="1--separe-os-destinos">1 · Separe os destinos</h2>
+<ol type="1">
+<li>Em <strong>Gerenciar subdomínios</strong>, confirme o endereço de teste já autorizado e seu certificado HTTPS. Verifique o diretório que o painel associou ao endereço. Restrinja o acesso pelo painel quando possível, inclusive por eventuais endereços alternativos. O formulário da sonda tem proteção própria por chave.</li>
+<li>Crie uma pasta privada, por exemplo <code>agrobanc_privado</code>, fora das raízes web de todos os sites e subdomínios da conta. Não basta colocá-la fora da pasta de teste se continuar acessível pelo site principal. Obtenha o caminho absoluto real pelo painel ou suporte. Confira se o PHP pode ler esse caminho. Se faltar isolamento ou acesso, não envie a configuração.</li>
+<li>Em <strong>Banco de Dados</strong>, crie uma base <strong>vazia e exclusiva</strong> e um usuário próprio, limitado a ela. Para o ensaio o usuário da aplicação precisa de SELECT e INSERT nessa tabela. A conta administrativa que importa o SQL precisa também de CREATE e UPDATE. Anote servidor, porta, nome completo com eventual prefixo e usuário. O teste destina-se ao banco local da hospedagem. Não exponha o banco à internet para executar o ensaio.</li>
+</ol>
+<h2 id="2--importe-o-sql">2 · Importe o SQL</h2>
+<p>Extraia banco-E01.zip apenas no PC. No phpMyAdmin, selecione a nova base na coluna esquerda. Abra <strong>Importar</strong>, selecione <code>01_instalar.sql</code> em UTF-8 e execute uma vez. Confira a tabela <code>agb_e01_verificacao</code>, mecanismo InnoDB e uma única linha com a chave <code>marcador</code> e o valor <code>FEIRA-01</code>. O arquivo não cria usuários ou bancos e não exclui tabelas. Se encontrar uma tabela com esse nome, interrompa a importação e confira o destino.</p>
+<p>Na sequência, importe migracoes/001_fundacao.sql, migracoes/002_revisoes.sql e teste/01_ficticios.sql, um de cada vez em homologação. Execute conferir.sql. Confira os dois IDs, sete tabelas, marcador e exemplo de açaí conforme INSTALACAO.md. Pare em caso de erro. Reserve 02 e 03 para o ciclo nos aparelhos.</p>
+<p>O operador de migrações precisa também de REFERENCES. Preserve todas as subpastas privadas e iniciar.php. Mantenha ambiente igual a homologacao. O limite de inatividade é de cinco minutos.</p>
+<h2 class="nova" id="3--configure-o-diretório-privado">3 · Configure o diretório privado</h2>
+<p>Envie <code>privado-E01.zip</code> à pasta privada, extraia os arquivos e remova o ZIP enviado. No primeiro nível da pasta devem ficar <code>iniciar.php</code>, <code>Diagnostico.php</code>, <code>config.exemplo.php</code> e todas as pastas do ZIP. Crie ali uma cópia de <code>config.exemplo.php</code> chamada <code>config.php</code>. Edite <strong>essa cópia privada</strong> diretamente no painel.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Campo</th>
+<th>Como preencher</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>dominio</td>
+<td>Somente o nome do subdomínio de ensaio, em minúsculas, sem protocolo, pasta, porta padrão ou barra.</td>
+</tr>
+<tr class="even">
+<td>chave</td>
+<td>Os 48 caracteres da chave gerada em INICIO.html. Não compartilhe.</td>
+</tr>
+<tr class="odd">
+<td>servidor</td>
+<td>Endereço local do banco fornecido pela conta. Use localhost somente se confirmado.</td>
+</tr>
+<tr class="even">
+<td>porta</td>
+<td>Número da porta, usualmente 3306, sem aspas.</td>
+</tr>
+<tr class="odd">
+<td>banco e usuario</td>
+<td>Nomes completos indicados pelo painel.</td>
+</tr>
+<tr class="even">
+<td>senha</td>
+<td>Senha apenas do usuário da base de teste. Preserve as aspas simples do exemplo. Em strings PHP com aspas simples, duplique a barra invertida e coloque uma barra invertida antes de um apóstrofo literal.</td>
+</tr>
+</tbody>
+</table>
+<p>Salve em UTF-8 sem BOM. Use permissões mínimas compatíveis com o PHP da hospedagem. Não envie esse arquivo ao Codex. A leitura é permitida durante 48 horas a partir da última modificação do arquivo privado. O fim desse prazo não apaga arquivos. Para novo ensaio, gere outra chave e salve a configuração. Não substitua essa configuração por arquivos de outra versão.</p>
+<h2 id="4--envie-a-parte-pública">4 · Envie a parte pública</h2>
+<p>Extraia <code>publico-E01.zip</code> em seu computador e envie apenas os arquivos extraídos para a pasta web exclusiva de teste. Preserve a proteção configurada no painel. Em <code>ligacao.php</code> ajuste somente a linha de retorno para o caminho privado real. Um exemplo <strong>ilustrativo</strong> é <code>return '/home/CONTA/agrobanc_privado';</code>. Nunca inclua credenciais em <code>ligacao.php</code>. A configuração padrão relativa só vale quando as duas pastas são irmãs e a privada está realmente isolada.</p>
+<p>Acesse o subdomínio com HTTPS e o caminho <code>/index.php</code>. Se houver download do PHP, código exposto, erro de certificado ou redirecionamento inesperado, interrompa o ensaio e confirme a configuração com o provedor. Nunca desabilite a proteção para forçar um indicador positivo.</p>
+<h2 class="nova" id="5--demonstre-a-leitura-real">5 · Demonstre a leitura real</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Ação</th>
+<th>Resultado de aceite</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Abra a tela e use a chave de teste.</td>
+<td>Oito verificações básicas, com resultado por item. O formulário isolado não comprova acesso ao banco.</td>
+</tr>
+<tr class="even">
+<td>Confira em um celular e em um computador.</td>
+<td>Ambos mostram FEIRA-01 e a versão E01.1.</td>
+</tr>
+<tr class="odd">
+<td>Importe <code>02_trocar.sql</code> na mesma base. Clique em <strong>Verificar de novo</strong> em cada aparelho.</td>
+<td>Uma linha alterada. Ambos mostram FEIRA-02 sem reenviar o código.</td>
+</tr>
+<tr class="even">
+<td>Importe <code>03_restaurar.sql</code> e repita a consulta.</td>
+<td>Retorno a FEIRA-01. A tabela fica com uma linha. Cada consulta desfez sua gravação temporária.</td>
+</tr>
+<tr class="odd">
+<td>Selecione <strong>Copiar resultado sem senhas</strong>.</td>
+<td>Guarde a evidência de cada leitura. Informe ao Codex apenas o resumo sem dados pessoais ou de acesso.</td>
+</tr>
+<tr class="even">
+<td>Clique em <strong>Encerrar</strong> nos dois aparelhos.</td>
+<td>A sessão termina. A chave não funciona como conta de usuário do Agrobanc.</td>
+</tr>
+</tbody>
+</table>
+<p>A sessão de teste dura dez minutos. Se expirar, entre de novo. O script de troca é condicional. Se já estiver no valor de destino, uma nova importação pode alterar zero linhas. A aprovação básica não certifica fotos, login, entrega de e-mails, operação comercial ou desempenho em produção.</p>
+<h3 id="registro-da-conferência">Registro da conferência</h3>
+<p>Use este quadro no guia impresso ou copie os campos para o registro da etapa. Marque os resultados em cada aparelho e guarde os resumos sem senhas.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Verificação</th>
+<th>Computador</th>
+<th>Celular</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Data e navegador</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Oito itens aprovados</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>Leitura de FEIRA-01</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Mudança para FEIRA-02</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>Retorno a FEIRA-01</td>
+<td></td>
+<td></td>
+</tr>
+<tr class="even">
+<td>Sessão encerrada</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Anote à parte o tipo e a versão do banco, o isolamento da pasta privada e a retirada dos arquivos temporários. Se algum item falhar, registre a mensagem sem incluir a chave de acesso.</p>
+<h2 class="nova" id="6--se-um-item-ficar-pendente">6 · Se um item ficar pendente</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Sintoma</th>
+<th>Conferência</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Pasta ou configuração</td>
+<td>Nome exato de config.php, caminho absoluto, diretório permitido pelo PHP (open_basedir), permissão e capitalização dos arquivos.</td>
+</tr>
+<tr class="even">
+<td>HTTPS ou endereço</td>
+<td>Certificado ativo e nome igual ao configurado. Se o provedor usar intermediário, confirme a indicação de HTTPS no PHP junto ao suporte.</td>
+</tr>
+<tr class="odd">
+<td>Sessão ausente</td>
+<td>Cookies no navegador e diretório de sessões gravável pelo PHP web.</td>
+</tr>
+<tr class="even">
+<td>PDO MySQL indisponível</td>
+<td>Peça a ativação de pdo_mysql para a versão web selecionada.</td>
+</tr>
+<tr class="odd">
+<td>Conexão</td>
+<td>Servidor, porta, nome completo da base e conta exclusiva. Não envie a senha ao suporte em uma captura.</td>
+</tr>
+<tr class="even">
+<td>Produto ou versão do banco</td>
+<td>Confirme com o painel. Uma versão diferente exige repetição dos testes e homologação própria.</td>
+</tr>
+<tr class="odd">
+<td>Tabela, marcador ou reversão</td>
+<td>Confira a base, a tabela InnoDB, os direitos SELECT e INSERT, o conteúdo do marcador e a codificação utf8mb4.</td>
+</tr>
+<tr class="even">
+<td>Falha de rede ou resposta em HTML</td>
+<td>Confirme se todos os arquivos públicos estão juntos, inclusive verificar.php, e se a proteção do painel permite o POST autorizado.</td>
+</tr>
+<tr class="odd">
+<td>Extensões de etapas futuras</td>
+<td>OpenSSL, identificação de arquivos, texto multibyte e processamento de imagens serão exigidos conforme os recursos. A disponibilidade não comprova a função completa.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7--retirada-do-ensaio-e-próximas-versões">7 · Retirada do ensaio e próximas versões</h2>
+<ul>
+<li>Após registrar o resultado, retire os arquivos públicos do ensaio, remova a configuração privada de teste e revogue as credenciais exclusivas quando a base deixar de ser necessária. Use o inventário para remover só os arquivos desta entrega. Nunca apague uma base compartilhada ou uma pasta geral de sites.</li>
+<li>Preserve a versão anterior, o esquema, a configuração e cópias de segurança fora da web antes das próximas atualizações. No primeiro teste, o retorno consiste em desativar o ensaio dedicado. Se já houver transações comerciais, use reconciliação e migração compatível antes de qualquer restauração.</li>
+<li>O PHP de produção não deve conter o endpoint de diagnóstico. Instalação, teste em laboratório, aceite no provedor e publicação são operações distintas. A cada etapa, registre em <code>docs/ANDAMENTO.md</code> a versão, os testes, o resultado, a data, o responsável e as pendências.</li>
+</ul>
+<h2 id="referências-verificadas-em-14122026">Referências verificadas em 14/12/2026</h2>
+<ul>
+<li>SuperDomínios — <a href="https://superdominios.org/hospedagem-de-sites/">recursos anunciados</a>, <a href="https://superdominios.org/regras/">regras</a>, <a href="https://painel.superdominios.org/index.php/knowledgebase/241/Acessando-o-Painel-de-Controle-DirectAdmin.html">DirectAdmin</a>, <a href="https://painel.superdominios.org/index.php/knowledgebase/248/Como-criar-um-subdom%C3%ADnio-no-DirectAdmin.html">subdomínios</a> e <a href="https://painel.superdominios.org/index.php/knowledgebase/247/Como-criar-um-banco-de-dados-MySQL-no-DirectAdmin.html">banco de dados</a>.</li>
+<li><a href="https://docs.phpmyadmin.net/en/latest/import_export.html">phpMyAdmin · importação</a>, <a href="https://www.php.net/manual/en/ref.pdo-mysql.php">PHP · PDO MySQL</a> e <a href="https://www.php.net/manual/en/pdo.transactions.php">PHP · transações</a>.</li>
+</ul>
+</article>
+<footer>Agrobanc · Edição de 15/12/2026 · O aceite da hospedagem depende do teste na sua conta.</footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+$('gerar').onclick = () => {
+ if (location.protocol !== 'file:' || !window.crypto || !crypto.getRandomValues) {
+  $('msg').textContent='Extraia o ZIP e abra INICIO.html localmente em um navegador atualizado.';return;
+ }
+ const a=crypto.getRandomValues(new Uint8Array(24));
+ $('chave').value=Array.from(a,n=>n.toString(16).padStart(2,'0')).join('');
+ $('copiar').disabled=false;
+ $('msg').textContent='Guarde a chave em local seguro. Fechar a página apaga a exibição. A validade depende do arquivo config.php.';
+};
+async function copiar(id,alvo){
+ let el=$(id);
+ try{await navigator.clipboard.writeText(el.value);$(alvo).textContent='Copiado.'}
+ catch(e){el.hidden=false;el.focus();el.select();$(alvo).textContent='Texto selecionado. Use Copiar no seu aparelho.'}
+}
+$('copiar').onclick=()=>copiar('chave','msg');
+
+window.addEventListener('pagehide',()=>{$('chave').value='';$('copiar').disabled=true;});
+</script>
+</body></html>

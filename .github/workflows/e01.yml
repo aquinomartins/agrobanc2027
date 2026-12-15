@@ -1,0 +1,18 @@
+name: Fundação E01
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  revisao:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Ferramentas de laboratório
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends php-cli php-cgi php-mysql php-zip mysql-server-core lighttpd lighttpd-mod-openssl openssl
+      - name: Formato, análise estática, pacotes, migrações, unidade e integração HTTPS
+        run: php ferramentas/revisar.php --sem-caderno
