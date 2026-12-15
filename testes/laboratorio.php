@@ -159,6 +159,7 @@ CONF);
     processo(['lighttpd', '-D', '-m', $modulos, '-f', "$lab/sem-tls.conf"], true);
     aguardar(fn() => (bool)@fsockopen('127.0.0.1', $portaHttp), 'servidor HTTP');
     require __DIR__ . '/http.php';
+    require __DIR__ . '/feira.php';
     if (in_array('--navegador', $argv, true)) {
         require __DIR__ . '/navegador.php';
     }

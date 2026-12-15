@@ -1,8 +1,12 @@
-# Agrobanc 2027 · Fundação E00 e E01
+# Agrobanc 2027 · Feira e núcleo de decisões
 
 **As melhores ofertas reunidas num só lugar!**
 
-Fundação para homologação. O único fluxo web entregue é o diagnóstico temporário E01.1. O aceite na conta SuperDomínios depende do titular. Não instalar em produção.
+## Domínio principal
+
+A [instalação da feira](docs/WWW.md) usa PHP, MySQL e dois ZIPs separados no artefato **agrobanc-www** do GitHub Actions da main. Não extraia o repositório no diretório público. A consulta lista apenas ofertas autorizadas e permite busca por produto, filtro por dia e comparação de preços. Sem contas ou pedidos nesta etapa.
+
+O [núcleo E02](docs/NUCLEO.md) calcula no servidor. Execute `php ferramentas/simular.php` no laboratório para conferir os cenários JSON. O pacote da feira é independente da sonda E01 abaixo.
 
 ## Homologação sem terminal
 
