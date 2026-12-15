@@ -10,10 +10,12 @@ if (!is_dir($destino) && !mkdir($destino, 0750, true)) {
     throw new RuntimeException('Sem pasta de entrega.');
 }
 $grupos = [
-    'publico/www' => ['index.php', 'feira.css', 'feira.js', 'ligacao.php', 'conta.php', 'conta.css', 'conta.js', 'acesso.php'],
+    'publico/www' => ['index.php', 'feira.css', 'feira.js', 'ligacao.php', 'conta.php', 'conta.css', 'conta.js', 'acesso.php',
+        'bancas.js', 'bancas.css', 'foto.php', 'loja.php'],
     'privado' => ['Feira/Catalogo.php', 'Feira/config.exemplo.php', 'Persistencia/Conexao.php',
         'Nucleo/carregar.php', 'Nucleo/Contratos.php', 'Nucleo/Motor.php', 'Nucleo/Precos.php', 'Nucleo/Resultado.php',
-        'Nucleo/Acesso.php', 'Http/Falha.php',
+        'Nucleo/Acesso.php', 'Nucleo/Catalogo.php', 'Http/Falha.php', 'Feira/iniciar.php', 'Feira/formatar.php',
+        'Catalogo/Imagem.php', 'Catalogo/Modulo.php', 'Catalogo/Ofertas.php',
         'Contas/Chaves.php',
         'Contas/Identidade.php',
         'Contas/Permissoes.php',
@@ -60,7 +62,7 @@ foreach ($grupos as $raiz => $lista) {
     $zip->close();
     $manifesto .= hash_file('sha256', "$destino/$nome") . "  $nome\n";
 }
-foreach (['001_fundacao', '002_revisoes', '003_publicacao', '004_contas'] as $nome) {
+foreach (['001_fundacao', '002_revisoes', '003_publicacao', '004_contas', '005_catalogo'] as $nome) {
     $arquivo = "banco/migracoes/$nome.sql";
     [$corpo, $registro] = explode("-- REGISTRO\n", file_get_contents($arquivo));
     if (!str_contains($registro, hash('sha256', $corpo)) || !copy($arquivo, "$destino/$nome.sql")) {

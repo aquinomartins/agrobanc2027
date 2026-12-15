@@ -40,8 +40,9 @@ try {
         || ($post && ($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://' . $cfg['dominio'])) {
         throw new Falha(403, 'origem', '');
     }
+    $limite = isset($_GET['foto']) ? 5350000 : 24576;
     if ($post && (!preg_match('~^application/json(?:;\s*charset=utf-8)?$~iD', $_SERVER['CONTENT_TYPE'] ?? '')
-        || (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 24576)) {
+        || (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $limite)) {
         throw new Falha(400, 'formato', '');
     }
     session_name('__Host-agrobanc');
@@ -57,13 +58,13 @@ try {
     $valida = true;
     $dados = ['acao' => 'estado'];
     if ($post) {
-        $corpo = file_get_contents('php://input', false, null, 0, 24577);
-        if ($corpo === false || strlen($corpo) > 24576) {
+        $corpo = file_get_contents('php://input', false, null, 0, $limite + 1);
+        if ($corpo === false || strlen($corpo) > $limite) {
             throw new Falha(400, 'formato', '');
         }
         $dados = json_decode($corpo, true, 6);
     }
-    if (!is_string($dados['acao'] ?? null)) {
+    if (!is_string($dados['acao'] ?? null) || ($post && (isset($_GET['foto']) !== ($dados['acao'] === 'foto')))) {
         throw new Falha(400, 'formato', '');
     }
     $servico = new Servico(Conexao::abrir($cfg), $cfg, $ref);

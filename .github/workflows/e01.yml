@@ -1,4 +1,4 @@
-name: Agrobanc E01 a E03
+name: Agrobanc E01 a E04
 on: [push, pull_request]
 permissions:
   contents: read
@@ -15,7 +15,7 @@ jobs:
       - name: Ferramentas de laboratório
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends php-cli php-cgi php-mbstring php-mysql php-zip mysql-server-core lighttpd lighttpd-mod-openssl openssl
+          sudo apt-get install --no-install-recommends php-cli php-cgi php-gd php-mbstring php-mysql php-zip mysql-server-core lighttpd lighttpd-mod-openssl openssl
       - name: Formato, análise estática, pacotes, migrações, unidade e integração HTTPS
         run: php ferramentas/revisar.php --sem-caderno
       - name: Verificar os mesmos pacotes no MySQL Community 8.0.37
@@ -44,6 +44,15 @@ jobs:
             entrega/www/002_revisoes.sql
             entrega/www/003_publicacao.sql
             entrega/www/004_contas.sql
+            entrega/www/005_catalogo.sql
+            docs/CATALOGO.md
             docs/CONTAS.md
             entrega/www/SHA256.txt
             docs/WWW.md
+      - name: Gerar dados fictícios separados dos arquivos de instalação
+        run: php ferramentas/demonstrar-bancas.php > entrega/02_catalogo_ficticio.sql
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: dados-ficticios-e04
+          path: entrega/02_catalogo_ficticio.sql
+          if-no-files-found: error

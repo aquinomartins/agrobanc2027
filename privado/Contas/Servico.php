@@ -13,10 +13,11 @@ use Throwable;
 require_once __DIR__ . '/Identidade.php';
 require_once __DIR__ . '/Chaves.php';
 require_once __DIR__ . '/Permissoes.php';
+require_once __DIR__ . '/../Catalogo/Modulo.php';
 
 final class Servico
 {
-    use Identidade, Chaves, Permissoes;
+    use Identidade, Chaves, Permissoes, \Agrobanc\Catalogo\Modulo;
 
     private ?array $pessoa = null;
     private string $papel = 'visitante';
@@ -79,7 +80,7 @@ final class Servico
     {
         $operacoes = ['estado', 'cadastro', 'recuperar', 'confirmar', 'redefinir', 'entrar', 'sair',
             'revogar', 'perfil', 'banca', 'renomear', 'solicitar', 'operadores', 'retirar', 'auditoria',
-            'solicitacoes', 'responder', 'opcoes', 'provar', 'remover', 'nome'];
+            'solicitacoes', 'responder', 'opcoes', 'provar', 'remover', 'nome', ...self::LOJA, ...self::MODERACAO];
         $this->exigir(in_array($acao, $operacoes, true), 400, 'acao');
         try {
             // Contadores independentes da transação de negócio, inclusive em recusas.
@@ -96,6 +97,9 @@ final class Servico
                 if (isset($_SESSION['conta'])) {
                     $this->limitar('reauth|' . $_SESSION['conta'], 20);
                 }
+            }
+            if ($acao === 'foto') {
+                $this->limitar('foto|' . ($_SESSION['conta'] ?? $ip), 20);
             }
             $this->db->beginTransaction();
             $this->identificar($acao);
@@ -116,7 +120,8 @@ final class Servico
                 'sair' => $this->sair(),
                 'revogar' => $this->revogar($dados),
                 'opcoes', 'provar', 'remover' => $this->chaves($acao, $dados),
-                default => $this->espacos($acao, $dados),
+                default => in_array($acao, [...self::LOJA, ...self::MODERACAO], true)
+                    ? $this->operarCatalogo($acao, $dados) : $this->espacos($acao, $dados),
             };
             if ($acao !== 'estado') {
                 $this->auditar($acao, 'ok');
@@ -125,6 +130,10 @@ final class Servico
         } catch (Throwable $erro) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
+            }
+            if ($erro instanceof \PDOException && ($erro->errorInfo[1] ?? 0) === 1062
+                && in_array($acao, [...self::LOJA, ...self::MODERACAO], true)) {
+                $erro = new Falha(409, 'duplicado', 'Registro já existe.');
             }
             if ($erro instanceof Falha && $erro->status !== 429) {
                 $this->auditar($acao, $erro->codigo);

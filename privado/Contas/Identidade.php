@@ -160,7 +160,8 @@ trait Identidade
         }
         return $base + [
             'nome' => $this->pessoa['nome'], 'email' => $this->pessoa['email'], 'espaco' => $espaco,
-            'bancas' => $bancas, 'banca' => $_SESSION['banca'] ?? null, 'operador' => (bool)$operador,
+            'bancas' => $bancas, 'regioes' => $this->sql('SELECT HEX(id) AS id, nome FROM agb_regiao WHERE ativa=1
+                ORDER BY nome LIMIT 100')->fetchAll(), 'banca' => $_SESSION['banca'] ?? null, 'operador' => (bool)$operador,
             'funcao' => $espaco === 'administracao' ? $operador['papel'] : null,
             'dispositivos' => $this->sql('SELECT id, criado, visto, id=? AS atual FROM agb_dispositivo WHERE conta=?
                 AND revogado IS NULL AND criado>UTC_TIMESTAMP()-INTERVAL 12 HOUR

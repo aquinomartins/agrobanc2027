@@ -2,6 +2,14 @@
 const tela = document.querySelector('#conteudo');
 const aviso = document.querySelector('#aviso');
 const mensagens = {
+    condicoes: 'Confira a habilitação da banca e da região, a foto, o prazo e o saldo para publicação.',
+    imagem: 'Use uma foto JPEG, PNG ou WebP válida, com até 4 MB.',
+    imagemEmUso: 'A foto está associada ao perfil ou a uma revisão. O histórico foi preservado.',
+    imagemIndisponivel: 'O servidor precisa do recurso de imagens GD com WebP.',
+    limiteImagens: 'Limite de fotos atingido. Remova uma foto sem vínculos.',
+    datas: 'Use o horário de Brasília. O prazo deve ser futuro e terminar até o início da retirada.',
+    alterado: 'O cadastro já existe ou os dados mudaram. Atualize a tela e confira os dados.',
+    duplicado: 'Já existe um registro com esses dados.',
     limite: 'Muitas tentativas. Aguarde 15 minutos e tente novamente.',
     credenciais: 'Confira o e-mail e a senha.',
     codigo: 'Este link já foi usado ou venceu. Solicite outro.',
@@ -33,7 +41,7 @@ function informar(texto, erro = false) {
     if (texto) aviso.focus();
 }
 async function api(acao, dados = {}) {
-    const resposta = await fetch('acesso.php', acao === 'estado' ? {cache: 'no-store'} : {
+    const resposta = await fetch(acao === 'foto' ? 'acesso.php?foto=1' : 'acesso.php', acao === 'estado' ? {cache: 'no-store'} : {
         method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
         body: JSON.stringify({...dados, acao})
     });
@@ -175,6 +183,7 @@ function item(secao, texto) {
 async function painel(funcao) {
     const acao = {privacidade: 'solicitacoes', acessos: 'operadores', auditoria: 'auditoria'}[funcao];
     tela.append(elemento('h2', 'Administração · ' + funcao));
+    if (funcao === 'moderacao') return administrarCatalogo();
     if (!acao) {
         tela.append(elemento('p', 'Não há operações disponíveis para esta função nesta etapa.'));
         return;
@@ -212,12 +221,13 @@ async function atualizar(inicial = false) {
     }
     for (const b of conta.bancas) {
         if (conta.banca === b.id) {
-            tela.append(elemento('h2', 'Minha banca · ' + b.nome));
-            if (b.papel === 'titular') tela.append(formulario('Atualizar banca', ['banca', 'senha'],
-                d => salvar('renomear', {banca: b.id, nome: d.banca, senha: d.senha})));
+            await painelMinhaBanca(b);
         } else {
             tela.append(botao('Minha banca · ' + b.nome, () => salvar('perfil', {espaco: 'vendedor', banca: b.id}, '')));
         }
+    }
+    if (conta.espaco === 'comprador' && !conta.bancas.length && conta.regioes?.length) {
+        solicitarMinhaBanca();
     }
     tela.append(botao('Sair', () => salvar('sair', {}, 'Sessão encerrada.')));
     if (conta.funcao) {

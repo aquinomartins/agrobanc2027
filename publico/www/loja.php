@@ -1,0 +1,87 @@
+<?php
+declare(strict_types=1);
+
+ini_set('display_errors', '0');
+header('Content-Type: text/html; charset=UTF-8');
+header('Cache-Control: no-store');
+header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'");
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: no-referrer');
+
+if (($_SERVER['HTTPS'] ?? '') !== 'on' || !in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)) {
+    http_response_code(403);
+    exit;
+}
+$id = $_GET['id'] ?? '';
+$titulo = 'Banca indisponível';
+$loja = null;
+if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
+    http_response_code(404);
+} else {
+    try {
+        $privado = realpath(require __DIR__ . '/ligacao.php');
+        $web = realpath($_SERVER['DOCUMENT_ROOT']);
+        if (!$privado || !$web || str_starts_with($privado . '/', $web . '/')) {
+            throw new RuntimeException();
+        }
+        require_once $privado . '/Feira/iniciar.php';
+        $loja = abrirFeira(__DIR__ . '/ligacao.php')->loja($id);
+        if ($loja) {
+            $titulo = h($loja['nome']);
+        } else {
+            http_response_code(404);
+        }
+    } catch (Agrobanc\Http\Falha $erro) {
+        http_response_code($erro->status);
+    } catch (Throwable $erro) {
+        http_response_code(503);
+    }
+}
+?>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title><?= $titulo ?> · Agrobanc</title>
+<link rel="stylesheet" href="feira.css">
+<link rel="stylesheet" href="bancas.css">
+</head>
+<body>
+<header><div class="linha"><a class="marca" href="index.php">Agrobanc</a><a href="index.php">Voltar à feira</a></div></header>
+<main>
+<section class="loja-titulo">
+<?php if ($loja && $loja['avatar']): ?>
+<img src="foto.php?uso=avatar&amp;id=<?= $id ?>" width="80" height="80" alt="">
+<?php endif ?>
+<div><h1><?= $titulo ?></h1>
+<?php if ($loja): ?><p><?= h($loja['regiao']) ?></p><?php endif ?></div>
+</section>
+<?php if ($loja): ?>
+<?php if (!$loja['ofertas']): ?><p>Esta banca não tem ofertas disponíveis.</p><?php endif ?>
+<div class="grade">
+<?php foreach (array_slice($loja['ofertas'], 0, 50) as $o): ?>
+<article class="loja-oferta">
+<div class="loja-fotos">
+<img src="foto.php?uso=capa&amp;id=<?= $o['id'] ?>" alt="<?= h($o['nome']) ?>" loading="lazy">
+<?php if ($o['segunda']): ?>
+<img src="foto.php?uso=segunda&amp;id=<?= $o['id'] ?>" alt="Outra foto de <?= h($o['nome']) ?>" loading="lazy">
+<?php endif ?>
+</div>
+<h2><?= h($o['nome']) ?> · <?= dinheiro($o['preco']) ?></h2>
+<p><?= h($o['variedade'] . ' · ' . $o['embalagem']) ?> · <?= medida($o) ?></p>
+<?php if ($o['acucar'] === 'sem' || $o['acucar'] === 'com'): ?>
+<p><?= $o['acucar'] === 'sem' ? 'Sem açúcar adicionado' : 'Com açúcar adicionado' ?></p>
+<?php endif ?>
+<p>Mínimo de <?= $o['minimo'] ?> pacote(s).</p>
+<p><?= h($o['recado']) ?></p>
+<p><strong>Retirada</strong> <?= h($o['ponto']) ?> · <?= retirada($o['retirada']) ?> a <?= retirada($o['ate']) ?></p>
+<p><strong>Prazo do pedido</strong> <?= retirada($o['limite']) ?></p>
+<?php if ($o['modalidade'] === 'entrega_a_combinar'): ?><p>Entrega a combinar, com cotação pendente.</p><?php endif ?>
+</article>
+<?php endforeach ?>
+</div>
+<?php if (count($loja['ofertas']) > 50): ?><p>Use a busca da feira para consultar mais ofertas.</p><?php endif ?>
+<?php else: ?><p><a href="index.php">Consultar a feira</a></p><?php endif ?>
+</main>
+</body></html>

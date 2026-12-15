@@ -31,7 +31,7 @@ aguardar(fn() => js("return document.querySelector('#conteudo h1').textContent==
 $senhaProva = ['senha' => $login['senha'], 'apelido' => 'Chave de teste'];
 passoConta("await api('opcoes', {uso:'registrar',nome:'teste',senha:'invalida'})", [], 'credenciais');
 passoConta("await chave('registrar', arguments[0])", [$senhaProva]);
-$primeira = $pdo->query('SELECT id FROM agb_chave')->fetchColumn();
+$primeira = $pdo->query('SELECT id FROM agb_chave WHERE conta=' . $pdo->quote($uid))->fetchColumn();
 conferir(is_string($primeira), 'primeira chave');
 passoConta("await salvar('sair', {}, '')");
 passoConta("await chave('entrar')");
@@ -72,7 +72,7 @@ file_put_contents("$lab/banco/operador.sql", str_replace($protocolo, $novoProtoc
 importar('operador');
 conferir($pdo->query("SELECT COUNT(*) FROM agb_evento_acesso WHERE requisicao='$novoProtocolo'")->fetchColumn() === 1, 'renovação auditada');
 passoConta("await api('auditoria')", [], 'negado');
-$pdo->exec("UPDATE agb_operador SET papel='privacidade'");
+$pdo->exec("UPDATE agb_operador SET papel='privacidade' WHERE conta='$uid'");
 passoConta("await api('auditoria')", [], 'negado');
 passoConta("await chave('administrar', arguments[0])", [$senhaProva]);
 passoConta("await api('auditoria')", [], 'negado');

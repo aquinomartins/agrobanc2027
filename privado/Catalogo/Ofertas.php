@@ -1,0 +1,169 @@
+<?php
+declare(strict_types=1);
+
+namespace Agrobanc\Catalogo;
+
+use DateTimeImmutable;
+use DateTimeZone;
+
+trait Ofertas
+{
+    private function dataOferta(array $dados, string $campo): DateTimeImmutable
+    {
+        $texto = $this->campo($dados, $campo, 16);
+        $dia = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $texto, new DateTimeZone('America/Sao_Paulo'));
+        $this->exigir($dia !== false && $dia->format('Y-m-d\TH:i') === $texto, 422, 'datas');
+        return $dia->setTimezone(new DateTimeZone('UTC'));
+    }
+
+    private function termosOferta(string $banca, array $dados, array $produto): array
+    {
+        $inicio = $this->dataOferta($dados, 'inicio');
+        $fim = $this->dataOferta($dados, 'fim');
+        $limite = $this->dataOferta($dados, 'limite');
+        $this->exigir($inicio < $fim && $limite <= $inicio && $limite->getTimestamp() > time(), 422, 'datas');
+        $preco = $this->campo($dados, 'preco', 12);
+        $this->exigir(preg_match('/^([0-9]{1,7})(?:[,.]([0-9]{1,2}))?$/D', $preco, $partes) === 1, 422, 'campos');
+        $centavos = (int)$partes[1] * 100 + (int)str_pad($partes[2] ?? '', 2, '0');
+        $this->exigir($centavos > 0, 422, 'campos');
+        $minimo = $this->inteiroCatalogo($dados, 'minimo', 1, 1000000);
+        $variedade = $this->campo($dados, 'variedade', 80);
+        $embalagem = $this->campo($dados, 'embalagem', 80);
+        $recado = ($dados['recado'] ?? '') === '' ? '' : $this->campo($dados, 'recado', 240);
+        $acucar = $this->campo($dados, 'acucar');
+        $this->exigir(in_array($acucar, $produto['exige_acucar'] ? ['sem', 'com'] : ['nao_aplicavel'], true), 422, 'campos');
+        $modalidade = $this->campo($dados, 'modalidade');
+        $this->exigir(in_array($modalidade, ['retirada', 'entrega_a_combinar'], true), 422, 'campos');
+        $ponto = $this->campo($dados, 'ponto', 200);
+        $capa = $this->midiaCatalogo($dados, 'capa', $banca);
+        $foto = $this->midiaCatalogo($dados, 'segunda', $banca);
+        $this->exigir($foto === null || ($capa !== null && $foto !== $capa), 422, 'imagem');
+        return compact('inicio', 'fim', 'limite', 'centavos', 'minimo', 'variedade', 'embalagem', 'acucar',
+            'modalidade', 'ponto', 'capa', 'foto', 'recado');
+    }
+
+    private function produtoOferta(string $produto): array
+    {
+        $valor = $this->sql('SELECT c.exige_acucar FROM agb_produto_referencia p
+            JOIN agb_categoria c ON c.id=p.categoria WHERE p.produto=UNHEX(?) FOR SHARE', [$produto])->fetch();
+        $this->exigir((bool)$valor, 422, 'campos');
+        return $valor;
+    }
+
+    private function perfilOferta(string $banca): array
+    {
+        $p = $this->sql('SELECT b.estado, r.ativa FROM agb_banca_perfil b JOIN agb_regiao r ON r.id=b.regiao
+            WHERE b.banca=UNHEX(?) FOR UPDATE OF b FOR SHARE OF r', [$banca])->fetch();
+        $this->exigir((bool)$p, 422, 'condicoes');
+        return $p;
+    }
+
+    private function loteOferta(string $banca, string $lote): array
+    {
+        $l = $this->sql('SELECT s.saldo, HEX(l.produto_id) AS produto FROM agb_lote l JOIN agb_estoque s ON s.lote=l.id
+            WHERE l.id=UNHEX(?) AND l.banca_id=UNHEX(?) FOR UPDATE OF s', [$lote, $banca])->fetch();
+        $this->exigir((bool)$l, 404, 'ausente');
+        return $l;
+    }
+
+    private function movimentarOferta(string $lote, string $tipo, int $quantidade, string $motivo, int $atual): array
+    {
+        $saldo = $atual + ($tipo === 'entrada' ? $quantidade : -$quantidade);
+        $this->decidirCatalogo('estoque', ['saldo' => $saldo]);
+        $this->sql('UPDATE agb_estoque SET saldo=? WHERE lote=UNHEX(?)', [$saldo, $lote]);
+        $id = strtoupper(bin2hex(random_bytes(16)));
+        $this->sql('INSERT INTO agb_movimento (id,lote,autor,tipo,quantidade,motivo) VALUES (UNHEX(?),UNHEX(?),?,?,?,?)',
+            [$id, $lote, $this->pessoa['id'], $tipo, $quantidade, $motivo]);
+        return compact('id', 'saldo');
+    }
+
+    private function novaRevisao(string $id, string $banca, int $revisao, array $t): void
+    {
+        $this->decidirCatalogo('rascunho');
+        $agora = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        $this->sql('INSERT INTO agb_oferta_revisao VALUES (UNHEX(?),?,?,?,?)',
+            [$id, $revisao, $t['centavos'], $agora, $t['limite']->format('Y-m-d H:i:s')]);
+        $this->sql('INSERT INTO agb_oferta_termos VALUES (UNHEX(?), ?, UNHEX(?), ?, ?, ?, ?, ?, ?, UNHEX(?), UNHEX(?))',
+            [$id, $revisao, $banca, $t['variedade'], $t['embalagem'], $t['acucar'], $t['ponto'],
+                $t['fim']->format('Y-m-d H:i:s'), $t['modalidade'], $t['capa'], $t['foto']]);
+        $inicio = $t['inicio']->format('Y-m-d H:i:s');
+        if ($revisao === 1) {
+            $this->sql('INSERT INTO agb_publicacao (oferta_id,revisao,retirada_utc,minimo,recado)
+                VALUES (UNHEX(?),?,?,?,?)', [$id, $revisao, $inicio, $t['minimo'], $t['recado']]);
+        } else {
+            $this->sql('UPDATE agb_publicacao SET revisao=?, liberada=0, retirada_utc=?, minimo=?, recado=?
+                WHERE oferta_id=UNHEX(?)', [$revisao, $inicio, $t['minimo'], $t['recado'], $id]);
+        }
+    }
+
+    private function operarOferta(string $acao, string $banca, array $dados): array
+    {
+        $perfil = $this->perfilOferta($banca);
+        if ($acao === 'estoque') {
+            $lote = $this->idCatalogo($dados, 'lote');
+            $atual = $this->loteOferta($banca, $lote)['saldo'];
+            $saldo = $this->inteiroCatalogo($dados, 'saldoAtual', 0, 1000000);
+            $this->exigir($saldo === $atual, 409, 'alterado');
+            $tipo = $this->campo($dados, 'tipo');
+            $this->exigir(in_array($tipo, ['entrada', 'perda', 'venda_externa'], true), 422, 'campos');
+            $this->recurso = "lote:$lote";
+            return $this->movimentarOferta($lote, $tipo,
+                $this->inteiroCatalogo($dados, 'quantidade', 1, 1000000), $this->campo($dados, 'motivo', 160), $saldo);
+        }
+        if ($acao === 'ofertaNova') {
+            return $this->criarOferta($banca, $dados);
+        }
+
+        $id = $this->idCatalogo($dados, 'oferta');
+        $o = $this->sql('SELECT u.revisao,u.minimo, UNIX_TIMESTAMP(r.fim_utc) AS limite, t.capa,
+            HEX(o.lote_id) AS lote FROM agb_oferta o JOIN agb_publicacao u ON u.oferta_id=o.id
+            JOIN agb_oferta_revisao r ON o.id=r.oferta_id AND u.revisao=r.revisao
+            JOIN agb_oferta_termos t ON o.id=t.oferta AND t.revisao=u.revisao WHERE o.id=UNHEX(?) AND o.banca_id=UNHEX(?) FOR UPDATE OF u',
+            [$id, $banca])->fetch();
+        $this->exigir((bool)$o, 404, 'ausente');
+        $revisao = $this->inteiroCatalogo($dados, 'revisao', 1, 2147483646);
+        $this->exigir($o['revisao'] === $revisao, 409, 'alterado');
+        $this->recurso = "oferta:$id";
+        if ($acao === 'ofertaPausar') {
+            $this->decidirCatalogo('pausar');
+            $this->sql('UPDATE agb_publicacao SET liberada=0 WHERE oferta_id=UNHEX(?)', [$id]);
+            return compact('id', 'revisao');
+        }
+        $lote = $this->loteOferta($banca, $o['lote']);
+        if ($acao === 'ofertaRevisar') {
+            $t = $this->termosOferta($banca, $dados, $this->produtoOferta($lote['produto']));
+            $this->novaRevisao($id, $banca, ++$revisao, $t);
+        } else {
+            $this->decidirCatalogo('publicar', [
+                'banca' => $perfil['estado'], 'regiao' => (bool)$perfil['ativa'], 'completa' => $o['capa'] !== null,
+                'saldo' => $lote['saldo'], 'minimo' => $o['minimo'], 'limite' => (int)$o['limite'],
+            ]);
+            $this->sql('UPDATE agb_publicacao SET liberada=1 WHERE oferta_id=UNHEX(?)', [$id]);
+        }
+        return compact('id', 'revisao');
+    }
+
+    private function criarOferta(string $banca, array $dados): array
+    {
+        $existente = !empty($dados['lote']);
+        $lote = $existente ? $this->idCatalogo($dados, 'lote') : strtoupper(bin2hex(random_bytes(16)));
+        $produto = $existente ? $this->loteOferta($banca, $lote)['produto'] : $this->idCatalogo($dados, 'produto');
+        $t = $this->termosOferta($banca, $dados, $this->produtoOferta($produto));
+        $this->decidirCatalogo('rascunho');
+        if (!$existente) {
+            $conteudo = $this->inteiroCatalogo($dados, 'conteudo', 1, 1000000);
+            $saldo = $this->inteiroCatalogo($dados, 'saldo', 0, 1000000);
+            $this->sql('INSERT INTO agb_lote (id,banca_id,produto_id,conteudo) VALUES (UNHEX(?),UNHEX(?),UNHEX(?),?)',
+                [$lote, $banca, $produto, $conteudo]);
+            $this->sql('INSERT INTO agb_estoque (lote) VALUES (UNHEX(?))', [$lote]);
+            if ($saldo > 0) {
+                $this->movimentarOferta($lote, 'entrada', $saldo, 'Saldo inicial', 0);
+            }
+        }
+        $id = strtoupper(bin2hex(random_bytes(16)));
+        $this->recurso = "oferta:$id";
+        $this->sql('INSERT INTO agb_oferta (id,banca_id,lote_id) VALUES (UNHEX(?),UNHEX(?),UNHEX(?))', [$id, $banca, $lote]);
+        $this->novaRevisao($id, $banca, 1, $t);
+        return ['id' => $id, 'lote' => $lote, 'revisao' => 1];
+    }
+}
