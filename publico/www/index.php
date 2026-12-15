@@ -105,7 +105,7 @@ function linkPagina(int $n): string
 <path fill="#83b737" d="M2 34Q18 28 31 33Q19 38 12 48Q5 42 2 34M15 51Q30 30 60 30Q35 38 25 57Q20 56 15 51"/>
 <path fill="#328044" d="M29 58Q40 38 62 33Q56 47 49 54Q39 60 29 58"/>
 </svg><span>Agrobanc<small>São Sebastião, DF</small></span></a>
-<span class="local">Feira local</span>
+<a class="conta-link" href="conta.php">Minha conta</a>
 </div></header>
 <main>
 <h1>Feira de ofertas</h1>

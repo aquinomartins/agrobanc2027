@@ -124,7 +124,7 @@ try {
         '-addext', 'basicConstraints=critical,CA:TRUE', '-keyout', 'ca.key', '-out', 'ca.crt']);
     processo(['openssl', 'req', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=127.0.0.1',
         '-keyout', 'local.key', '-out', 'local.csr']);
-    file_put_contents("$lab/ext", "subjectAltName=IP:127.0.0.1\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n");
+    file_put_contents("$lab/ext", "subjectAltName=IP:127.0.0.1,DNS:localhost\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n");
     processo(['openssl', 'x509', '-req', '-in', 'local.csr', '-CA', 'ca.crt', '-CAkey', 'ca.key',
         '-CAcreateserial', '-days', '1', '-extfile', 'ext', '-out', 'local.crt']);
     $modulos = getenv('LIGHTTPD_MOD') ?: '/usr/lib/lighttpd';
@@ -136,8 +136,10 @@ try {
             $wrapper .= "export $variavel=" . escapeshellarg(getenv($variavel)) . "\n";
         }
     }
+    file_put_contents("$lab/correio", "#!/bin/sh\ncat > '$lab/caixa.txt'\n");
+    chmod("$lab/correio", 0700);
     file_put_contents("$lab/cgi", $wrapper . 'exec ' . escapeshellarg($cgi)
-        . " -d pdo_mysql.default_socket=$lab/m.sock -d session.save_path=$lab -d error_log=$lab/api.log\n");
+        . " -d sendmail_path=$lab/correio -d pdo_mysql.default_socket=$lab/m.sock -d session.save_path=$lab -d error_log=$lab/api.log\n");
     chmod("$lab/cgi", 0700);
     file_put_contents("$lab/http.conf", <<<CONF
 server.modules = ( "mod_openssl", "mod_cgi" )
@@ -160,6 +162,7 @@ CONF);
     aguardar(fn() => (bool)@fsockopen('127.0.0.1', $portaHttp), 'servidor HTTP');
     require __DIR__ . '/http.php';
     require __DIR__ . '/feira.php';
+    require __DIR__ . '/contas.php';
     if (in_array('--navegador', $argv, true)) {
         require __DIR__ . '/navegador.php';
     }

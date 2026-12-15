@@ -1,0 +1,106 @@
+<?php
+declare(strict_types=1);
+
+function cdpConta(string $cmd, array $params): mixed
+{
+    global $sessao;
+    return driver("$sessao/goog/cdp/execute", ['cmd' => $cmd, 'params' => (object)$params]);
+}
+
+function passoConta(string $script, array $argumentos = [], string $esperado = 'ok'): void
+{
+    global $sessao;
+    $r = driver("$sessao/execute/async", [
+        'script' => "const pronto = arguments[arguments.length - 1]; (async () => { $script })()
+            .then(() => pronto('ok'), e => pronto(e.codigo || e.name));",
+        'args' => $argumentos,
+    ]);
+    conferir($r === $esperado, 'passo de conta ' . substr($script, 0, 24) . " esperado $esperado, recebeu $r");
+}
+
+driver("$sessao/url", ['url' => "$origemConta/feira/conta.php"]);
+aguardar(fn() => js("return document.querySelector('input[name=email]') !== null"), 'entrada pronta');
+conferir(js("return isSecureContext && !!window.PublicKeyCredential"), 'contexto seguro WebAuthn');
+cdpConta('WebAuthn.enable', []);
+$opcoesVirtual = ['protocol' => 'ctap2', 'transport' => 'internal', 'hasResidentKey' => true,
+    'hasUserVerification' => true, 'isUserVerified' => true, 'automaticPresenceSimulation' => true];
+$virtual = cdpConta('WebAuthn.addVirtualAuthenticator', ['options' => $opcoesVirtual])['authenticatorId'];
+js("document.querySelector('[name=email]').value=arguments[0];document.querySelector('[name=senha]').value=arguments[1];
+    document.querySelector('form').requestSubmit()", [$email, $login['senha']]);
+aguardar(fn() => js("return document.querySelector('#conteudo h1').textContent===arguments[0]", [$cad['nome']]), 'login por senha');
+$senhaProva = ['senha' => $login['senha'], 'apelido' => 'Chave de teste'];
+passoConta("await api('opcoes', {uso:'registrar',nome:'teste',senha:'invalida'})", [], 'credenciais');
+passoConta("await chave('registrar', arguments[0])", [$senhaProva]);
+$primeira = $pdo->query('SELECT id FROM agb_chave')->fetchColumn();
+conferir(is_string($primeira), 'primeira chave');
+passoConta("await salvar('sair', {}, '')");
+passoConta("await chave('entrar')");
+conferir(js("return conta.email===arguments[0]", [$email]), 'chave vinculada à conta');
+passoConta("await salvar('sair', {}, '')");
+$provaJs = <<<'JS'
+const {opcoes} = await api('opcoes', {uso: 'entrar'});
+opcoes.challenge = decodificar(opcoes.challenge);
+const c = await navigator.credentials.get({publicKey: opcoes});
+const r = c.response;
+window.provaLocal = {uso:'entrar', cliente:codificar(r.clientDataJSON), credencial:codificar(c.rawId),
+    titular:codificar(r.userHandle), autenticador:codificar(r.authenticatorData), assinatura:codificar(r.signature)};
+JS;
+cdpConta('WebAuthn.setResponseOverrideBits', ['authenticatorId' => $virtual, 'isBadUV' => true]);
+passoConta($provaJs . "await api('provar', provaLocal)", [], 'chave');
+cdpConta('WebAuthn.setResponseOverrideBits', ['authenticatorId' => $virtual, 'isBadUV' => false]);
+passoConta($provaJs . "await api('provar', {...provaLocal, assinatura:'AAAA'})", [], 'chave');
+passoConta("await api('provar', provaLocal)", [], 'chave');
+passoConta($provaJs . "const json = JSON.parse(new TextDecoder().decode(decodificar(provaLocal.cliente)));
+    json.origin='https://outra.invalid'; provaLocal.cliente=codificar(new TextEncoder().encode(JSON.stringify(json)));
+    await api('provar', provaLocal)", [], 'chave');
+passoConta($provaJs . "await api('provar', {...provaLocal, titular:'AAAA'})", [], 'chave');
+passoConta("await chave('entrar')");
+$concessao = file_get_contents('banco/operacao/autorizar_operador.sql');
+$protocolo = bin2hex(random_bytes(12));
+file_put_contents("$lab/banco/operador.sql", str_replace(
+    '@conta = NULL, @chave = NULL, @papel = NULL, @protocolo = NULL',
+    "@conta = '$uid', @chave = '$primeira', @papel = 'auditoria', @protocolo = '$protocolo'", $concessao));
+importar('operador');
+conferir($pdo->query("SELECT COUNT(*) FROM agb_evento_acesso WHERE requisicao='$protocolo'")->fetchColumn() === 1, 'concessão auditada');
+passoConta("await api('auditoria')", [], 'negado');
+passoConta("await chave('administrar', arguments[0])", [$senhaProva]);
+passoConta("await api('auditoria')");
+passoConta("await api('operadores')", [], 'negado');
+$novoProtocolo = bin2hex(random_bytes(12));
+file_put_contents("$lab/banco/operador.sql", str_replace($protocolo, $novoProtocolo,
+    file_get_contents("$lab/banco/operador.sql")));
+importar('operador');
+conferir($pdo->query("SELECT COUNT(*) FROM agb_evento_acesso WHERE requisicao='$novoProtocolo'")->fetchColumn() === 1, 'renovação auditada');
+passoConta("await api('auditoria')", [], 'negado');
+$pdo->exec("UPDATE agb_operador SET papel='privacidade'");
+passoConta("await api('auditoria')", [], 'negado');
+passoConta("await chave('administrar', arguments[0])", [$senhaProva]);
+passoConta("await api('auditoria')", [], 'negado');
+passoConta("await api('responder', arguments[0])", [['id' => $pedidoPrivacidade,
+    'justificativa' => 'Identidade conferida', 'resposta' => 'Correção encaminhada.']]);
+contaHttp($terceiro, 'entrar', $outraConta);
+conferir(contaHttp($terceiro, 'estado')['direitos'][0]['resposta'] === 'Correção encaminhada.', 'resposta ao titular');
+$pdo->exec('UPDATE agb_operador SET revogado=UTC_TIMESTAMP()');
+passoConta("await api('solicitacoes')", [], 'negado');
+passoConta("await api('auditoria')", [], 'negado');
+passoConta("await atualizar()");
+conferir(js("return conta.espaco==='comprador' && !conta.operador"), 'revogação de acesso administrativo');
+cdpConta('WebAuthn.removeVirtualAuthenticator', ['authenticatorId' => $virtual]);
+$segundo = cdpConta('WebAuthn.addVirtualAuthenticator', ['options' => $opcoesVirtual])['authenticatorId'];
+passoConta("await chave('registrar', arguments[0])", [$senhaProva]);
+conferir(js("return conta.chaves.length===2"), 'chave adicional');
+passoConta("await salvar('remover', arguments[0])", [['id' => $primeira, 'senha' => $login['senha']]]);
+conferir(js("return conta.chaves.length===1"), 'remoção de chave');
+foreach ([320, 390, 1366] as $largura) {
+    cdpConta('Emulation.setDeviceMetricsOverride', ['width' => $largura, 'height' => 840, 'deviceScaleFactor' => 1, 'mobile' => $largura < 700]);
+    conferir(js("document.querySelectorAll('details').forEach(e=>e.open=true);
+        return document.documentElement.scrollWidth <= innerWidth"), "largura conta $largura");
+}
+passoConta("await salvar('sair', {}, '')");
+contaHttp($dois, 'recuperar', compact('email'));
+contaHttp($dois, 'redefinir', ['codigo' => codigoCaixa(), 'senha' => bin2hex(random_bytes(20))]);
+passoConta($provaJs . "await api('provar', provaLocal)", [], 'chave');
+conferir($pdo->query('SELECT COUNT(*) FROM agb_chave WHERE revogada IS NULL')->fetchColumn() === 0, 'recuperação revoga chaves');
+cdpConta('WebAuthn.removeVirtualAuthenticator', ['authenticatorId' => $segundo]);
+cdpConta('WebAuthn.disable', []);
+echo "OK · WebAuthn virtual · duas chaves, login, origem, titular, assinatura, repetição, segundo fator e revogações.\n";

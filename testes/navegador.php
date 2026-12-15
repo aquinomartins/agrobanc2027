@@ -83,6 +83,7 @@ try {
         echo "OK · $largura px · 8/8 · FEIRA-01 → FEIRA-02 → FEIRA-01, sem rolagem horizontal e sessão encerrada.\n";
     }
     require __DIR__ . '/navegador-feira.php';
+    require __DIR__ . '/navegador-contas.php';
 } finally {
     driver($sessao, null, 'DELETE');
 }

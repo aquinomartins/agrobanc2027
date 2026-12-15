@@ -1,4 +1,4 @@
-name: Agrobanc E01 e E02
+name: Agrobanc E01 a E03
 on: [push, pull_request]
 permissions:
   contents: read
@@ -11,11 +11,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Conferir arquivos para instalação manual
-        run: sha256sum --strict -c docs/SHA256-E01.txt
+        run: sha256sum --strict -c docs/SHA256-E01.txt docs/SHA256-WebAuthn.txt
       - name: Ferramentas de laboratório
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends php-cli php-cgi php-mysql php-zip mysql-server-core lighttpd lighttpd-mod-openssl openssl
+          sudo apt-get install --no-install-recommends php-cli php-cgi php-mbstring php-mysql php-zip mysql-server-core lighttpd lighttpd-mod-openssl openssl
       - name: Formato, análise estática, pacotes, migrações, unidade e integração HTTPS
         run: php ferramentas/revisar.php --sem-caderno
       - name: Verificar os mesmos pacotes no MySQL Community 8.0.37
@@ -43,5 +43,7 @@ jobs:
             entrega/www/001_fundacao.sql
             entrega/www/002_revisoes.sql
             entrega/www/003_publicacao.sql
+            entrega/www/004_contas.sql
+            docs/CONTAS.md
             entrega/www/SHA256.txt
             docs/WWW.md

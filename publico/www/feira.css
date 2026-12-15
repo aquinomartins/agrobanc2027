@@ -79,3 +79,10 @@ nav { justify-content: space-evenly; padding-top: 24px }
     .produto:only-child aside { grid-column: 2; grid-row: 2/6; align-self: start; padding: 24px }
     .produto:only-child .barra { margin: 14px 0 }
 }
+.conta-link { font-weight: 650; font-size: .92rem; padding: 12px 0; text-align: right }
+@media (max-width: 400px) {
+    .marca { font-size: 1.35rem; gap: 4px }
+    .marca span { padding-left: 6px }
+    .marca svg { width: 36px }
+    .marca small, .conta-link { font-size: .79rem }
+}
