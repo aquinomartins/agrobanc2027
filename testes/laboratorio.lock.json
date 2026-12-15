@@ -1,6 +1,7 @@
 {
     "php": "8.4.27",
     "mysql": "8.4.13-0ubuntu0.26.04.1",
+    "mysql_homologacao": "8.0.37",
     "chromium": "156.0.8078.79",
     "lighttpd": "1.4.79"
 }

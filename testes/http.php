@@ -90,6 +90,11 @@ foreach (['' => 'FEIRA-01', '02_trocar' => 'FEIRA-02', '03_restaurar' => 'FEIRA-
     conferir($r['ok'] && $r['marcador'] === $valor && $r['versao'] === 'E01.1' && is_array($r['extras']), 'marcador');
     conferir(array_column($r['itens'], 'nome') === ['HTTPS e sessão', 'PHP', 'PDO MySQL', 'Conexão', 'Banco',
         'Tabela de teste', 'Leitura do marcador', 'Gravação e reversão'], 'indicadores');
+    $numero = explode('-', $versao)[0];
+    conferir(str_contains($r['itens'][4]['texto'], "MySQL $numero"), 'versão do banco no diagnóstico');
+    if ($numero === '8.0.37') {
+        conferir(str_contains($r['itens'][4]['texto'], 'suporte'), 'ressalva sobre suporte do provedor');
+    }
     foreach ($r['itens'] as $item) {
         conferir($item['ok'] === true && is_string($item['texto']), 'formato por item');
     }

@@ -14,7 +14,7 @@ HTTPS e sessão | Segunda chamada autorizada com cookie seguro
 PHP | 8.3+ de 64 bits
 PDO MySQL | Driver ativo no PHP web
 Conexão | Usuário limitado acessa a base selecionada
-Banco | MySQL 8.4 identificado
+Banco | MySQL 8.4.x ou MySQL Community Server 8.0.37 (GPL). Conferir a versão completa no phpMyAdmin e o aviso de suporte da série 8.0.
 Tabela de teste | InnoDB
 Leitura do marcador | Consulta preparada com o valor atual
 Gravação e reversão | Acentos e caractere de quatro bytes lidos, linha temporária desfeita
@@ -23,5 +23,7 @@ Dispositivo | Data e navegador | 01 e 8/8 | 02 e 8/8 | 01 e 8/8 | Layout e encer
 ---|---|---|---|---|---
 PC | pendente | — | — | — | —
 Celular | pendente | — | — | — | —
+
+**Limite do teste.** O resultado 8/8 mede a compatibilidade do ensaio. Para a versão 8.0.37, confirme separadamente com o provedor a cobertura de correções de segurança e a atualização para uma versão com suporte.
 
 **Critério conjunto.** Exigir todas as células confirmadas, versões e hashes verificados, sete tabelas, usuário limitado, isolamento das raízes, configuração e logs privados, retorno limpo e retirada registrada. Faltou um requisito, mantenha o aceite pendente. Extensões de fotos são informativas nesta etapa. O ensaio não autoriza operação comercial ou publicação.

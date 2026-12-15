@@ -104,10 +104,15 @@ try {
     $pdo->exec('USE ensaio');
     $senha = bin2hex(random_bytes(32));
     $pdo->exec('CREATE USER sonda@localhost IDENTIFIED BY ' . $pdo->quote($senha));
-    $versao = $pdo->query('SELECT VERSION()')->fetchColumn();
-    conferir(str_starts_with($versao, '8.4.'), 'família MySQL de laboratório');
-    conferir(!$fixo || $versao === $versoes['mysql'], 'MySQL fixado');
-    echo "MySQL $versao · PHP " . PHP_VERSION . ' · ' . PHP_INT_SIZE * 8 . " bits\n";
+    [$versao, $edicao] = $pdo->query('SELECT VERSION(), @@version_comment')->fetch(PDO::FETCH_NUM);
+    if (in_array('--mysql-8037', $argv, true)) {
+        conferir($versao === $versoes['mysql_homologacao'] && $edicao === 'MySQL Community Server - GPL',
+            'MySQL Community Server 8.0.37 para homologação');
+    } else {
+        conferir(str_starts_with($versao, '8.4.'), 'família MySQL de referência');
+        conferir(!$fixo || $versao === $versoes['mysql'], 'MySQL fixado');
+    }
+    echo "MySQL $versao ($edicao) · PHP " . PHP_VERSION . ' · ' . PHP_INT_SIZE * 8 . " bits\n";
     require __DIR__ . '/banco.php';
 
     $porta = porta();

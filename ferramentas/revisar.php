@@ -59,4 +59,4 @@ if (is_file('plano/escopo.json')) {
     echo "Caderno privado ausente. Verificação de escopo pendente fora do CI público.\n";
 }
 rodar('ferramentas/pacotes.php');
-rodar('testes/laboratorio.php', ...array_values(array_intersect($argv, ['--navegador', '--fixado', '--gerador'])));
+rodar('testes/laboratorio.php', ...array_values(array_intersect($argv, ['--navegador', '--fixado', '--gerador', '--mysql-8037'])));
