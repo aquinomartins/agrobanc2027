@@ -28,7 +28,7 @@ final class Acesso
                 'auditoria' => ['painel', 'auditoria', 'comparacaoAuditar', 'pedidoAuditar', 'pedidoIndicadores'],
                 'acessos' => ['painel', 'operadores', 'retirar'],
                 'moderacao' => ['painel', 'moderar_catalogo'],
-                'suporte' => ['painel','casosSuporte'],
+                'suporte' => ['painel','casosSuporte','operarAvisos'],
                 default => [],
             }, true);
     }

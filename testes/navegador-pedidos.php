@@ -34,6 +34,15 @@ try {
     aguardar(fn()=>js("return !!document.querySelector('[name=email]')"),'login para consultar como banca');
     passoConta("await salvar('entrar', arguments[0], '')",[$loginRita]);
     passoConta("await salvar('perfil', {espaco:'vendedor',banca:arguments[0]}, '')",[$ritaE07]);
+    js("Array.from(document.links).find(a=>a.textContent==='Agenda, avisos e resultados').click()");
+    aguardar(fn()=>js("return Array.from(document.querySelectorAll('.painel-avisos h2')).some(e=>e.textContent==='Agenda da banca')"),
+        'agenda da banca no navegador');
+    aguardar(fn()=>js("return !!document.querySelector('.painel-avisos form')"),'formulário de resultados da própria banca');
+    js("document.querySelector('.painel-avisos form').requestSubmit()");
+    aguardar(fn()=>js("return Array.from(document.querySelectorAll('.painel-avisos dt')).some(e=>e.textContent==='Pedidos')"),
+        'resultados da banca no navegador');
+    abrirE06('conta.php');
+    aguardar(fn()=>js("return Array.from(document.links).some(a=>a.textContent==='Pedidos da banca')"),'volta à banca');
     js("Array.from(document.links).find(a=>a.textContent==='Pedidos da banca').click()");
     aguardar(fn()=>js("return !!document.querySelector('#lista-conversas a[href*=\"'+arguments[0]+'\"]')",[$intencaoNavegador]),'pedido na caixa da banca');
     js("document.querySelector('#lista-conversas a[href*=\"'+arguments[0]+'\"]').click()",[$intencaoNavegador]);
@@ -41,6 +50,7 @@ try {
     conferir(js("return document.querySelector('#confirmar-pedido').hidden && document.documentElement.scrollWidth<=innerWidth"),
         'banca consulta os termos aceitos');
     require __DIR__ . '/navegador-retiradas.php';
+    echo "OK · E08.2 Chromium · agenda e resultados autorizados da própria banca.\n";
     echo "OK · E07.2 Chromium · revisão, duplo toque, resposta perdida, histórico do comprador e caixa da banca.\n";
 } finally {
     configEnsaio('Feira',$leitura);

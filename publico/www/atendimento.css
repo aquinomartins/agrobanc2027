@@ -30,3 +30,9 @@ button:disabled { opacity: .68; cursor: wait }
 #suporte li { margin: 12px 0 }
 #suporte li p { white-space: pre-wrap }
 #suporte-pedido { margin-top: 12px; overflow-wrap: anywhere }
+.painel-avisos { margin-block: 1.25rem; padding-block: .75rem; border-top: 1px solid #c4d5c8; }
+.painel-avisos ul { padding-inline-start: 1.25rem; }
+.painel-avisos li + li { margin-top: .75rem; }
+.painel-avisos small { display: block; margin: .25rem 0; }
+.painel-avisos dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1rem; max-width: 32rem; }
+.painel-avisos dd { margin: 0; }

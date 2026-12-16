@@ -190,7 +190,9 @@ async function painel(funcao) {
     if (funcao === 'suporte') {
         const fila = elemento('a','Fila de protocolos');
         fila.href = 'suporte.php?gestao=1';
-        tela.append(fila);
+        const operacao = elemento('a','Operação dos avisos');
+        operacao.href = 'avisos.php?gestao=1';
+        tela.append(fila, ' ', operacao);
         return;
     }
     if (funcao === 'moderacao') return administrarCatalogo();
@@ -275,7 +277,9 @@ async function atualizar(inicial = false) {
         pedidos.href = 'pedido.php';
         const protocolos = elemento('a','Meus protocolos');
         protocolos.href = 'suporte.php';
-        tela.append(conversas, ' ', pedidos, ' ', protocolos);
+        const avisos = elemento('a','Avisos e alertas');
+        avisos.href = 'avisos.php';
+        tela.append(conversas, ' ', pedidos, ' ', protocolos, ' ', avisos);
     }
     if (conta.espaco !== 'comprador') {
         tela.append(botao('Voltar ao comprador', () => salvar('perfil', {espaco: 'comprador'}, '')));

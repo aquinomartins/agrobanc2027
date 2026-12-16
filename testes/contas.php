@@ -49,7 +49,11 @@ $permissoesConta = [
     'caso_evento' => 'SELECT,INSERT',
     'ocorrencia_estoque' => 'SELECT,INSERT,UPDATE(conferida)',
     'devolucao_quarentena' => 'SELECT,INSERT',
-    'evento_pedido' => 'SELECT,INSERT',
+    'evento_pedido' => 'SELECT,INSERT,UPDATE(processado,adiamento,tentativas)',
+    'alerta' => 'SELECT,INSERT,UPDATE(estado,teto,verificada)',
+    'preferencia_regiao' => 'SELECT,INSERT,UPDATE(regiao)',
+    'aviso' => 'SELECT,INSERT,UPDATE(lido)',
+    'rotina_aviso' => 'SELECT,UPDATE(ultima,duracao_ms,tratados,falhas,alertas)',
 ];
 foreach ($permissoesConta as $nome => $permissoes) {
     $pdo->exec("GRANT $permissoes ON ensaio.agb_$nome TO contas@localhost");

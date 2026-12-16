@@ -210,7 +210,9 @@ async function painelMinhaBanca(b) {
     pedidos.href = 'pedido.php?banca=' + encodeURIComponent(b.id);
     const protocolos = elemento('a','Protocolos da banca');
     protocolos.href = 'suporte.php?banca=' + encodeURIComponent(b.id);
-    tela.append(atendimento, ' ', pedidos, ' ', protocolos);
+    const agenda = elemento('a','Agenda, avisos e resultados');
+    agenda.href = 'avisos.php?banca=' + encodeURIComponent(b.id);
+    tela.append(atendimento, ' ', pedidos, ' ', protocolos, ' ', agenda);
     if (b.papel !== 'titular') {
         for (const o of p.ofertas) tela.append(elemento('p', o.nome + ' · ' + moedaBanca(o.preco) + ' · ' + (o.saldo - o.comprometido) + ' pacotes disponíveis'));
         return;

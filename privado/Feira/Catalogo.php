@@ -83,6 +83,19 @@ final readonly class Catalogo
         return $grupos;
     }
 
+    public function paraAlerta(string $produto, string $regiao, ?int $teto): ?array
+    {
+        $consulta = self::CONSULTA . self::DISPONIVEL . ' AND p.id=UNHEX(?) AND z.id=UNHEX(?)';
+        $parametros = [$produto,$regiao];
+        if ($teto !== null) {
+            $consulta .= ' AND r.preco_centavos<=?';
+            $parametros[] = $teto;
+        }
+        $q = $this->db->prepare($consulta . ' ORDER BY r.preco_centavos,o.id LIMIT 1');
+        $q->execute($parametros);
+        return $q->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
     public function atuais(array $ids, bool $travar = false, bool $exigirSaldo = true): array
     {
         $parametros = implode(',', array_fill(0, count($ids), 'UNHEX(?)'));

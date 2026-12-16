@@ -141,7 +141,7 @@ final readonly class Motor implements Avaliador
             return false;
         }
         return match ($fatos['operacao'] ?? '') {
-            'favorito', 'seguir', 'estatistica' => $c->recurso === 'conta:' . $c->ator,
+            'favorito', 'seguir', 'estatistica', 'alertaSalvar', 'alertaEstado', 'regiaoPreferida' => $c->recurso === 'conta:' . $c->ator,
             'conversaAbrir' => ($fatos['lado'] ?? '') === 'comprador' && preg_match('/^oferta:[A-F0-9]{32}$/D', $c->recurso) === 1,
             'mensagens', 'mensagemEnviar' => in_array($fatos['lado'] ?? '', ['comprador','banca'], true)
                 && preg_match('/^conversa:[A-F0-9]{32}$/D', $c->recurso) === 1,
