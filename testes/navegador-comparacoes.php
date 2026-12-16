@@ -1,0 +1,32 @@
+<?php
+declare(strict_types=1);
+
+driver("$sessao/goog/cdp/execute", ['cmd' => 'Emulation.setDeviceMetricsOverride',
+    'params' => ['width' => 390, 'height' => 860, 'deviceScaleFactor' => 1, 'mobile' => true]]);
+driver("$sessao/url", ['url' => "$origem/feira/index.php?q=acai&ordem=preco"]);
+conferir(js("return document.querySelector('[name=regiao]') instanceof HTMLSelectElement &&
+    document.querySelector('[name=quantidade]') instanceof HTMLInputElement"), 'filtros no navegador');
+$idNavegado = js("const x=document.querySelector('[data-par]'); x.querySelector('article').scrollIntoView({block:'center'});
+    return x.dataset.par;");
+conferir(is_string($idNavegado), 'identificador visível');
+$visiveis = $pdo->prepare("SELECT COUNT(*) FROM agb_exposicao WHERE comparacao=UNHEX(?) AND evento='visivel'");
+aguardar(function () use ($visiveis, $idNavegado): bool {
+    $visiveis->execute([$idNavegado]);
+    return $visiveis->fetchColumn() >= 1;
+}, 'exposição com cartão no viewport');
+js("document.querySelector('article details summary').click()");
+$aberturas = $pdo->prepare("SELECT COUNT(*) FROM agb_exposicao WHERE comparacao=UNHEX(?) AND evento='abrir'");
+aguardar(function () use ($aberturas, $idNavegado): bool {
+    $aberturas->execute([$idNavegado]);
+    return $aberturas->fetchColumn() === 1;
+}, 'abrir após conferência');
+js("document.querySelector('article details').open=false");
+$pdo->exec('UPDATE agb_publicacao SET liberada=0 WHERE oferta_id=@o');
+try {
+    js("document.querySelector('article details summary').click()");
+    aguardar(fn() => js("return document.querySelector('.estado-par').textContent.includes('mudaram')"), 'tela antiga detectada');
+    conferir(js("return !document.querySelector('article details').open"), 'fechar termos vencidos');
+} finally {
+    $pdo->exec('UPDATE agb_publicacao SET liberada=1 WHERE oferta_id=@o');
+}
+echo "OK · E05 Chromium · exposição visível, abertura e aviso de comparação desatualizada.\n";

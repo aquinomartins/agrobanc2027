@@ -86,3 +86,16 @@ nav { justify-content: space-evenly; padding-top: 24px }
     .marca svg { width: 36px }
     .marca small, .conta-link { font-size: .79rem }
 }
+.busca .filtros { grid-column: 1/-1; margin: 0; padding: 0 0 8px }
+.busca .filtros summary { text-align: left; background: white; color: var(--verde); border: 1px solid var(--borda) }
+.filtros-campos { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); gap: 12px; margin: 12px 0 }
+.filtros-campos label { min-width: 0; font-size: .9rem }
+.filtros-campos :is(select,input:not([type=checkbox])) { display: block; width: 100%; min-height: 44px; min-width: 0; margin-top: 4px;
+    padding: 8px 12px; border: 1px solid var(--borda); border-radius: 8px; background: white }
+.filtros-campos .filtro-opcao { display: flex; align-items: center; gap: 8px }
+.filtro-opcao input { width: auto }
+.estado-par:empty { display: none }
+.estado-par:not(:empty) { grid-column: 1/-1; padding: 10px; margin: 6px 0; background: #fff1e9; border-radius: 8px }
+.referencia-par { margin-top: 6px; overflow-wrap: anywhere; font-size: .7rem }
+.produto-contexto { grid-column: 1/-1 }
+.produto:only-child aside { grid-row: 3/8 }

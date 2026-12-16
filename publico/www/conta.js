@@ -184,6 +184,16 @@ async function painel(funcao) {
     const acao = {privacidade: 'solicitacoes', acessos: 'operadores', auditoria: 'auditoria'}[funcao];
     tela.append(elemento('h2', 'Administração · ' + funcao));
     if (funcao === 'moderacao') return administrarCatalogo();
+    if (funcao === 'auditoria') {
+        const resultado = elemento('pre');
+        resultado.setAttribute('aria-live', 'polite');
+        resultado.className = 'auditoria-comparacao';
+        tela.append(formCatalogo('Reproduzir comparação', [
+            controle('Identificador da comparação', 'id', {max: 64})
+        ], async d => {
+            resultado.textContent = JSON.stringify(await api('comparacaoAuditar', d), null, 2);
+        }), resultado);
+    }
     if (!acao) {
         tela.append(elemento('p', 'Não há operações disponíveis para esta função nesta etapa.'));
         return;

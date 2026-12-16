@@ -12,6 +12,8 @@ O [núcleo E02](docs/NUCLEO.md) calcula no servidor. Execute `php ferramentas/si
 
 A [E04](docs/CATALOGO.md) conecta a feira às bancas habilitadas, às revisões publicadas e ao saldo compartilhado do lote. O GitHub gera os dados fictícios em um artefato separado para ensaio.
 
+A [E05](docs/COMPARACOES.md) acrescenta filtros por região e quantidade, pares reproduzíveis e auditoria por identificador. O valor por unidade e o custo dos pacotes necessários aparecem separadamente.
+
 ## Homologação sem terminal
 
 1. O Codex desenvolve e testa em uma branch e abre um Pull Request para `main`. O titular revisa os arquivos, o resultado dos testes e as instruções antes de fazer o merge.

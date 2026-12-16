@@ -29,6 +29,25 @@ final class Exato
         return $valor;
     }
 
+    // Quocientes inteiros sucessivos evitam transbordo nos produtos cruzados.
+    public static function compararRazoes(int $an, int $ad, int $bn, int $bd): int
+    {
+        $sentido = 1;
+        while (true) {
+            $comparacao = intdiv($an, $ad) <=> intdiv($bn, $bd);
+            if ($comparacao !== 0) {
+                return $sentido * $comparacao;
+            }
+            $ar = $an % $ad;
+            $br = $bn % $bd;
+            if ($ar === 0 || $br === 0) {
+                return $sentido * ($ar <=> $br);
+            }
+            [$an, $ad, $bn, $bd] = [$ad, $ar, $bd, $br];
+            $sentido = -$sentido;
+        }
+    }
+
     public static function divisao(int $n, int $d, bool $teto = false): int
     {
         if ($d <= 0 || $n < 0) {
@@ -68,7 +87,7 @@ final class Precos
         return Exato::produto($a['preco'], $b['conteudo']) <=> Exato::produto($b['preco'], $a['conteudo']);
     }
 
-    public static function selecionar(array $f, int $teto): array
+    public static function selecionar(array $f, int $teto, ?string $semente = null): array
     {
         $modo = $f['modo'] ?? '';
         $itens = $f['ofertas'] ?? null;
@@ -96,13 +115,33 @@ final class Precos
                 $candidatas[] = $o;
             }
         }
-        usort($candidatas, static fn($a, $b) => self::comparar($a, $b) ?: strcmp($a['id'], $b['id']));
+        usort($candidatas, static function (array $a, array $b) use ($semente): int {
+            $preco = self::comparar($a, $b);
+            if ($preco !== 0 || $semente === null) {
+                return $preco ?: strcmp($a['id'], $b['id']);
+            }
+            $equivalencia = [$a['calculo']['total'], $a['retirada'], $a['acucar'] ?? '']
+                <=> [$b['calculo']['total'], $b['retirada'], $b['acucar'] ?? ''];
+            if ($equivalencia !== 0) {
+                return $equivalencia;
+            }
+            $vez = strcmp(hash('sha256', $semente . $a['banca']), hash('sha256', $semente . $b['banca']));
+            return $vez ?: strcmp($a['id'], $b['id']);
+        });
         if ($modo === 'sabado') {
             $sabado = static fn($o) => (new \DateTimeImmutable('@' . $o['retirada']))
                 ->setTimezone(new \DateTimeZone('America/Sao_Paulo'))->format('N') === '6';
             $candidatas = array_merge(array_filter($candidatas, $sabado),
                 array_filter($candidatas, static fn($o) => !$sabado($o)));
         }
+        $lotes = [];
+        $candidatas = array_values(array_filter($candidatas, static function (array $o) use (&$lotes): bool {
+            $lote = $o['lote'] ?? $o['id'];
+            if (isset($lotes[$lote])) {
+                return false;
+            }
+            return $lotes[$lote] = true;
+        }));
         $a = $candidatas[0] ?? null;
         $b = null;
         $criterio = $modo === 'sabado' ? 'preferencia_sabado' : 'preco_unitario';
@@ -115,8 +154,8 @@ final class Precos
                 continue;
             }
             // FC04. Teto em pontos-base aplicado à oferta de menor preço.
-            if (Exato::produto($o['preco'], $a['conteudo'], 10000)
-                <= Exato::produto($a['preco'], $o['conteudo'], 10000 + $teto)) {
+            if (Exato::compararRazoes(Exato::produto($o['preco'], $a['conteudo']),
+                Exato::produto($a['preco'], $o['conteudo']), 10000 + $teto, 10000) <= 0) {
                 $criterio = 'antecipacao_no_teto';
                 $b = $o;
                 break;
@@ -132,13 +171,18 @@ final class Precos
         $base = Exato::produto($maior['preco'], $menor['conteudo']);
         $delta = $base - Exato::produto($menor['preco'], $maior['conteudo']);
         $escala = self::BASE[$menor['unidade']][0];
+        $divisor = Exato::produto($menor['conteudo'], $maior['conteudo']);
+        $diferenca = Exato::produto($delta, $escala);
         // FC03. Arredondar apenas ao projetar a diferença e o percentual para exibição.
         $saida['analise'] = [
             'menor' => $menor['id'], 'maior' => $maior['id'], 'razao' => [$delta, $base],
             'decimosPercentuais' => Exato::divisao(Exato::produto($delta, 1000), $base),
-            'economia' => Exato::divisao(Exato::produto($delta, $escala),
-                Exato::produto($menor['conteudo'], $maior['conteudo'])),
+            'economia' => Exato::divisao($diferenca, $divisor),
         ];
+        if ($semente !== null) {
+            $saida['analise']['diferencaExata'] = [$diferenca, $divisor];
+            $saida['analise']['subcentavo'] = $diferenca > 0 && $diferenca < $divisor;
+        }
         return $saida;
     }
 }

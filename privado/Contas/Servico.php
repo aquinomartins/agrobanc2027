@@ -80,7 +80,7 @@ final class Servico
     {
         $operacoes = ['estado', 'cadastro', 'recuperar', 'confirmar', 'redefinir', 'entrar', 'sair',
             'revogar', 'perfil', 'banca', 'renomear', 'solicitar', 'operadores', 'retirar', 'auditoria',
-            'solicitacoes', 'responder', 'opcoes', 'provar', 'remover', 'nome', ...self::LOJA, ...self::MODERACAO];
+            'solicitacoes', 'responder', 'comparacaoAuditar', 'opcoes', 'provar', 'remover', 'nome', ...self::LOJA, ...self::MODERACAO];
         $this->exigir(in_array($acao, $operacoes, true), 400, 'acao');
         try {
             // Contadores independentes da transação de negócio, inclusive em recusas.

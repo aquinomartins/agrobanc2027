@@ -32,6 +32,8 @@ foreach ([
     'oferta_revisao' => 'SELECT,INSERT',
     'oferta_termos' => 'SELECT,INSERT',
     'acao_catalogo' => 'SELECT,INSERT',
+    'comparacao' => 'SELECT',
+    'exposicao' => 'SELECT',
 ] as $nome => $permissoes) {
     $pdo->exec("GRANT $permissoes ON ensaio.agb_$nome TO contas@localhost");
 }

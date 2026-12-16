@@ -1,12 +1,12 @@
 # E04 · Bancas, estoque e ofertas
 
-A instalação do domínio principal está em [WWW.md](WWW.md). Para uma base nova, aplique 001 a 005 em ordem. Em uma base E03 conferida, importe somente `005_catalogo.sql`. A migração cria as tabelas de catálogo, perfil, imagens, estoque, revisões e controle de reenvio. Preserve IDs e registros anteriores. Ofertas da E02 e da E03 ficam fora da feira até haver perfil aprovado e uma publicação com os termos da E04. A migração preserva os dados para conferência.
+A instalação do domínio principal está em [WWW.md](WWW.md). Para uma base nova na versão atual, aplique 001 a 006 em ordem. A parte de catálogo usa `005_catalogo.sql`. A migração cria as tabelas de catálogo, perfil, imagens, estoque, revisões e controle de reenvio. Preserve IDs e registros anteriores. Ofertas da E02 e da E03 ficam fora da feira até haver perfil aprovado e uma publicação com os termos da E04. A migração preserva os dados para conferência.
 
 ## Preparar a hospedagem
 
 Use PHP 8.3+ de 64 bits com GD e suporte a JPEG, PNG e WebP. Confirme no plano memória de pelo menos 128 MiB, limite de requisição de pelo menos 6 MB, disponibilidade de CPU para redimensionamento e `max_allowed_packet` suficiente para receber um derivado de até 1 MB. O formulário envia JPEG, PNG ou WebP de até 4 MB, num corpo JSON limitado. Tanto o catálogo público como o gerenciamento usam HTTPS.
 
-O pacote **raiz-www.zip** inclui os arquivos públicos de conta e feira e acrescenta `bancas.js`, `bancas.css`, `loja.php` e `foto.php`. O pacote **agrobanc_privado.zip** leva os módulos Catálogo, Feira e Núcleo para o diretório privado. Preserve `ligacao.php`, `Contas/config.php` e `Feira/config.php`. Mantenha SQL, pacotes e backups fora das raízes web.
+O pacote **raiz-www.zip** inclui os arquivos públicos de conta e feira e acrescenta `bancas.js`, `bancas.css`, `loja.php` e `foto.php` da E04, além de `feira.php` da E05. O pacote **agrobanc_privado.zip** leva os módulos Catálogo, Feira e Núcleo para o diretório privado. Preserve `ligacao.php`, `Contas/config.php` e `Feira/config.php`. Mantenha SQL, pacotes e backups fora das raízes web.
 
 ### Permissões adicionais
 
@@ -47,7 +47,7 @@ A D01 revalida o vínculo ou a função administrativa em cada operação. A D02
 
 A câmera usa o campo nativo do celular. Se a câmera for cancelada, negada ou indisponível, escolha um arquivo pela galeria. O servidor confere formato e dimensões antes de decodificar. Ele redimensiona para até 1.280 px e grava somente o WebP reprocessado, sem dados do arquivo original, como BLOB no MySQL. PHP entrega os bytes com tipo WebP e sem cache para que pausas e suspensões sejam verificadas novamente. Uma foto associada a revisão ou avatar fica protegida por chave estrangeira.
 
-O artefato **dados-ficticios-e04** é separado da instalação. Importe `02_catalogo_ficticio.sql` apenas em base descartável e vazia após as migrações 001 a 005. A carga cria três produtos, três ofertas por produto e contas fictícias inativas. As fotos ilustrativas são recortes das referências fornecidas ao projeto. Os identificadores e valores são fixos. As datas se ajustam à próxima janela de demonstração. A carga confere se a base está vazia e a repetição não duplica registros.
+O artefato **dados-ficticios-e04** é separado da instalação. Importe `02_catalogo_ficticio.sql` apenas em base descartável e vazia após as migrações 001 a 006. A carga cria três produtos, três ofertas por produto e contas fictícias inativas. As fotos ilustrativas são recortes das referências fornecidas ao projeto. Os identificadores e valores são fixos. As datas se ajustam à próxima janela de demonstração. A carga confere se a base está vazia e a repetição não duplica registros.
 
 ## Conferência e retirada
 

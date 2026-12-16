@@ -61,7 +61,7 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <?php if (!$loja['ofertas']): ?><p>Esta banca não tem ofertas disponíveis.</p><?php endif ?>
 <div class="grade">
 <?php foreach (array_slice($loja['ofertas'], 0, 50) as $o): ?>
-<article class="loja-oferta">
+<article class="loja-oferta" id="oferta-<?= $o['id'] ?>">
 <div class="loja-fotos">
 <img src="foto.php?uso=capa&amp;id=<?= $o['id'] ?>" alt="<?= h($o['nome']) ?>" loading="lazy">
 <?php if ($o['segunda']): ?>
