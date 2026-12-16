@@ -67,6 +67,8 @@ passoConta("await api('comparacaoAuditar', {id:arguments[0]})", [$parAuditavel],
 passoConta("await chave('administrar', arguments[0])", [$senhaProva]);
 passoConta("await api('auditoria')");
 passoConta("await api('mensagens', arguments[0])", [$canalAuditoria], 'conversaIndisponivel');
+passoConta("const r=await api('pedidoAuditar',{id:arguments[0]});
+    if(r.aceite.contexto.tipo!=='D09'||r.incentivo.valores.beneficio!==0)throw Error('reprodução do pedido')", [$pedidoAuditoria['pedido']]);
 passoConta("const r = await api('comparacaoAuditar', {id:arguments[0]});
     if (r.id !== arguments[0] || r.reproducao.ordem.length !== 2 || r.exposicoes.length !== 1 ||
         'sessao' in r || 'semente' in r || 'memoria' in r) throw Error('auditoria sem dados de sessão')", [$parAuditavel]);

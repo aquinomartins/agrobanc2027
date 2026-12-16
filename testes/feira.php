@@ -18,7 +18,7 @@ foreach (['raiz-www' => 'publico/feira', 'agrobanc_privado' => 'publico-privado'
 file_put_contents("$lab/publico/feira/ligacao.php", "<?php return dirname(__DIR__, 2) . '/publico-privado';");
 copy('entrega/www/003_publicacao.sql', "$lab/banco/003.sql");
 importar('003');
-foreach (['004_contas', '005_catalogo', '006_comparacoes', '007_feira', '008_atendimento'] as $nome) {
+foreach (['004_contas', '005_catalogo', '006_comparacoes', '007_feira', '008_atendimento', '009_pedidos'] as $nome) {
     $versaoArquivo = substr($nome, 0, 3);
     copy("entrega/www/$nome.sql", "$lab/banco/$versaoArquivo.sql");
     importar($versaoArquivo);
@@ -26,7 +26,7 @@ foreach (['004_contas', '005_catalogo', '006_comparacoes', '007_feira', '008_ate
 $leitura = ['dominio' => $host, 'servidor' => 'localhost', 'porta' => 3306,
     'banco' => 'ensaio', 'usuario' => 'feira', 'senha' => bin2hex(random_bytes(32))];
 $pdo->exec('CREATE USER feira@localhost IDENTIFIED BY ' . $pdo->quote($leitura['senha']));
-foreach (['agb_publicacao', 'agb_oferta_revisao', 'agb_oferta', 'agb_lote', 'agb_produto', 'agb_banca', 'agb_regiao', 'agb_banca_perfil', 'agb_oferta_termos', 'agb_estoque', 'agb_imagem'] as $tabela) {
+foreach (['agb_publicacao', 'agb_oferta_revisao', 'agb_oferta', 'agb_lote', 'agb_produto', 'agb_banca', 'agb_regiao', 'agb_banca_perfil', 'agb_oferta_termos', 'agb_estoque', 'agb_imagem', 'agb_venda_direta'] as $tabela) {
     $pdo->exec("GRANT SELECT ON ensaio.$tabela TO feira@localhost");
 }
 $pdo->exec("GRANT SELECT, INSERT, UPDATE ON ensaio.agb_descoberta TO feira@localhost");
@@ -65,7 +65,7 @@ $pdo->exec("INSERT INTO agb_conta (id,email,nome,senha,ativa) VALUES
 $pdo->exec("INSERT INTO agb_banca_perfil (banca,regiao,retirada,estado,solicitante) VALUES
     (@b1,@regional,'Feira de teste','habilitada','" . str_repeat('A', 32) . "'),
     (@b2,@regional,'Feira de teste','habilitada','" . str_repeat('B', 32) . "')");
-$pdo->exec('INSERT INTO agb_estoque VALUES (@l,10),(@lote,10)');
+$pdo->exec('INSERT INTO agb_estoque (lote,saldo) VALUES (@l,10),(@lote,10)');
 $imagemLegada = file_get_contents(__DIR__ . '/recursos/acai.webp');
 $dimensoes = getimagesizefromstring($imagemLegada);
 $salvar = $pdo->prepare('INSERT INTO agb_imagem (id,banca,bytes,largura,altura)

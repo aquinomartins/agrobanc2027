@@ -23,6 +23,7 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) {
 <title>Atendimento · Agrobanc</title>
 <link rel="stylesheet" href="feira.css">
 <link rel="stylesheet" href="atendimento.css">
+<script defer src="termos.js"></script>
 <script defer src="atendimento.js"></script>
 </head>
 <body>
@@ -56,6 +57,7 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) {
 <button type="submit">Calcular cotação</button>
 </form>
 <dl id="termos"></dl>
+<button type="button" id="revisar-pedido" hidden>Revisar pedido</button>
 </section>
 <noscript><p>Ative o JavaScript para consultar cotações ou participar da conversa.</p></noscript>
 </main>

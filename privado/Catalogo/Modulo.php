@@ -46,15 +46,16 @@ trait Modulo
             FROM agb_banca_perfil p JOIN agb_banca b ON p.banca=b.id JOIN agb_regiao r ON r.id=p.regiao
             WHERE p.banca=UNHEX(?)', [$banca])->fetch();
         $ofertas = $this->sql('SELECT HEX(o.id) AS id, HEX(l.id) AS lote, HEX(l.produto_id) AS produto,
-            l.conteudo, p.unidade, p.nome, s.saldo, u.revisao, u.liberada, u.minimo, u.recado, r.preco_centavos AS preco,
+            l.conteudo, p.unidade, p.nome, s.saldo, s.comprometido, (vd.oferta IS NOT NULL) AS compraDireta, u.revisao, u.liberada, u.minimo, u.recado, r.preco_centavos AS preco,
             r.fim_utc AS limite, u.retirada_utc AS inicio, t.ate AS fim, t.ponto, t.variedade, t.embalagem, t.acucar,
             t.modalidade, HEX(t.capa) AS capa, HEX(t.foto) AS segunda
             FROM agb_oferta o JOIN agb_lote l ON l.id=o.lote_id JOIN agb_estoque s ON l.id=s.lote
             JOIN agb_produto p ON l.produto_id=p.id JOIN agb_publicacao u ON u.oferta_id=o.id
             JOIN agb_oferta_revisao r ON r.oferta_id=o.id AND r.revisao=u.revisao
             JOIN agb_oferta_termos t ON t.oferta=o.id AND t.revisao=u.revisao
+            LEFT JOIN agb_venda_direta vd ON vd.oferta=t.oferta AND vd.revisao=t.revisao
             WHERE o.banca_id=UNHEX(?) ORDER BY r.inicio_utc DESC, o.id LIMIT 100', [$banca])->fetchAll();
-        $lotes = $this->sql('SELECT HEX(l.id) AS id, p.nome, p.unidade, l.conteudo, s.saldo
+        $lotes = $this->sql('SELECT HEX(l.id) AS id, p.nome, p.unidade, l.conteudo, s.saldo, s.comprometido
             FROM agb_lote l JOIN agb_estoque s ON s.lote=l.id JOIN agb_produto p ON p.id=l.produto_id
             WHERE l.banca_id=UNHEX(?) ORDER BY l.id LIMIT 100', [$banca])->fetchAll();
         $movimentos = $this->sql('SELECT HEX(m.lote) AS lote, p.nome, m.tipo, m.quantidade, m.motivo, m.instante

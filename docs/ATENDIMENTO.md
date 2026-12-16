@@ -8,7 +8,7 @@ No espaço vendedor, abra **Conversas da banca**. Titulares e atendentes com ví
 
 **Calcular cotação** abre a revisão pelo anúncio, inclusive para visitantes. O preço vem da revisão publicada. A quantidade é informada em pacotes inteiros e respeita o mínimo e o saldo atual. A tela mostra banca, produto, lote, conteúdo, modalidade, janela, subtotal, encargos e total. A cotação de retirada tem encargos de R$ 0,00. Quando a banca oferece entrega a combinar, o subtotal das mercadorias permanece visível e o frete e o total ficam a combinar.
 
-Uma revisão antiga pede retorno ao anúncio atualizado. A cotação tem validade de até cinco minutos, limitada pela vigência do preço. Saldo e termos são observados na consulta e terão nova verificação no aceite da E07.2. Conversa e cotação mantêm o saldo livre.
+Uma revisão antiga pede retorno ao anúncio atualizado. A cotação tem validade de até cinco minutos, limitada pela vigência do preço. Saldo e termos são observados na consulta e são verificados novamente no [aceite da E07.2](PEDIDOS.md). Conversa e cotação mantêm o saldo livre.
 
 ## Contrato JSON
 
@@ -45,4 +45,4 @@ A tabela **agb_conversa** relaciona comprador e oferta de forma única e obtém 
 4. Em uma base de ensaio, publique uma oferta, abra a loja como comprador, calcule a cotação, escreva uma mensagem e responda como atendente. Verifique a recusa em uma conta de outra banca. Para testar entrega a combinar, habilite essa modalidade na oferta e simule também a retirada.
 5. Para retornar à E06, recupere os dois pacotes E06 e retire da raiz os três arquivos novos de atendimento. Mantenha as tabelas da 008, as conversas gravadas e as configurações privadas.
 
-A suíte de laboratório pode ser executada com **php ferramentas/revisar.php --sem-caderno --navegador**. Ela usa HTTPS local e dados descartáveis. A confirmação transacional de pedidos e a retirada fazem parte das duas entregas seguintes da E07.
+A suíte de laboratório pode ser executada com **php ferramentas/revisar.php --sem-caderno --navegador**. Ela usa HTTPS local e dados descartáveis. A confirmação de pedidos está em [PEDIDOS.md](PEDIDOS.md).

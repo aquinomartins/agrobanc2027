@@ -17,6 +17,8 @@ $selecionada = $_GET['oferta'] ?? '';
 if (!is_string($selecionada) || !preg_match('/^[A-F0-9]{32}$/D', $selecionada)) {
     $selecionada = '';
 }
+$par = $_GET['par'] ?? '';
+$parValido = is_string($par) && preg_match('/^[a-f0-9]{64}$/D', $par);
 $titulo = 'Banca indisponível';
 $loja = null;
 if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
@@ -88,7 +90,7 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <?php if ($o['modalidade'] === 'entrega_a_combinar'): ?><p>Entrega a combinar, com cotação pendente.</p><?php endif ?>
 <div class="acoes-loja">
 <a class="cta" href="atendimento.php?oferta=<?= $o['id'] ?>">Conversar com <?= $titulo ?></a>
-<a href="atendimento.php?cotacao=1&amp;oferta=<?= $o['id'] ?>&amp;rev=<?= $o['revisao'] ?>&amp;loja=<?= $o['banca'] ?>">Calcular cotação</a>
+<a href="atendimento.php?cotacao=1&amp;oferta=<?= $o['id'] ?>&amp;rev=<?= $o['revisao'] ?>&amp;loja=<?= $o['banca'] ?><?= $parValido && $selecionada === $o['id'] ? '&amp;par=' . $par : '' ?>">Calcular cotação</a>
 </div>
 </article>
 <?php endforeach ?>

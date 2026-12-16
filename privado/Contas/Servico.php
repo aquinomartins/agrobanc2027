@@ -16,10 +16,11 @@ require_once __DIR__ . '/Chaves.php';
 require_once __DIR__ . '/Permissoes.php';
 require_once __DIR__ . '/../Catalogo/Modulo.php';
 require_once __DIR__ . '/../Atendimento/Modulo.php';
+require_once __DIR__ . '/../Pedidos/Modulo.php';
 
 final class Servico
 {
-    use Colecao, Identidade, Chaves, Permissoes, \Agrobanc\Catalogo\Modulo, \Agrobanc\Atendimento\Modulo;
+    use Colecao, Identidade, Chaves, Permissoes, \Agrobanc\Catalogo\Modulo, \Agrobanc\Atendimento\Modulo, \Agrobanc\Pedidos\Modulo;
 
     private ?array $pessoa = null;
     private string $papel = 'visitante';
@@ -80,9 +81,23 @@ final class Servico
 
     public function executar(string $acao, array $dados): array
     {
+        for ($tentativa = 0; ; $tentativa++) {
+            try {
+                return $this->executarAcao($acao,$dados);
+            } catch (\PDOException $erro) {
+                if ($acao !== 'pedidoConfirmar' || $tentativa >= 1 || !in_array($erro->errorInfo[1] ?? 0, [1205,1213], true)) {
+                    throw $erro;
+                }
+                usleep(random_int(15000,45000));
+            }
+        }
+    }
+
+    private function executarAcao(string $acao, array $dados): array
+    {
         $operacoes = ['estadoAtendimento', 'colecao', 'favorito', 'seguir', 'estatistica', 'estado', 'cadastro', 'recuperar', 'confirmar', 'redefinir', 'entrar', 'sair',
             'revogar', 'perfil', 'banca', 'renomear', 'solicitar', 'operadores', 'retirar', 'auditoria',
-            'solicitacoes', 'responder', 'comparacaoAuditar', 'opcoes', 'provar', 'remover', 'nome', ...self::LOJA, ...self::MODERACAO, ...self::ATENDIMENTO];
+            'solicitacoes', 'responder', 'comparacaoAuditar', 'opcoes', 'provar', 'remover', 'nome', ...self::LOJA, ...self::MODERACAO, ...self::ATENDIMENTO, ...self::PEDIDOS];
         $this->exigir(in_array($acao, $operacoes, true), 400, 'acao');
         try {
             // Contadores independentes da transação de negócio, inclusive em recusas.
@@ -130,11 +145,14 @@ final class Servico
                 'sair' => $this->sair(),
                 'revogar' => $this->revogar($dados),
                 'opcoes', 'provar', 'remover' => $this->chaves($acao, $dados),
-                default => in_array($acao, [...self::LOJA, ...self::MODERACAO], true)
-                    ? $this->operarCatalogo($acao, $dados)
-                    : (in_array($acao, self::ATENDIMENTO, true) ? $this->operarAtendimento($acao, $dados) : $this->espacos($acao, $dados)),
+                default => match (true) {
+                    in_array($acao, [...self::LOJA, ...self::MODERACAO], true) => $this->operarCatalogo($acao,$dados),
+                    in_array($acao, self::ATENDIMENTO, true) => $this->operarAtendimento($acao,$dados),
+                    in_array($acao, self::PEDIDOS, true) => $this->operarPedidos($acao,$dados),
+                    default => $this->espacos($acao,$dados),
+                },
             };
-            if (!in_array($acao, ['estado','estadoAtendimento','colecao','mensagens','conversas','cotacaoCalcular'], true)) {
+            if (!in_array($acao, ['estado','estadoAtendimento','colecao','mensagens','conversas','cotacaoCalcular','pedidoConsultar','pedidosListar'], true)) {
                 $this->auditar($acao, 'ok');
             }
             $this->db->commit();
@@ -148,6 +166,8 @@ final class Servico
             }
             if ($erro instanceof Falha && $erro->status !== 429) {
                 $this->auditar($acao, $erro->codigo);
+            } elseif ($erro instanceof \Agrobanc\Pedidos\RevisaoPedido) {
+                $this->auditar($acao, 'alterado');
             }
             throw $erro;
         }

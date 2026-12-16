@@ -25,7 +25,7 @@ $permissoesConta = [
     'banca_perfil' => 'SELECT,INSERT,UPDATE(retirada,avatar,estado)',
     'imagem' => 'SELECT,INSERT,DELETE',
     'lote' => 'SELECT,INSERT',
-    'estoque' => 'SELECT,INSERT,UPDATE(saldo)',
+    'estoque' => 'SELECT,INSERT,UPDATE(saldo,comprometido)',
     'movimento' => 'SELECT,INSERT',
     'oferta' => 'SELECT,INSERT',
     'publicacao' => 'SELECT,INSERT,UPDATE(revisao,liberada,retirada_utc,minimo,recado)',
@@ -39,6 +39,11 @@ $permissoesConta = [
     'preferencia_feira' => 'SELECT,INSERT,UPDATE(estatistica)',
     'conversa' => 'SELECT,INSERT,UPDATE(ultima)',
     'mensagem' => 'SELECT,INSERT',
+    'venda_direta' => 'SELECT,INSERT',
+    'intencao' => 'SELECT,INSERT',
+    'pedido' => 'SELECT,INSERT',
+    'compromisso' => 'SELECT,INSERT',
+    'evento_pedido' => 'SELECT,INSERT',
 ];
 foreach ($permissoesConta as $nome => $permissoes) {
     $pdo->exec("GRANT $permissoes ON ensaio.agb_$nome TO contas@localhost");
@@ -55,7 +60,7 @@ function contaHttp(array &$cliente, string $acao, array $campos = [], int $statu
     $headers = ['Content-Type: application/json', 'Origin: ' . ($opcoes['origem'] ?? $origemConta),
         'X-CSRF-Token: ' . ($opcoes['csrf'] ?? $cliente['csrf'] ?? '')];
     if (isset($cliente['cookie'])) {
-        $headers[] = 'Cookie: ' . $cliente['cookie'];
+        $headers[] = 'Cookie: ' . $cliente['cookie'] . (isset($opcoes['cookieFeira']) ? '; ' . $opcoes['cookieFeira'] : '');
     }
     $ctx = stream_context_create(['ssl' => ['cafile' => "$lab/ca.crt"], 'http' => [
         'method' => $post ? 'POST' : 'GET', 'ignore_errors' => true, 'header' => $headers,

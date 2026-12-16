@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-function urlOferta(array $o): string
+function urlOferta(array $o, ?string $par = null): string
 {
-    return 'loja.php?id=' . $o['banca'] . '&amp;oferta=' . $o['id'] . '&amp;rev=' . $o['revisao'] . '#oferta-' . $o['id'];
+    return 'loja.php?id=' . $o['banca'] . '&amp;oferta=' . $o['id'] . '&amp;rev=' . $o['revisao'] . ($par ? '&amp;par=' . $par : '') . '#oferta-' . $o['id'];
 }
 
 function inicialBanca(array $o): string
@@ -65,7 +65,7 @@ function mostrarPar(array $grupo): void
 <div class="preco"><?= dinheiro($o['preco']) ?><small><?= medida($o) ?></small></div>
 <div class="acoes"><button type="button" data-salvar="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" aria-pressed="false" aria-label="Salvar oferta de <?= h($o['vendedor']) ?>">Salvar</button>
 <?php if ($dupla): ?><button type="button" data-trocar aria-label="Trocar oferta de <?= h($o['vendedor']) ?>">Trocar</button><?php endif ?>
-<a class="cta" data-abrir href="<?= urlOferta($o) ?>">Ver oferta</a></div>
+<a class="cta" data-abrir href="<?= urlOferta($o, $grupo['id']) ?>">Ver oferta</a></div>
 </article>
 <?php endforeach ?>
 <?php if ($dupla): ?>
@@ -103,7 +103,7 @@ function mostrarDetalhe(array $par): void
 <?php foreach ($itens as $o): ?><p><?= dinheiro($o['preco']) ?> · <?= medida($o) ?><br><?= h($o['embalagem'] . ' ' . composicao($o)) ?></p><?php endforeach ?>
 <?php foreach ($itens as $o): ?><p>Total de <?= dinheiro($o['total']) ?> por <?= $o['pacotes'] ?> pacote(s). Mínimo de <?= $o['minimo'] ?>.</p><?php endforeach ?>
 <?php foreach ($itens as $o): ?><p>Retirada · <?= retirada($o['retirada']) ?><br><?= h($o['ponto']) ?></p><?php endforeach ?>
-<?php foreach ($itens as $i => $o): ?><a class="cta" href="<?= urlOferta($o) ?>" data-detalhe-pos="<?= $i+1 ?>">Ver oferta</a><?php endforeach ?>
+<?php foreach ($itens as $i => $o): ?><a class="cta" href="<?= urlOferta($o, $par['id']) ?>" data-detalhe-pos="<?= $i+1 ?>">Ver oferta</a><?php endforeach ?>
 </div>
 <?php if ($par['analise']): ?><aside><h3>Análise do Agrobanc</h3><?php mostrarAnalise($par) ?></aside><?php endif;
 }

@@ -34,12 +34,14 @@ trait Ofertas
         $this->exigir(in_array($acucar, $produto['exige_acucar'] ? ['sem', 'com'] : ['nao_aplicavel'], true), 422, 'campos');
         $modalidade = $this->campo($dados, 'modalidade');
         $this->exigir(in_array($modalidade, ['retirada', 'entrega_a_combinar'], true), 422, 'campos');
+        $direta = $dados['compraDireta'] ?? '0';
+        $this->exigir(in_array($direta, ['0','1'], true), 422, 'campos');
         $ponto = $this->campo($dados, 'ponto', 200);
         $capa = $this->midiaCatalogo($dados, 'capa', $banca);
         $foto = $this->midiaCatalogo($dados, 'segunda', $banca);
         $this->exigir($foto === null || ($capa !== null && $foto !== $capa), 422, 'imagem');
         return compact('inicio', 'fim', 'limite', 'centavos', 'minimo', 'variedade', 'embalagem', 'acucar',
-            'modalidade', 'ponto', 'capa', 'foto', 'recado');
+            'modalidade', 'ponto', 'capa', 'foto', 'recado', 'direta');
     }
 
     private function produtoOferta(string $produto): array
@@ -60,16 +62,17 @@ trait Ofertas
 
     private function loteOferta(string $banca, string $lote): array
     {
-        $l = $this->sql('SELECT s.saldo, HEX(l.produto_id) AS produto FROM agb_lote l JOIN agb_estoque s ON s.lote=l.id
+        $l = $this->sql('SELECT s.saldo, s.comprometido, HEX(l.produto_id) AS produto FROM agb_lote l JOIN agb_estoque s ON s.lote=l.id
             WHERE l.id=UNHEX(?) AND l.banca_id=UNHEX(?) FOR UPDATE OF s', [$lote, $banca])->fetch();
         $this->exigir((bool)$l, 404, 'ausente');
         return $l;
     }
 
-    private function movimentarOferta(string $lote, string $tipo, int $quantidade, string $motivo, int $atual): array
+    private function movimentarOferta(string $lote, string $tipo, int $quantidade, string $motivo, int $atual, int $comprometido = 0): array
     {
         $saldo = $atual + ($tipo === 'entrada' ? $quantidade : -$quantidade);
-        $this->decidirCatalogo('estoque', ['saldo' => $saldo]);
+        $this->exigir($comprometido === 0 || $saldo >= $comprometido, 409, 'saldoComprometido');
+        $this->decidirCatalogo('estoque', compact('saldo','comprometido'));
         $this->sql('UPDATE agb_estoque SET saldo=? WHERE lote=UNHEX(?)', [$saldo, $lote]);
         $id = strtoupper(bin2hex(random_bytes(16)));
         $this->sql('INSERT INTO agb_movimento (id,lote,autor,tipo,quantidade,motivo) VALUES (UNHEX(?),UNHEX(?),?,?,?,?)',
@@ -86,6 +89,9 @@ trait Ofertas
         $this->sql('INSERT INTO agb_oferta_termos VALUES (UNHEX(?), ?, UNHEX(?), ?, ?, ?, ?, ?, ?, UNHEX(?), UNHEX(?))',
             [$id, $revisao, $banca, $t['variedade'], $t['embalagem'], $t['acucar'], $t['ponto'],
                 $t['fim']->format('Y-m-d H:i:s'), $t['modalidade'], $t['capa'], $t['foto']]);
+        if ($t['direta'] === '1') {
+            $this->sql('INSERT INTO agb_venda_direta (oferta,revisao) VALUES (UNHEX(?),?)', [$id,$revisao]);
+        }
         $inicio = $t['inicio']->format('Y-m-d H:i:s');
         if ($revisao === 1) {
             $this->sql('INSERT INTO agb_publicacao (oferta_id,revisao,retirada_utc,minimo,recado)
@@ -101,14 +107,14 @@ trait Ofertas
         $perfil = $this->perfilOferta($banca);
         if ($acao === 'estoque') {
             $lote = $this->idCatalogo($dados, 'lote');
-            $atual = $this->loteOferta($banca, $lote)['saldo'];
+            $estoque = $this->loteOferta($banca, $lote);
             $saldo = $this->inteiroCatalogo($dados, 'saldoAtual', 0, 1000000);
-            $this->exigir($saldo === $atual, 409, 'alterado');
+            $this->exigir($saldo === $estoque['saldo'], 409, 'alterado');
             $tipo = $this->campo($dados, 'tipo');
             $this->exigir(in_array($tipo, ['entrada', 'perda', 'venda_externa'], true), 422, 'campos');
             $this->recurso = "lote:$lote";
             return $this->movimentarOferta($lote, $tipo,
-                $this->inteiroCatalogo($dados, 'quantidade', 1, 1000000), $this->campo($dados, 'motivo', 160), $saldo);
+                $this->inteiroCatalogo($dados, 'quantidade', 1, 1000000), $this->campo($dados, 'motivo', 160), $saldo, $estoque['comprometido']);
         }
         if ($acao === 'ofertaNova') {
             return $this->criarOferta($banca, $dados);
@@ -136,7 +142,7 @@ trait Ofertas
         } else {
             $this->decidirCatalogo('publicar', [
                 'banca' => $perfil['estado'], 'regiao' => (bool)$perfil['ativa'], 'completa' => $o['capa'] !== null,
-                'saldo' => $lote['saldo'], 'minimo' => $o['minimo'], 'limite' => (int)$o['limite'],
+                'saldo' => $lote['saldo'] - $lote['comprometido'], 'minimo' => $o['minimo'], 'limite' => (int)$o['limite'],
             ]);
             $this->sql('UPDATE agb_publicacao SET liberada=1 WHERE oferta_id=UNHEX(?)', [$id]);
         }

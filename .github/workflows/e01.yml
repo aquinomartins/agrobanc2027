@@ -60,6 +60,8 @@ jobs:
             entrega/www/006_comparacoes.sql
             entrega/www/007_feira.sql
             entrega/www/008_atendimento.sql
+            entrega/www/009_pedidos.sql
+            docs/PEDIDOS.md
             docs/ATENDIMENTO.md
             docs/FEIRA.md
             docs/COMPARACOES.md

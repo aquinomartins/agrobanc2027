@@ -73,6 +73,9 @@ try {
     }
     $servico = new Servico(Conexao::abrir($cfg), $cfg, $ref);
     $saida = ['dados' => $servico->executar($dados['acao'], $dados)];
+} catch (Agrobanc\Pedidos\RevisaoPedido $e) {
+    http_response_code(409);
+    $saida = ['erro'=>'alterado','dados'=>['cotacao'=>$e->cotacao]];
 } catch (Falha $e) {
     http_response_code($e->status);
     $saida = ['erro' => $e->codigo];
