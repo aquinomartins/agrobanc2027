@@ -24,6 +24,7 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) {
 <link rel="stylesheet" href="feira.css">
 <link rel="stylesheet" href="atendimento.css">
 <script defer src="termos.js"></script>
+<script defer src="retorno.js"></script>
 <script defer src="pedido.js"></script>
 </head>
 <body>
@@ -34,6 +35,13 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) {
 <a id="entrar-pedido" href="conta.php?voltar=feira" hidden>Entrar para continuar</a>
 <nav id="voltar-atendimento" aria-label="Navegação dos pedidos"></nav>
 <dl id="termos"></dl>
+<section id="retirada-pedido" aria-label="Retirada e pagamento" hidden>
+<h2>Acompanhamento</h2>
+<p id="pagamento-pedido"></p>
+<p id="recebimento-pedido"></p>
+<div id="acoes-retirada" class="acoes-conversa"></div>
+<details><summary>Histórico do pedido</summary><ol id="historico-pedido"></ol></details>
+</section>
 <form id="confirmar-pedido" hidden>
 <button type="submit">Confirmar pedido para retirada</button>
 </form>

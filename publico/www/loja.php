@@ -52,10 +52,11 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <title><?= $titulo ?> · Agrobanc</title>
 <link rel="stylesheet" href="feira.css">
 <link rel="stylesheet" href="bancas.css">
+<script defer src="retorno.js"></script>
 <script defer src="pessoal.js"></script>
 </head>
 <body>
-<header><div class="linha"><a class="marca" href="index.php">Agrobanc</a><a href="index.php" data-voltar>Voltar à feira</a></div></header>
+<header><div class="linha"><a class="marca" href="index.php">Agrobanc</a><a href="index.php" data-retomar-feira>Voltar à feira</a></div></header>
 <main><p id="estado-feira" role="status"></p>
 <section class="loja-titulo">
 <?php if ($loja && $loja['avatar']): ?>

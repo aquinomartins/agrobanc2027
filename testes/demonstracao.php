@@ -7,7 +7,7 @@ conferir(proc_close($ds) === 0, 'gerador de dados fictícios');
 $pdo->exec('CREATE DATABASE ensaio_ficticio CHARACTER SET utf8mb4');
 try {
     $pdo->exec('USE ensaio_ficticio');
-    foreach (['migracoes/001_fundacao', 'migracoes/002_revisoes', '003', '004', '005', '006', '007', '008', '009'] as $arquivo) {
+    foreach (['migracoes/001_fundacao', 'migracoes/002_revisoes', '003', '004', '005', '006', '007', '008', '009', '010'] as $arquivo) {
         importar($arquivo);
     }
     importar('demonstracao');

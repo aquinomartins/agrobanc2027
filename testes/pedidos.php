@@ -93,7 +93,7 @@ try {
     sort($status);
     conferir($status === [200,409], 'um compromisso para último pacote, respostas ' . implode(',',$status));
     conferir(confirmarE072($vencedora,$aceita) === $pedidoE072
-        && contaHttp($vencedora,'pedidoConsultar',['id'=>$aceita['intencao']]) === $pedidoE072, 'T15 recuperação após perder resposta');
+        && contaHttp($vencedora,'pedidoConsultar',['id'=>$aceita['intencao']])['pedido'] === $pedidoE072['pedido'], 'T15 recuperação após perder resposta');
     confirmarE072($vencedora,$aceita,409,['resumo'=>str_repeat('a',64)]);
     $contagem = $pdo->query('SELECT (SELECT COUNT(*) FROM agb_pedido), (SELECT COUNT(*) FROM agb_compromisso),
         (SELECT COUNT(*) FROM agb_evento_pedido WHERE processado IS NULL)')->fetch(PDO::FETCH_NUM);

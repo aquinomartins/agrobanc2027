@@ -1,6 +1,6 @@
 # E04 · Bancas, estoque e ofertas
 
-A instalação do domínio principal está em [WWW.md](WWW.md). Para uma base nova na versão atual, aplique 001 a 009 em ordem. A parte de catálogo usa `005_catalogo.sql`. A migração cria as tabelas de catálogo, perfil, imagens, estoque, revisões e controle de reenvio. Preserve IDs e registros anteriores. Ofertas da E02 e da E03 ficam fora da feira até haver perfil aprovado e uma publicação com os termos da E04. A migração preserva os dados para conferência.
+A instalação do domínio principal está em [WWW.md](WWW.md). Para uma base nova na versão atual, aplique 001 a 010 em ordem. A parte de catálogo usa `005_catalogo.sql`. A migração cria as tabelas de catálogo, perfil, imagens, estoque, revisões e controle de reenvio. Preserve IDs e registros anteriores. Ofertas da E02 e da E03 ficam fora da feira até haver perfil aprovado e uma publicação com os termos da E04. A migração preserva os dados para conferência.
 
 ## Preparar a hospedagem
 
@@ -47,7 +47,7 @@ A D01 revalida o vínculo ou a função administrativa em cada operação. A D02
 
 A câmera usa o campo nativo do celular. Se a câmera for cancelada, negada ou indisponível, escolha um arquivo pela galeria. O servidor confere formato e dimensões antes de decodificar. Ele redimensiona para até 1.280 px e grava somente o WebP reprocessado, sem dados do arquivo original, como BLOB no MySQL. PHP entrega os bytes com tipo WebP e sem cache para que pausas e suspensões sejam verificadas novamente. Uma foto associada a revisão ou avatar fica protegida por chave estrangeira.
 
-O artefato **dados-ficticios-e04** é separado da instalação. Importe `02_catalogo_ficticio.sql` apenas em base descartável e vazia após as migrações 001 a 009. A carga cria três produtos, três ofertas por produto e contas fictícias inativas. As fotos ilustrativas são recortes das referências fornecidas ao projeto. Os identificadores e valores são fixos. As datas se ajustam à próxima janela de demonstração. A carga confere se a base está vazia e a repetição não duplica registros.
+O artefato **dados-ficticios-e04** é separado da instalação. Importe `02_catalogo_ficticio.sql` apenas em base descartável e vazia após as migrações 001 a 010. A carga cria três produtos, três ofertas por produto e contas fictícias inativas. As fotos ilustrativas são recortes das referências fornecidas ao projeto. Os identificadores e valores são fixos. As datas se ajustam à próxima janela de demonstração. A carga confere se a base está vazia e a repetição não duplica registros.
 
 ## Conferência e retirada
 

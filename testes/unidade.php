@@ -107,3 +107,5 @@ echo "OK · F09 F11 S05 · medidas, tempo, produto, permissões e despacho com d
 require __DIR__ . '/nucleo.php';
 
 require __DIR__ . '/decisoes-e05.php';
+
+require __DIR__ . '/decisoes-e073.php';

@@ -68,10 +68,13 @@ passoConta("await chave('administrar', arguments[0])", [$senhaProva]);
 passoConta("await api('auditoria')");
 passoConta("await api('mensagens', arguments[0])", [$canalAuditoria], 'conversaIndisponivel');
 passoConta("const r=await api('pedidoAuditar',{id:arguments[0]});
-    if(r.aceite.contexto.tipo!=='D09'||r.incentivo.valores.beneficio!==0)throw Error('reprodução do pedido')", [$pedidoAuditoria['pedido']]);
+    if(r.aceite.contexto.tipo!=='D09'||r.incentivo.valores.beneficio!==0||r.transicoes.length!==5||r.transicoes[4].decisao.valores.fase!=='concluido')throw Error('reprodução do pedido')", [$pedidoAuditoria['pedido']]);
 passoConta("const r = await api('comparacaoAuditar', {id:arguments[0]});
     if (r.id !== arguments[0] || r.reproducao.ordem.length !== 2 || r.exposicoes.length !== 1 ||
         'sessao' in r || 'semente' in r || 'memoria' in r) throw Error('auditoria sem dados de sessão')", [$parAuditavel]);
+
+passoConta("const d=await api('pedidoIndicadores',{inicio:arguments[0],fim:arguments[0]});
+    if(d.resultado.atendidos!==1 || d.resultado.cumpridos!==1 || d.resultado.participacao!==null) throw Error('D11 compra observada')", [$dataIndicadorE073]);
 
 passoConta("await api('operadores')", [], 'negado');
 $novoProtocolo = bin2hex(random_bytes(12));

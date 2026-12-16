@@ -8,6 +8,16 @@ const formulario = $('#confirmar-pedido');
 const estado = $('#estado-atendimento');
 const verificar = $('#verificar-pedido');
 const entrar = $('#entrar-pedido');
+const retirada = $('#retirada-pedido');
+const acoesRetirada = $('#acoes-retirada');
+let operacaoPendente;
+const fases = {confirmado:'Pedido confirmado', preparo:'Em preparo', pronto:'Pronto para retirada',
+    entregue:'Saída registrada', concluido:'Compra concluída', cancelado:'Pedido cancelado'};
+const acoes = {preparar:'Iniciar preparo', pronto:'Marcar como pronto', saida:'Registrar saída física',
+    pagamento:'Declarar pagamento recebido', receber:'Confirmar recebimento da mercadoria', cancelar:'Cancelar pedido'};
+const historico = {preparar:'Preparo iniciado', pronto:'Pronto para retirada', saida:'Saída física registrada',
+    pagamento:'Pagamento declarado', receber:'Recebimento confirmado', cancelar:'Pedido cancelado', estorno_integral:'Estorno integral'};
+const dataHora = new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'});
 let csrf = '';
 let resumo;
 let pagina;
@@ -18,6 +28,9 @@ const estadoErro = {
     alterado:'A oferta mudou. Volte à loja e revise os termos atuais.',
     intencaoExpirada:'O prazo da revisão terminou. Volte à loja para uma nova cotação.',
     saldoCotacao:'A quantidade ficou indisponível. Volte à loja para revisar a oferta.',
+    pedidoAlterado:'O pedido mudou. Confira a situação atual antes de tentar novamente.',
+    transicaoIndisponivel:'Esta ação está indisponível para a situação atual do pedido.',
+    estoqueInconsistente:'O estoque precisa ser conferido pela banca.',
     chaveUsada:'Os dados da confirmação divergiram. Verifique o pedido antes de confirmar.',
     sessao:'Entre na sua conta para continuar.',
     csrf:'Sua sessão mudou. Entre novamente para continuar.',
@@ -51,8 +64,68 @@ function informar(erro) {
     if (['sessao','csrf','ausente','negado'].includes(erro.message)) {
         $('#termos').replaceChildren();
         formulario.hidden = true;
+        retirada.hidden = true;
         entrar.hidden = !['sessao','csrf'].includes(erro.message);
         verificar.hidden = true;
+    }
+}
+
+function pintarRetirada(dados) {
+    retirada.hidden = !dados.pedido;
+    if (retirada.hidden) return;
+    $('#pagamento-pedido').textContent = {
+        pendente:'Pagamento pendente de declaração da banca.',
+        declarado:'A banca declarou o recebimento do pagamento.',
+        estorno_integral:'Pagamento estornado integralmente.'
+    }[dados.pagamento];
+    $('#recebimento-pedido').textContent = dados.recebido ? 'O comprador confirmou o recebimento da mercadoria.'
+        : dados.fase === 'cancelado' ? 'Retirada cancelada.' : 'Recebimento da mercadoria pendente.';
+    acoesRetirada.replaceChildren();
+    for (const operacao of dados.acoes || []) {
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.textContent = acoes[operacao];
+        botao.dataset.operacao = operacao;
+        botao.disabled = !!operacaoPendente && operacaoPendente.operacao !== operacao;
+        botao.addEventListener('click', () => registrarRetirada(operacao,dados.versao));
+        acoesRetirada.append(botao);
+    }
+    const lista = $('#historico-pedido');
+    lista.replaceChildren();
+    for (const evento of [{operacao:'confirmado',instante:dados.criado,lado:'comprador'},...(dados.historico || [])]) {
+        const item = document.createElement('li');
+        const data = new Date(evento.instante.replace(' ','T').slice(0,23) + 'Z');
+        item.textContent = (historico[evento.operacao] || fases.confirmado) + ' · ' +
+            (evento.lado === 'banca' ? 'Banca' : 'Comprador') + ' · ' + dataHora.format(data);
+        lista.append(item);
+    }
+}
+
+async function registrarRetirada(operacao,versao) {
+    if (operacaoPendente && operacaoPendente.operacao !== operacao) return;
+    if (!operacaoPendente) {
+        const perguntas = {saida:'A mercadoria saiu da banca?', pagamento:'Você recebeu o valor deste pedido?',
+            receber:'Você recebeu a mercadoria deste pedido?', cancelar:'Cancelar o pedido e liberar os pacotes?'};
+        if (perguntas[operacao] && !window.confirm(perguntas[operacao])) return;
+        operacaoPendente = {id,operacao,versao,chave:crypto.randomUUID().replaceAll('-',''),...(banca ? {banca} : {})};
+    }
+    acoesRetirada.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    estado.textContent = 'Registrando…';
+    try {
+        const dados = await api('pedidoTransicao',operacaoPendente);
+        operacaoPendente = null;
+        pintar(dados);
+    } catch (erro) {
+        if (estadoErro[erro.message]) {
+            operacaoPendente = null;
+            if (['pedidoAlterado','transicaoIndisponivel'].includes(erro.message)) {
+                try { await consultar(); } catch { verificar.hidden = false; }
+            }
+            informar(erro);
+        } else {
+            estado.textContent = 'Verificando pedido. Consulte o resultado antes de repetir a ação.';
+            verificar.hidden = false;
+        }
     }
 }
 
@@ -63,20 +136,26 @@ function pintar(dados) {
     const revisao = !dados.pedido && !banca;
     const vencida = revisao && Date.now() >= dados.validade * 1000;
     formulario.hidden = !revisao || vencida;
-    $('#titulo-pedido').textContent = dados.pedido ? 'Pedido confirmado' : 'Revise seu pedido';
-    estado.textContent = dados.pedido ? 'Pedido ' + dados.pedido + ' · Retirada agendada na janela da oferta.'
+    $('#titulo-pedido').textContent = dados.pedido ? (fases[dados.fase] || fases.confirmado) : 'Revise seu pedido';
+    estado.textContent = dados.pedido ? 'Pedido ' + dados.pedido
         : vencida ? estadoErro.intencaoExpirada : 'Confira o valor e a retirada antes de confirmar.';
     apresentarTermos($('#termos'), {...t, validade:revisao ? dados.validade : null});
     const parametros = new URLSearchParams({id:t.banca, oferta:t.id});
     if (t.comparacao) parametros.set('par',t.comparacao);
     const loja = 'loja.php?' + parametros + '#oferta-' + t.id;
+    const feira = link('Voltar à feira','index.php');
+    feira.dataset.retomarFeira = '';
     $('#voltar-atendimento').replaceChildren(link(revisao ? 'Voltar à loja e ajustar' : 'Ver anúncio',loja),
-        link(banca ? 'Pedidos da banca' : 'Meus pedidos',banca ? 'pedido.php?banca=' + encodeURIComponent(banca) : 'pedido.php'));
+        link(banca ? 'Pedidos da banca' : 'Meus pedidos',banca ? 'pedido.php?banca=' + encodeURIComponent(banca) : 'pedido.php'),feira);
+    navegacaoFeira.adaptar();
+    pintarRetirada(dados);
 }
 
 async function consultar() {
     const dados = await api('pedidoConsultar', {id,...(banca ? {banca} : {})});
+    if (operacaoPendente && dados.versao !== operacaoPendente.versao) operacaoPendente = null;
     pintar(dados);
+    if (operacaoPendente) estado.textContent = 'A ação ainda não aparece no histórico. Você pode repeti-la.';
 }
 
 async function listar() {
@@ -86,7 +165,7 @@ async function listar() {
         const li = document.createElement('li');
         const p = new URLSearchParams({intencao:item.intencao});
         if (banca) p.set('banca',banca);
-        li.append(link(item.termos.nome + ' · ' + item.termos.vendedor + ' · ' + item.pedido,'pedido.php?' + p));
+        li.append(link(item.termos.nome + ' · ' + item.termos.vendedor + ' · ' + (fases[item.fase] || fases.confirmado) + ' · ' + item.pedido,'pedido.php?' + p));
         lista.append(li);
     }
     pagina = dados.antes;
@@ -107,6 +186,7 @@ formulario.addEventListener('submit', async e => {
     estado.textContent = 'Verificando pedido…';
     try {
         pintar(await api('pedidoConfirmar',{id,resumo}));
+        await consultar();
     } catch (erro) {
         formulario.hidden = true;
         if (estadoErro[erro.message]) {

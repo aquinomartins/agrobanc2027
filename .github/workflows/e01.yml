@@ -61,6 +61,8 @@ jobs:
             entrega/www/007_feira.sql
             entrega/www/008_atendimento.sql
             entrega/www/009_pedidos.sql
+            entrega/www/010_retiradas.sql
+            docs/RETIRADAS.md
             docs/PEDIDOS.md
             docs/ATENDIMENTO.md
             docs/FEIRA.md

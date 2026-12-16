@@ -42,7 +42,9 @@ $permissoesConta = [
     'venda_direta' => 'SELECT,INSERT',
     'intencao' => 'SELECT,INSERT',
     'pedido' => 'SELECT,INSERT',
-    'compromisso' => 'SELECT,INSERT',
+    'compromisso' => 'SELECT,INSERT,UPDATE(estado)',
+    'andamento_pedido' => 'SELECT,INSERT,UPDATE(fase,pagamento,versao)',
+    'transicao_pedido' => 'SELECT,INSERT',
     'evento_pedido' => 'SELECT,INSERT',
 ];
 foreach ($permissoesConta as $nome => $permissoes) {
