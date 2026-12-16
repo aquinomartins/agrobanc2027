@@ -11,7 +11,7 @@ if (!is_dir($destino) && !mkdir($destino, 0750, true)) {
 }
 $grupos = [
     'publico/www' => ['index.php', 'feira.css', 'feira.js', 'pessoal.js', 'ligacao.php', 'conta.php', 'conta.css', 'conta.js', 'acesso.php',
-        'bancas.js', 'bancas.css', 'foto.php', 'loja.php', 'feira.php'],
+        'bancas.js', 'bancas.css', 'foto.php', 'loja.php', 'feira.php', 'atendimento.php', 'atendimento.js', 'atendimento.css'],
     'privado' => ['Feira/Catalogo.php', 'Feira/config.exemplo.php', 'Persistencia/Conexao.php',
         'Nucleo/carregar.php', 'Nucleo/Contratos.php', 'Nucleo/Motor.php', 'Nucleo/Precos.php', 'Nucleo/Resultado.php',
         'Nucleo/Acesso.php', 'Nucleo/Catalogo.php', 'Nucleo/Elegibilidade.php',
@@ -20,7 +20,7 @@ $grupos = [
         'Contas/Chaves.php', 'Contas/Colecao.php',
         'Contas/Identidade.php',
         'Contas/Permissoes.php',
-        'Contas/Servico.php',
+        'Contas/Servico.php', 'Atendimento/Modulo.php', 'Atendimento/Cotacao.php',
         'Contas/WebAuthn/Attestation/AttestationObject.php',
         'Contas/WebAuthn/Attestation/AuthenticatorData.php',
         'Contas/WebAuthn/Attestation/Format/FormatBase.php',
@@ -63,7 +63,7 @@ foreach ($grupos as $raiz => $lista) {
     $zip->close();
     $manifesto .= hash_file('sha256', "$destino/$nome") . "  $nome\n";
 }
-foreach (['001_fundacao', '002_revisoes', '003_publicacao', '004_contas', '005_catalogo', '006_comparacoes', '007_feira'] as $nome) {
+foreach (['001_fundacao', '002_revisoes', '003_publicacao', '004_contas', '005_catalogo', '006_comparacoes', '007_feira', '008_atendimento'] as $nome) {
     $arquivo = "banco/migracoes/$nome.sql";
     [$corpo, $registro] = explode("-- REGISTRO\n", file_get_contents($arquivo));
     if (!str_contains($registro, hash('sha256', $corpo)) || !copy($arquivo, "$destino/$nome.sql")) {

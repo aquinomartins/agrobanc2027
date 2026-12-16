@@ -86,7 +86,10 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <p><strong>Retirada</strong> <?= h($o['ponto']) ?> · <?= retirada($o['retirada']) ?> a <?= retirada($o['ate']) ?></p>
 <p><strong>Prazo do pedido</strong> <?= retirada($o['limite']) ?></p>
 <?php if ($o['modalidade'] === 'entrega_a_combinar'): ?><p>Entrega a combinar, com cotação pendente.</p><?php endif ?>
-<details class="conversa"><summary>Conversar com <?= $titulo ?></summary><p>A conversa estará disponível na etapa de atendimento.</p></details>
+<div class="acoes-loja">
+<a class="cta" href="atendimento.php?oferta=<?= $o['id'] ?>">Conversar com <?= $titulo ?></a>
+<a href="atendimento.php?cotacao=1&amp;oferta=<?= $o['id'] ?>&amp;rev=<?= $o['revisao'] ?>&amp;loja=<?= $o['banca'] ?>">Calcular cotação</a>
+</div>
 </article>
 <?php endforeach ?>
 </div>

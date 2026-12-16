@@ -37,6 +37,8 @@ $permissoesConta = [
     'favorito' => 'SELECT,INSERT,DELETE',
     'seguimento' => 'SELECT,INSERT,DELETE',
     'preferencia_feira' => 'SELECT,INSERT,UPDATE(estatistica)',
+    'conversa' => 'SELECT,INSERT,UPDATE(ultima)',
+    'mensagem' => 'SELECT,INSERT',
 ];
 foreach ($permissoesConta as $nome => $permissoes) {
     $pdo->exec("GRANT $permissoes ON ensaio.agb_$nome TO contas@localhost");

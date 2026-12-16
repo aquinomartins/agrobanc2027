@@ -227,13 +227,18 @@ async function atualizar(inicial = false) {
     if (new URLSearchParams(location.search).get('voltar') === 'feira') {
         const destino = new URL(sessionStorage.getItem('agrobanc-retorno') || 'index.php', location.href);
         sessionStorage.removeItem('agrobanc-retorno');
-        if (destino.origin === location.origin && ['index.php','loja.php',''].includes(destino.pathname.split('/').pop())) {
+        if (destino.origin === location.origin && ['index.php','loja.php','atendimento.php',''].includes(destino.pathname.split('/').pop())) {
             location.replace(destino.href);
             return;
         }
     }
     abrir(conta.nome);
     tela.append(elemento('p', conta.email), elemento('small', 'Espaço atual · ' + conta.espaco));
+    if (conta.espaco === 'comprador') {
+        const conversas = elemento('a', 'Minhas conversas');
+        conversas.href = 'atendimento.php';
+        tela.append(conversas);
+    }
     if (conta.espaco !== 'comprador') {
         tela.append(botao('Voltar ao comprador', () => salvar('perfil', {espaco: 'comprador'}, '')));
     }
