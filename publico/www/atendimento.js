@@ -17,6 +17,10 @@ let fim;
 let envio;
 let pagina;
 let cotacaoExibida = false;
+let ultimaCotacao;
+let chaveRevisao;
+let autenticada = false;
+const revisar = $('#revisar-pedido');
 const abaConversa = $('#conversa');
 const areaMensagens = $('#mensagens');
 const formulario = $('#enviar');
@@ -35,6 +39,7 @@ const erros = {
     semEntrega: 'Esta oferta permite retirada.',
     chaveUsada: 'Este envio já pertence a outra mensagem. Atualize a conversa.',
     atendimentoPausado: 'A banca está com o atendimento pausado.',
+    compraIndisponivel: 'A compra direta está indisponível para esta modalidade ou revisão.',
     campos: 'Confira os dados informados.',
     limite: 'Muitas tentativas. Aguarde alguns minutos para tentar novamente.'
 };
@@ -99,9 +104,6 @@ async function caixa() {
 }
 
 const dataHora = new Intl.DateTimeFormat('pt-BR', {dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'});
-const reais = new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'});
-const numero = new Intl.NumberFormat('pt-BR');
-const moeda = centavos => reais.format(centavos / 100);
 
 function pintarMensagens(mensagens, anteriores) {
     const fragmento = document.createDocumentFragment();
@@ -155,29 +157,6 @@ async function ler(anteriores = false, manual = false) {
     }
 }
 
-function pintarCotacao(dados) {
-    const termos = $('#termos');
-    termos.replaceChildren();
-    const data = instante => dataHora.format(new Date(instante * 1000));
-    const medida = (valor, unidade) => numero.format(valor) + ' ' + unidade;
-    const linhas = [
-        ['Banca', dados.vendedor], ['Produto', dados.nome], ['Lote', dados.lote], ['Revisão', dados.revisao],
-        ['Quantidade', dados.pacotes + ' pacote(s) · ' + medida(dados.quantidade, dados.unidade)],
-        ['Conteúdo por pacote', medida(dados.conteudo, dados.unidade)], ['Preço por pacote', moeda(dados.preco)],
-        ['Subtotal', moeda(dados.subtotal)], ['Modalidade', dados.modalidade === 'entrega' ? 'Entrega a combinar' : 'Retirada'],
-        ['Encargos', dados.encargos === null ? 'Frete a combinar' : moeda(dados.encargos)],
-        ['Total', dados.total === null ? 'A combinar após cotar o frete' : moeda(dados.total)],
-        ['Janela de retirada', data(dados.retirada) + ' a ' + data(dados.ate)], ['Local de retirada', dados.ponto],
-        ['Prazo do anúncio', data(dados.limite)], ['Cotação válida até', data(dados.validade)]
-    ];
-    for (const [nome, valor] of linhas) {
-        const dt = document.createElement('dt');
-        const dd = document.createElement('dd');
-        dt.textContent = nome;
-        dd.textContent = valor;
-        termos.append(dt, dd);
-    }
-}
 
 async function calcular(pacotes) {
     const botao = formCotacao.querySelector('button');
@@ -187,6 +166,8 @@ async function calcular(pacotes) {
     formCotacao.elements.pacotes.disabled = true;
     formCotacao.elements.modalidade.disabled = true;
     estado.textContent = 'Calculando…';
+    revisar.hidden = true;
+    ultimaCotacao = null;
     $('#termos').replaceChildren();
     try {
         const dados = await api('cotacaoCalcular', {oferta, revisao:Number(consulta.get('rev')),
@@ -198,8 +179,11 @@ async function calcular(pacotes) {
         formCotacao.elements.pacotes.value = dados.pacotes;
         formCotacao.elements.modalidade.querySelector('[value=entrega]').hidden = !dados.entrega;
         $('#cotacao').hidden = false;
-        pintarCotacao(dados);
-        estado.textContent = 'Cotação para revisão. A confirmação do pedido é uma etapa posterior.';
+        apresentarTermos($('#termos'), dados);
+        ultimaCotacao = dados;
+        chaveRevisao = null;
+        revisar.hidden = !dados.compraDireta || dados.total === null || dados.modalidade !== 'retirada';
+        estado.textContent = 'Cotação calculada.';
     } catch (erro) {
         informar(erro);
         $('#recarregar').hidden = cotacaoExibida || ['alterado','ofertaIndisponivel','campos'].includes(erro.message);
@@ -214,10 +198,13 @@ async function abrir() {
     $('#recarregar').hidden = true;
     try {
         const sessao = await api();
+        autenticada = sessao.autenticada;
         if (cotando) {
             $('#titulo-atendimento').textContent = 'Cotação';
             if (consulta.has('loja')) $('#voltar-atendimento').replaceChildren(voltarLoja(consulta.get('loja'), oferta));
-            await calcular();
+            const retorno = Number(consulta.get('pacotes'));
+            if (consulta.get('modalidade') === 'entrega') formCotacao.elements.modalidade.value = 'entrega';
+            await calcular(Number.isSafeInteger(retorno) && retorno > 0 ? retorno : undefined);
             return;
         }
         if (!sessao.autenticada) { informar(new Error('sessao')); return; }
@@ -245,11 +232,39 @@ $('#anteriores').addEventListener('click', () => ler(true,true));
 $('#atualizar-mensagens').addEventListener('click', () => ler(false,true));
 formCotacao.addEventListener('input', () => {
     $('#termos').replaceChildren();
+    revisar.hidden = true;
+    ultimaCotacao = null;
     estado.textContent = 'Calcule a cotação com os dados atualizados.';
 });
 formCotacao.addEventListener('submit', e => {
     e.preventDefault();
     calcular(formCotacao.elements.pacotes.valueAsNumber);
+});
+revisar.addEventListener('click', async () => {
+    if (!ultimaCotacao || revisar.disabled) return;
+    const {id:oferta,revisao,pacotes,modalidade} = ultimaCotacao;
+    if (!autenticada) {
+        const destino = new URL(location.href);
+        destino.searchParams.set('pacotes', pacotes);
+        destino.searchParams.set('modalidade', modalidade);
+        sessionStorage.setItem('agrobanc-retorno',destino.href);
+        location.assign('conta.php?voltar=feira');
+        return;
+    }
+    chaveRevisao ??= crypto.randomUUID().replaceAll('-','');
+    revisar.disabled = true;
+    formCotacao.querySelector('button').disabled = true;
+    try {
+        const par = consulta.get('par');
+        const r = await api('pedidoRevisar', {oferta,revisao,pacotes,modalidade,chave:chaveRevisao,...(par ? {par} : {})});
+        location.assign('pedido.php?intencao=' + r.intencao);
+    } catch (erro) {
+        informar(erro);
+        if (erro.message === 'sessao' || erro.message === 'csrf') autenticada = false;
+    } finally {
+        revisar.disabled = false;
+        formCotacao.querySelector('button').disabled = false;
+    }
 });
 formulario.addEventListener('submit', async e => {
     e.preventDefault();

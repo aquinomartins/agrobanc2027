@@ -75,7 +75,7 @@ try {
     $saida = ['dados' => $servico->executar($dados['acao'], $dados)];
 } catch (Falha $e) {
     http_response_code($e->status);
-    $saida = ['erro' => $e->codigo];
+    $saida = ['erro' => $e->codigo] + ($e->dadosPublicos ? ['dados'=>$e->dadosPublicos] : []);
 } catch (Throwable $e) {
     error_log("Agrobanc contas $ref " . get_class($e));
     http_response_code(503);

@@ -13,14 +13,20 @@ final readonly class Cotacao
 {
     public function __construct(private PDO $db) {}
 
-    public function calcular(string $id, array $entrada, string $ator): array
+    public static function termos(array $cotacao): array
+    {
+        unset($cotacao['validade'], $cotacao['decisao']);
+        return $cotacao;
+    }
+
+    public function calcular(string $id, array $entrada, string $ator, bool $travar = false): array
     {
         $modalidade = $entrada['modalidade'] ?? 'retirada';
         $revisao = $entrada['revisao'] ?? 0;
         if (!in_array($modalidade, ['retirada','entrega'], true) || !is_int($revisao) || $revisao < 1) {
             throw new Falha(422, 'campos', '');
         }
-        $linha = (new Catalogo($this->db))->atuais([$id])[$id] ?? null;
+        $linha = (new Catalogo($this->db))->atuais([$id], $travar, exigirSaldo: false)[$id] ?? null;
         if (!$linha) {
             throw new Falha(404, 'ofertaIndisponivel', '');
         }
@@ -53,9 +59,9 @@ final readonly class Cotacao
         $preco = $motor->pedir(Tipo::Preco, $ator, $recurso, $revisao, $agora, $fatos);
         $validade = min($linha['limite'], $preco->validade->getTimestamp());
         return compact('modalidade','entrega','quantidade','pacotes','encargos','validade') + [
-            'decisao' => $preco->id, 'total' => $preco->valores['total'],
+            'decisao' => $preco->id, 'compraDireta' => (bool)$linha['compra_direta'], 'total' => $preco->valores['total'],
             'subtotal' => Exato::produto($linha['preco'], $pacotes),
         ] + array_intersect_key($linha, array_flip(['id','revisao','banca','vendedor','nome','produto','lote',
-            'minimo','unidade','conteudo','preco','retirada','ate','ponto','limite']));
+            'minimo','unidade','conteudo','preco','retirada','ate','ponto','limite','variedade','embalagem','acucar']));
     }
 }

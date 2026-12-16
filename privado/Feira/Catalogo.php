@@ -14,7 +14,8 @@ final readonly class Catalogo
                HEX(z.id) AS regiao_id, z.nome AS regiao, t.variedade, t.embalagem, t.acucar, t.ponto, t.modalidade,
                LOWER(TRIM(REGEXP_REPLACE(t.variedade, '[[:space:]]+', ' '))) COLLATE utf8mb4_bin AS variedade_grupo,
                UNIX_TIMESTAMP(t.ate) AS ate, CAST(UNIX_TIMESTAMP(r.fim_utc) AS UNSIGNED) AS limite,
-               UNIX_TIMESTAMP(u.retirada_utc) AS retirada, s.saldo, u.minimo, u.recado, HEX(t.capa) AS capa, HEX(t.foto) AS segunda
+               UNIX_TIMESTAMP(u.retirada_utc) AS retirada, (s.saldo-s.comprometido) AS saldo, (vd.oferta IS NOT NULL) AS compra_direta,
+               u.minimo, u.recado, HEX(t.capa) AS capa, HEX(t.foto) AS segunda
         FROM agb_publicacao u
         JOIN agb_oferta_revisao r ON r.oferta_id=u.oferta_id AND r.revisao=u.revisao
         JOIN agb_oferta o ON o.id=r.oferta_id
@@ -25,11 +26,12 @@ final readonly class Catalogo
         JOIN agb_regiao z ON z.id=bp.regiao
         JOIN agb_oferta_termos t ON t.oferta=o.id AND t.revisao=u.revisao AND t.banca=b.id
         JOIN agb_estoque s ON s.lote=l.id
+        LEFT JOIN agb_venda_direta vd ON vd.oferta=t.oferta AND vd.revisao=t.revisao
         WHERE bp.estado='habilitada' AND z.ativa=1 AND t.capa IS NOT NULL
           AND u.liberada=1 AND u.retirada_utc>UTC_TIMESTAMP(6)
           AND r.inicio_utc<=UTC_TIMESTAMP(6) AND r.fim_utc>UTC_TIMESTAMP(6)
         SQL;
-    private const DISPONIVEL = ' AND s.saldo>=u.minimo';
+    private const DISPONIVEL = ' AND s.saldo-s.comprometido>=u.minimo';
 
     public function __construct(private PDO $db) {}
 
@@ -80,10 +82,10 @@ final readonly class Catalogo
         return $grupos;
     }
 
-    public function atuais(array $ids, bool $travar = false): array
+    public function atuais(array $ids, bool $travar = false, bool $exigirSaldo = true): array
     {
         $parametros = implode(',', array_fill(0, count($ids), 'UNHEX(?)'));
-        $q = $this->db->prepare(self::CONSULTA . self::DISPONIVEL . " AND o.id IN ($parametros)" . ($travar ? ' FOR SHARE' : ''));
+        $q = $this->db->prepare(self::CONSULTA . ($exigirSaldo ? self::DISPONIVEL : '') . " AND o.id IN ($parametros)" . ($travar ? ' FOR SHARE' : ''));
         $q->execute($ids);
         return array_column($q->fetchAll(), null, 'id');
     }

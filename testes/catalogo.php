@@ -71,7 +71,7 @@ conferir(getimagesizefromstring($previa)[2] === IMAGETYPE_WEBP && !str_contains(
 mudarCatalogo($feirante, 'bancaPerfil', ['banca' => $bancaE04, 'nome' => 'Banca E04', 'ponto' => 'Portão da feira', 'avatar' => $fotoE04]);
 $agoraBanca = new DateTimeImmutable('now', new DateTimeZone('America/Sao_Paulo'));
 $termosE04 = ['banca' => $bancaE04, 'produto' => $produtoE04, 'conteudo' => 1000, 'saldo' => 2,
-    'preco' => '23,05', 'minimo' => 1, 'variedade' => 'Açaí', 'embalagem' => 'Caixa', 'acucar' => 'sem',
+    'preco' => '23,05', 'compraDireta' => '1', 'minimo' => 1, 'variedade' => 'Açaí', 'embalagem' => 'Caixa', 'acucar' => 'sem',
     'inicio' => $agoraBanca->modify('+2 days')->format('Y-m-d\TH:i'),
     'fim' => $agoraBanca->modify('+2 days +2 hours')->format('Y-m-d\TH:i'),
     'limite' => $agoraBanca->modify('+1 day')->format('Y-m-d\TH:i'),
@@ -98,6 +98,9 @@ contaHttp($estranho, 'perfil', $mudarBanca($bancaE04), 403);
 mudarCatalogo($estranho, 'ofertaPausar', $publicar, 403);
 mudarCatalogo($estranho, 'estoque', ['banca' => $bancaE04, 'lote' => $novaE04['lote']], 403);
 contaHttp($estranho, 'sair');
+$direta = $pdo->prepare('SELECT COUNT(*) FROM agb_venda_direta WHERE oferta=UNHEX(?) AND revisao=1');
+$direta->execute([$novaE04['id']]);
+conferir($direta->fetchColumn() === 1, 'titular habilita compra direta na revisão');
 $repetir = ['lote' => $novaE04['lote'], 'preco' => '31', 'chaveEnvio' => chaveCatalogo()] + $termosE04;
 $irmaE04 = mudarCatalogo($feirante, 'ofertaNova', $repetir);
 conferir($irmaE04['lote'] === $novaE04['lote'], 'duas ofertas do lote');

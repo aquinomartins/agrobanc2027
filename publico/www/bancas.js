@@ -153,6 +153,7 @@ function formularioOferta(banca, painel, o = null) {
         controle('Retirada de · Brasília', 'inicio', {tipo: 'datetime-local', valor: localBanca(o?.inicio)}),
         controle('Retirada até · Brasília', 'fim', {tipo: 'datetime-local', valor: localBanca(o?.fim)}),
         controle('Modalidade', 'modalidade', {lista: [['retirada', 'Retirada'], ['entrega_a_combinar', 'Retirada ou entrega a combinar']], valor: o?.modalidade}),
+        controle('Compra direta para retirada', 'compraDireta', {lista: [['0','Desativada'],['1','Habilitada']], valor: o?.compraDireta ? '1' : '0'}),
         controle('Recado ao comprador', 'recado', {max: 240, opcional: true, valor: o?.recado || ''}),
         capa, fotoPreview(banca, capa.querySelector('select')), foto('Segunda foto', 'segunda', o?.segunda)
     ];
@@ -205,9 +206,11 @@ async function painelMinhaBanca(b) {
     tela.append(elemento('p', estadosBanca[p.perfil.estado] + ' · ' + p.perfil.regiao));
     const atendimento = elemento('a', 'Conversas da banca');
     atendimento.href = 'atendimento.php?banca=' + encodeURIComponent(b.id);
-    tela.append(atendimento);
+    const pedidos = elemento('a','Pedidos da banca');
+    pedidos.href = 'pedido.php?banca=' + encodeURIComponent(b.id);
+    tela.append(atendimento, ' ', pedidos);
     if (b.papel !== 'titular') {
-        for (const o of p.ofertas) tela.append(elemento('p', o.nome + ' · ' + moedaBanca(o.preco) + ' · ' + o.saldo + ' pacotes'));
+        for (const o of p.ofertas) tela.append(elemento('p', o.nome + ' · ' + moedaBanca(o.preco) + ' · ' + (o.saldo - o.comprometido) + ' pacotes disponíveis'));
         return;
     }
     secao('Perfil da banca').append(formCatalogo('Atualizar banca', [
@@ -220,7 +223,7 @@ async function painelMinhaBanca(b) {
     else tela.append(elemento('p', 'Aguardando cadastro de produtos pela administração.'));
     for (const o of p.ofertas) {
         const d = secao(o.nome + ' · ' + moedaBanca(o.preco) + ' · ' + (o.liberada ? 'Liberada' : 'Pausada ou rascunho'));
-        d.append(elemento('p', 'Revisão ' + o.revisao + ' · ' + o.saldo + ' pacotes no lote'));
+        d.append(elemento('p', 'Revisão ' + o.revisao + ' · ' + (o.saldo - o.comprometido) + ' disponíveis · ' + o.comprometido + ' comprometidos'));
         d.append(botao(o.liberada ? 'Pausar oferta' : 'Publicar oferta', () => salvarCatalogo(
             o.liberada ? 'ofertaPausar' : 'ofertaPublicar', {banca: b.id, oferta: o.id, revisao: o.revisao},
             o.liberada ? 'Oferta pausada.' : 'Oferta publicada.')));
