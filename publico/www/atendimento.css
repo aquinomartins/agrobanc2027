@@ -1,0 +1,19 @@
+#estado-atendimento { margin: 12px 0 }
+#estado-atendimento:empty, #voltar-atendimento:empty { display: none }
+#voltar-atendimento { justify-content: start; flex-wrap: wrap; padding: 0; margin: 12px 0 }
+#lista-conversas, #mensagens { padding: 0; list-style: none }
+#lista-conversas a { display: block; padding: 12px 0; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere }
+.acoes-conversa, #calcular { display: flex; align-items: end; gap: 8px; flex-wrap: wrap }
+#mensagens li { margin: 10px 0; padding: 12px; border: 1px solid var(--borda); border-radius: 12px; background: #f0f7f2; overflow-wrap: anywhere }
+#mensagens li[data-lado=banca] { background: #fff5d7 }
+#mensagens p { margin-top: 4px; white-space: pre-wrap }
+#enviar { display: grid; gap: 8px }
+#enviar button { justify-self: start }
+#enviar textarea, #calcular input { display: block; padding: 10px; border: 1px solid var(--borda); border-radius: 8px; font: inherit; color: inherit; width: 100% }
+#calcular input { min-height: 44px; max-width: 10rem }
+#calcular select { display: block }
+#termos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; overflow-wrap: anywhere; padding: 12px; border: 1px solid var(--borda); border-radius: 12px }
+#termos:empty { display: none }
+#termos dt { font-weight: 650 }
+#termos dd { margin: 0 }
+button:disabled { opacity: .68; cursor: wait }

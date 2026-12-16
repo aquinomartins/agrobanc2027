@@ -203,6 +203,9 @@ async function painelMinhaBanca(b) {
         return;
     }
     tela.append(elemento('p', estadosBanca[p.perfil.estado] + ' · ' + p.perfil.regiao));
+    const atendimento = elemento('a', 'Conversas da banca');
+    atendimento.href = 'atendimento.php?banca=' + encodeURIComponent(b.id);
+    tela.append(atendimento);
     if (b.papel !== 'titular') {
         for (const o of p.ofertas) tela.append(elemento('p', o.nome + ' · ' + moedaBanca(o.preco) + ' · ' + o.saldo + ' pacotes'));
         return;

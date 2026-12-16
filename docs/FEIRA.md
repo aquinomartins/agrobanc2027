@@ -1,6 +1,6 @@
 # E06 · Feira, comparador e lojas
 
-Na feira, escolha a região, o produto e a ordenação. Cada seção reúne os recados das bancas, os cartões e a análise da dupla. Abra o comparador pelo nome do produto ou por **Análise do Agrobanc**. **Ver oferta** abre a loja e destaca o anúncio selecionado. A loja informa quando a revisão procurada mudou ou a oferta ficou indisponível. O acesso ao atendimento será habilitado na E07.
+Na feira, escolha a região, o produto e a ordenação. Cada seção reúne os recados das bancas, os cartões e a análise da dupla. Abra o comparador pelo nome do produto ou por **Análise do Agrobanc**. **Ver oferta** abre a loja e destaca o anúncio selecionado. A loja informa quando a revisão procurada mudou ou a oferta ficou indisponível. A primeira entrega da E07 habilita a [conversa com a banca e a cotação](ATENDIMENTO.md).
 
 **Trocar** substitui uma posição. O servidor preserva o outro cartão, a unidade, a variedade, os filtros e a quantidade da compra. O gráfico e o texto se referem à dupla vigente. Em **Mais filtros e preferências**, escolha preço unitário, total pelos pacotes ou próxima retirada. A conta guarda essa escolha. Quem visita a feira pode escolher a estatística neste navegador.
 
@@ -24,7 +24,7 @@ Um reenvio com a mesma chave e os mesmos dados recupera o efeito enquanto ele fo
 
 ## Instalação consolidada e retorno
 
-- Em base nova, aplique 001 a 007 em ordem. Se as migrações até 006 já estiverem conferidas, importe apenas `007_feira.sql` no phpMyAdmin. Confira o registro 007 e o SHA-256. Guarde a exportação anterior em local privado.
+- A E06 usa as migrações 001 a 007. Para instalar a versão atual, siga [WWW.md](WWW.md). Se as migrações até 006 já estiverem conferidas, importe apenas `007_feira.sql` no phpMyAdmin. Confira o registro 007 e o SHA-256. Guarde a exportação anterior em local privado.
 - Na conta da feira, acrescente SELECT, INSERT e UPDATE em `agb_descoberta` e SELECT e INSERT em `agb_troca`. As permissões da E05 seguem necessárias.
 - Na conta de identidade, acrescente SELECT, INSERT e DELETE em `agb_favorito` e `agb_seguimento`. Conceda SELECT, INSERT e UPDATE da coluna `estatistica` em `agb_preferencia_feira`. Cada conta pode guardar até 200 ofertas e 200 bancas.
 - Instale os dois pacotes do mesmo commit conforme o roteiro do domínio. O pacote público acrescenta `pessoal.js`. O privado inclui o renderizador da feira, a descoberta e a coleção da conta. Preserve as duas configurações privadas.

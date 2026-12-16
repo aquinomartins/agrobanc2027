@@ -105,9 +105,7 @@ final readonly class Motor implements Avaliador
             $c->tipo === Tipo::Elegibilidade => Elegibilidade::motivo($fatos, $c->instante->getTimestamp()),
             $c->tipo === Tipo::Troca && ($c->ator !== 'publico' || $c->recurso !== 'feira' || $c->revisao < 2
                 || $c->semente === null || !isset($fatos['ofertas'],$fatos['anteriores'],$fatos['vistas'])) => 'troca_negada',
-            $c->tipo === Tipo::Interacao && ($c->simulacao || $c->recurso !== 'conta:' . $c->ator
-                || ($fatos['titular'] ?? '') !== $c->ator || !in_array($fatos['operacao'] ?? '', ['favorito','seguir','estatistica'], true)
-                || ($fatos['autorizada'] ?? false) !== true) => 'interacao_negada',
+            $c->tipo === Tipo::Interacao && !self::interacaoPermitida($c, $fatos) => 'interacao_negada',
             default => 'calculado',
         };
         $valores = $motivo !== 'calculado' ? [] : match ($c->tipo) {
@@ -125,6 +123,20 @@ final readonly class Motor implements Avaliador
         $id = hash('sha256', json_encode([self::VERSAO, $c, $valores, $motivo], JSON_THROW_ON_ERROR));
         return new Decisao($c, $id, self::VERSAO, $motivo === 'calculado', $motivo,
             new DateTimeImmutable('@' . $expira), $valores);
+    }
+
+    private static function interacaoPermitida(Contexto $c, array $fatos): bool
+    {
+        if ($c->simulacao || ($fatos['titular'] ?? '') !== $c->ator || ($fatos['autorizada'] ?? false) !== true) {
+            return false;
+        }
+        return match ($fatos['operacao'] ?? '') {
+            'favorito', 'seguir', 'estatistica' => $c->recurso === 'conta:' . $c->ator,
+            'conversaAbrir' => ($fatos['lado'] ?? '') === 'comprador' && preg_match('/^oferta:[A-F0-9]{32}$/D', $c->recurso) === 1,
+            'mensagens', 'mensagemEnviar' => in_array($fatos['lado'] ?? '', ['comprador','banca'], true)
+                && preg_match('/^conversa:[A-F0-9]{32}$/D', $c->recurso) === 1,
+            default => false,
+        };
     }
 
     // Somente fatos econômicos com identificadores opacos. Nunca aceitar um arquivo do cliente como decisão.

@@ -15,10 +15,11 @@ require_once __DIR__ . '/Colecao.php';
 require_once __DIR__ . '/Chaves.php';
 require_once __DIR__ . '/Permissoes.php';
 require_once __DIR__ . '/../Catalogo/Modulo.php';
+require_once __DIR__ . '/../Atendimento/Modulo.php';
 
 final class Servico
 {
-    use Colecao, Identidade, Chaves, Permissoes, \Agrobanc\Catalogo\Modulo;
+    use Colecao, Identidade, Chaves, Permissoes, \Agrobanc\Catalogo\Modulo, \Agrobanc\Atendimento\Modulo;
 
     private ?array $pessoa = null;
     private string $papel = 'visitante';
@@ -79,14 +80,19 @@ final class Servico
 
     public function executar(string $acao, array $dados): array
     {
-        $operacoes = ['colecao', 'favorito', 'seguir', 'estatistica', 'estado', 'cadastro', 'recuperar', 'confirmar', 'redefinir', 'entrar', 'sair',
+        $operacoes = ['estadoAtendimento', 'colecao', 'favorito', 'seguir', 'estatistica', 'estado', 'cadastro', 'recuperar', 'confirmar', 'redefinir', 'entrar', 'sair',
             'revogar', 'perfil', 'banca', 'renomear', 'solicitar', 'operadores', 'retirar', 'auditoria',
-            'solicitacoes', 'responder', 'comparacaoAuditar', 'opcoes', 'provar', 'remover', 'nome', ...self::LOJA, ...self::MODERACAO];
+            'solicitacoes', 'responder', 'comparacaoAuditar', 'opcoes', 'provar', 'remover', 'nome', ...self::LOJA, ...self::MODERACAO, ...self::ATENDIMENTO];
         $this->exigir(in_array($acao, $operacoes, true), 400, 'acao');
         try {
             // Contadores independentes da transação de negócio, inclusive em recusas.
             $ip = $_SERVER['REMOTE_ADDR'] ?? 'local';
-            $this->limitar("geral|$ip", 300);
+            if ($acao === 'mensagens') {
+                $this->limitar("mensagens|ip|$ip", 900);
+                $this->limitar('mensagens|sessao|' . session_id(), 120);
+            } else {
+                $this->limitar("geral|$ip", 300);
+            }
             if (in_array($acao, ['cadastro', 'recuperar', 'entrar'], true)) {
                 $email = strtolower($this->campo($dados, 'email', 254));
                 $this->exigir(filter_var($email, FILTER_VALIDATE_EMAIL) !== false, 422, 'campos');
@@ -110,11 +116,12 @@ final class Servico
                 $this->exigir($this->pessoa === null);
             } elseif ($id !== '') {
                 $this->permitir('perfil', 'comprador', "conta:$id");
-            } elseif (!in_array($acao, ['estado', 'colecao', 'opcoes', 'provar'], true)) {
+            } elseif (!in_array($acao, ['estado', 'estadoAtendimento', 'colecao', 'opcoes', 'provar', 'cotacaoCalcular'], true)) {
                 throw new Falha(401, 'sessao', 'Entre novamente.');
             }
             $resposta = match ($acao) {
                 'estado' => $this->estado(),
+                'estadoAtendimento' => ['autenticada' => $this->pessoa !== null],
                 'colecao' => $this->colecao(),
                 'favorito','seguir','estatistica' => $this->interagir($acao, $dados),
                 'cadastro', 'recuperar' => $this->enviarCodigo($acao, $email),
@@ -124,9 +131,10 @@ final class Servico
                 'revogar' => $this->revogar($dados),
                 'opcoes', 'provar', 'remover' => $this->chaves($acao, $dados),
                 default => in_array($acao, [...self::LOJA, ...self::MODERACAO], true)
-                    ? $this->operarCatalogo($acao, $dados) : $this->espacos($acao, $dados),
+                    ? $this->operarCatalogo($acao, $dados)
+                    : (in_array($acao, self::ATENDIMENTO, true) ? $this->operarAtendimento($acao, $dados) : $this->espacos($acao, $dados)),
             };
-            if (!in_array($acao, ['estado','colecao'], true)) {
+            if (!in_array($acao, ['estado','estadoAtendimento','colecao','mensagens','conversas','cotacaoCalcular'], true)) {
                 $this->auditar($acao, 'ok');
             }
             $this->db->commit();

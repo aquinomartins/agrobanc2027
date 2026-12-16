@@ -87,6 +87,7 @@ try {
     require __DIR__ . '/navegador-contas.php';
     require __DIR__ . '/navegador-catalogo.php';
     require __DIR__ . '/navegador-troca.php';
+    require __DIR__ . '/navegador-atendimento.php';
 } finally {
     driver($sessao, null, 'DELETE');
 }

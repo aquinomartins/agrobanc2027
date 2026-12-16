@@ -21,7 +21,7 @@ trait Identidade
             [$_SESSION['conta'], $_SESSION['dispositivo'], hash('sha256', session_id(), true)])->fetch();
         if (!$p) {
             $this->limparSessao();
-            $this->exigir($acao === 'estado', 401, 'sessao');
+            $this->exigir(in_array($acao, ['estado','estadoAtendimento'], true), 401, 'sessao');
             return;
         }
         $this->pessoa = $p;
