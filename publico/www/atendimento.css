@@ -22,3 +22,11 @@ button:disabled { opacity: .68; cursor: wait }
 #retirada-pedido details { margin-top: 12px }
 #historico-pedido { padding-left: 24px }
 #historico-pedido li { margin-top: 7px }
+.form-suporte { display: grid; gap: 8px; margin: 14px 0; padding: 12px; border: 1px solid var(--borda); border-radius: 12px }
+.form-suporte textarea { display: block; width: 100%; font: inherit; padding: 8px; border: 1px solid var(--borda); border-radius: 8px }
+.form-suporte select { display: block; max-width: 100% }
+.form-suporte input[type=number] { display: block; max-width: 12rem; min-height: 40px; border: 1px solid var(--borda); border-radius: 8px }
+#suporte { overflow-wrap: anywhere }
+#suporte li { margin: 12px 0 }
+#suporte li p { white-space: pre-wrap }
+#suporte-pedido { margin-top: 12px; overflow-wrap: anywhere }

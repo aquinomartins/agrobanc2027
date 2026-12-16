@@ -169,6 +169,7 @@ CONF);
     require __DIR__ . '/atendimento.php';
     require __DIR__ . '/pedidos.php';
     require __DIR__ . '/retiradas.php';
+    require __DIR__ . '/suporte.php';
     if (in_array('--navegador', $argv, true)) {
         // O navegador inicia um ensaio independente após as provas de limitação por IP via HTTP.
         $pdo->exec('DELETE FROM agb_limite');

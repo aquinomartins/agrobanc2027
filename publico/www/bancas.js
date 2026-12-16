@@ -208,7 +208,9 @@ async function painelMinhaBanca(b) {
     atendimento.href = 'atendimento.php?banca=' + encodeURIComponent(b.id);
     const pedidos = elemento('a','Pedidos da banca');
     pedidos.href = 'pedido.php?banca=' + encodeURIComponent(b.id);
-    tela.append(atendimento, ' ', pedidos);
+    const protocolos = elemento('a','Protocolos da banca');
+    protocolos.href = 'suporte.php?banca=' + encodeURIComponent(b.id);
+    tela.append(atendimento, ' ', pedidos, ' ', protocolos);
     if (b.papel !== 'titular') {
         for (const o of p.ofertas) tela.append(elemento('p', o.nome + ' · ' + moedaBanca(o.preco) + ' · ' + (o.saldo - o.comprometido) + ' pacotes disponíveis'));
         return;
@@ -230,11 +232,17 @@ async function painelMinhaBanca(b) {
         d.append(formularioOferta(b.id, p, o));
     }
     for (const l of p.lotes) {
-        secao('Estoque · ' + l.nome + ' · ' + l.saldo + ' pacotes').append(formCatalogo('Registrar movimento', [
+        const estoque = secao('Estoque · ' + l.nome + ' · ' + l.saldo + ' pacotes');
+        if (l.ocorrencia) estoque.open = true;
+        if (l.ocorrencia) estoque.append(elemento('p','Lote em conferência · ' + l.contado + ' contados · ' + l.comprometido + ' comprometidos.'));
+        estoque.append(formCatalogo('Registrar contagem física', [
+            controle('Pacotes contados', 'contado', {tipo:'number', min:0, valor:l.contado ?? l.saldo})
+        ], d => salvarCatalogo('loteConferir',{...d,banca:b.id,lote:l.id,saldoAtual:l.saldo}, 'Contagem registrada. Consulte a situação do lote.')));
+        estoque.append(formCatalogo('Registrar movimento', [
             controle('Tipo', 'tipo', {lista: [['entrada', 'Entrada'], ['perda', 'Perda'], ['venda_externa', 'Venda externa']]}),
             controle('Quantidade em pacotes', 'quantidade', {tipo: 'number', min: 1}),
             controle('Motivo', 'motivo', {max: 160})
-        ], d => salvarCatalogo('estoque', {...d, banca: b.id, lote: l.id, saldoAtual: l.saldo}, 'Movimento registrado.')));
+        ], d => salvarCatalogo('estoque', {...d, banca: b.id, lote: l.id, saldoAtual: l.saldo}, 'Registro atualizado. Confira a situação do lote.')));
     }
     if (p.movimentos.length) {
         const historico = secao('Movimentos recentes');

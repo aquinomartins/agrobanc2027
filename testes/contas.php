@@ -45,6 +45,10 @@ $permissoesConta = [
     'compromisso' => 'SELECT,INSERT,UPDATE(estado)',
     'andamento_pedido' => 'SELECT,INSERT,UPDATE(fase,pagamento,versao)',
     'transicao_pedido' => 'SELECT,INSERT',
+    'caso' => 'SELECT,INSERT,UPDATE(responsavel,status)',
+    'caso_evento' => 'SELECT,INSERT',
+    'ocorrencia_estoque' => 'SELECT,INSERT,UPDATE(conferida)',
+    'devolucao_quarentena' => 'SELECT,INSERT',
     'evento_pedido' => 'SELECT,INSERT',
 ];
 foreach ($permissoesConta as $nome => $permissoes) {

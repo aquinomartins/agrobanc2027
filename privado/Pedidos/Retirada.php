@@ -32,6 +32,7 @@ trait Retirada
             'historico'=>$historico,
             'recebido'=>$recebido,
             'acoes'=>Conciliacao::acoes($lado,$linha['fase'],$linha['pagamento'],$recebido),
+            'casos'=>$this->casosDoPedido($linha['pedido']),
         ];
     }
 
@@ -64,19 +65,29 @@ trait Retirada
         $this->exigir($atual['versao'] === $versaoEsperada,409,'pedidoAlterado');
         $recebido = in_array('receber',$operacoes,true);
         $fatos = compact('ator','lado','pedido','operacao','chave','recebido') + $atual;
-        if (in_array($operacao,['saida','cancelar'],true)) {
+        $efeito = $this->gravarTransicaoPedido($fatos);
+        return $this->projetarRetirada($efeito + $linha,$lado,true);
+    }
+
+    private function gravarTransicaoPedido(array $fatos): array
+    {
+        ['pedido'=>$pedido,'ator'=>$ator,'lado'=>$lado,'operacao'=>$operacao,'chave'=>$chave,'versao'=>$versao] = $fatos;
+        if (Conciliacao::alteraEstoque($operacao,$fatos['fase'])) {
             $compromisso = $this->sql('SELECT HEX(c.lote) AS lote,c.estado AS compromisso,c.pacotes FROM agb_compromisso c
                 WHERE c.pedido=UNHEX(?) FOR UPDATE',[$pedido])->fetch();
             $this->exigir((bool)$compromisso,409,'estoqueInconsistente');
             $estoque = $this->sql('SELECT saldo,comprometido FROM agb_estoque WHERE lote=UNHEX(?) FOR UPDATE',[$compromisso['lote']])->fetch();
             $this->exigir((bool)$estoque,409,'estoqueInconsistente');
-            $fatos += $compromisso + $estoque;
+            $fatos += $compromisso + $estoque + ['bloqueado'=>$this->loteComOcorrencia($compromisso['lote'])];
         }
-
-        $recurso = $this->recurso;
+        $recurso = "pedido:$pedido";
         $motor = new Motor([new Politica($recurso,0,253402300799,0,0)]);
-        $decisao = $motor->pedir(Tipo::Conciliacao,$ator,$recurso,$atual['versao'],new DateTimeImmutable(),$fatos);
-        $this->exigir($decisao->permitida,409,$decisao->motivo === 'estoque_inconsistente' ? 'estoqueInconsistente' : 'transicaoIndisponivel');
+        $decisao = $motor->pedir(Tipo::Conciliacao,$ator,$recurso,$versao,new DateTimeImmutable(),$fatos);
+        $this->exigir($decisao->permitida,409,match ($decisao->motivo) {
+            'estoque_inconsistente' => 'estoqueInconsistente',
+            'lote_bloqueado' => 'loteBloqueado',
+            default => 'transicaoIndisponivel',
+        });
         $efeito = $decisao->valores;
         $movimento = null;
         if ($efeito['efeitoEstoque'] !== null) {
@@ -88,10 +99,10 @@ trait Retirada
             VALUES (UNHEX(?),?,?,UNHEX(?),?,?,UNHEX(?),?,UNHEX(?))',
             [$pedido,$efeito['versao'],$operacao,$chave,$ator,$lado,$decisao->id,$motor->memoria($decisao,$fatos),$movimento]);
         $this->enfileirarPedido($pedido,'pedido_' . $operacao);
-        if ($efeito['fase'] === 'concluido') {
+        if ($efeito['fase'] === 'concluido' && $fatos['fase'] !== 'concluido') {
             $this->enfileirarPedido($pedido,'pedido_cumprido');
         }
-        return $this->projetarRetirada($efeito + $linha,$lado,true);
+        return $efeito;
     }
 
     private function efetivarCompromisso(string $pedido, string $ator, array $fatos, string $efeito): ?string

@@ -105,6 +105,9 @@ trait Ofertas
     private function operarOferta(string $acao, string $banca, array $dados): array
     {
         $perfil = $this->perfilOferta($banca);
+        if ($acao === 'loteConferir') {
+            return $this->conferirLote($banca,$dados);
+        }
         if ($acao === 'estoque') {
             $lote = $this->idCatalogo($dados, 'lote');
             $estoque = $this->loteOferta($banca, $lote);
@@ -113,8 +116,13 @@ trait Ofertas
             $tipo = $this->campo($dados, 'tipo');
             $this->exigir(in_array($tipo, ['entrada', 'perda', 'venda_externa'], true), 422, 'campos');
             $this->recurso = "lote:$lote";
-            return $this->movimentarOferta($lote, $tipo,
-                $this->inteiroCatalogo($dados, 'quantidade', 1, 1000000), $this->campo($dados, 'motivo', 160), $saldo, $estoque['comprometido']);
+            $quantidade = $this->inteiroCatalogo($dados,'quantidade',1,1000000);
+            $motivo = $this->campo($dados,'motivo',160);
+            $this->exigir($tipo === 'entrada' || !$this->loteComOcorrencia($lote),409,'loteBloqueado');
+            if ($tipo === 'perda' && $quantidade <= $saldo && $saldo-$quantidade < $estoque['comprometido']) {
+                return $this->registrarFalta($lote,$estoque,$saldo-$quantidade,$this->idCatalogo($dados,'chaveEnvio'));
+            }
+            return $this->movimentarOferta($lote,$tipo,$quantidade,$motivo,$saldo,$estoque['comprometido']);
         }
         if ($acao === 'ofertaNova') {
             return $this->criarOferta($banca, $dados);
@@ -140,6 +148,7 @@ trait Ofertas
             $t = $this->termosOferta($banca, $dados, $this->produtoOferta($lote['produto']));
             $this->novaRevisao($id, $banca, ++$revisao, $t);
         } else {
+            $this->exigir(!$this->loteComOcorrencia($o['lote']),409,'loteBloqueado');
             $this->decidirCatalogo('publicar', [
                 'banca' => $perfil['estado'], 'regiao' => (bool)$perfil['ativa'], 'completa' => $o['capa'] !== null,
                 'saldo' => $lote['saldo'] - $lote['comprometido'], 'minimo' => $o['minimo'], 'limite' => (int)$o['limite'],

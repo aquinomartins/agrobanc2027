@@ -14,7 +14,7 @@ trait Modulo
 {
     use Ofertas;
 
-    private const LOJA = ['bancaSolicitar', 'bancaPerfil', 'bancaPainel', 'foto', 'fotoVer', 'fotoExcluir', 'ofertaNova', 'ofertaRevisar',
+    private const LOJA = ['bancaSolicitar', 'bancaPerfil', 'bancaPainel', 'foto', 'fotoVer', 'fotoExcluir', 'loteConferir', 'ofertaNova', 'ofertaRevisar',
         'ofertaPublicar', 'ofertaPausar', 'estoque'];
     private const MODERACAO = ['catalogoAdmin', 'regiao', 'regiaoEstado', 'categoria', 'referencia', 'bancaEstado'];
 
@@ -55,8 +55,9 @@ trait Modulo
             JOIN agb_oferta_termos t ON t.oferta=o.id AND t.revisao=u.revisao
             LEFT JOIN agb_venda_direta vd ON vd.oferta=t.oferta AND vd.revisao=t.revisao
             WHERE o.banca_id=UNHEX(?) ORDER BY r.inicio_utc DESC, o.id LIMIT 100', [$banca])->fetchAll();
-        $lotes = $this->sql('SELECT HEX(l.id) AS id, p.nome, p.unidade, l.conteudo, s.saldo, s.comprometido
+        $lotes = $this->sql('SELECT HEX(l.id) AS id, p.nome, p.unidade, l.conteudo, s.saldo, s.comprometido, HEX(e.id) AS ocorrencia, e.contado
             FROM agb_lote l JOIN agb_estoque s ON s.lote=l.id JOIN agb_produto p ON p.id=l.produto_id
+            LEFT JOIN agb_ocorrencia_estoque e ON e.lote=l.id AND e.ativa=1
             WHERE l.banca_id=UNHEX(?) ORDER BY l.id LIMIT 100', [$banca])->fetchAll();
         $movimentos = $this->sql('SELECT HEX(m.lote) AS lote, p.nome, m.tipo, m.quantidade, m.motivo, m.instante
             FROM agb_movimento m JOIN agb_lote l ON l.id=m.lote JOIN agb_produto p ON p.id=l.produto_id
@@ -125,7 +126,7 @@ trait Modulo
             'bancaPerfil' => $this->editarBanca($banca, $dados),
             'foto' => $this->salvarImagem($banca, $dados),
             'fotoExcluir' => $this->excluirImagem($banca, $dados),
-            'ofertaNova', 'ofertaRevisar', 'ofertaPublicar', 'ofertaPausar', 'estoque' => $this->operarOferta($acao, $banca, $dados),
+            'loteConferir', 'ofertaNova', 'ofertaRevisar', 'ofertaPublicar', 'ofertaPausar', 'estoque' => $this->operarOferta($acao, $banca, $dados),
             default => $this->moderar($acao, $dados),
         };
         $this->sql('INSERT INTO agb_acao_catalogo VALUES (?, UNHEX(?), ?, ?)',

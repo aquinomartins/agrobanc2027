@@ -117,6 +117,7 @@ trait Modulo
         $this->exigir(is_int($revisaoPublicada), 409, 'alterado');
         $livre = $this->sql('SELECT saldo-comprometido FROM agb_estoque WHERE lote=UNHEX(?) FOR UPDATE', [$lote])->fetchColumn();
         $this->exigir(is_int($livre) && $livre >= $pacotes, 409, 'saldoCotacao');
+        $this->exigir(!$this->loteComOcorrencia($lote),409,'loteBloqueado');
         try {
             $cotacao = (new Cotacao($this->db))->calcular($id, ['revisao'=>$revisaoPublicada] + $termos, $comprador, true);
         } catch (Falha $erro) {
