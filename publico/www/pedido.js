@@ -71,6 +71,24 @@ function informar(erro) {
     }
 }
 
+function gravarComprovante(dados) {
+    const t = dados.termos;
+    const moeda = valor => (valor/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+    const data = valor => dataHora.format(new Date(valor*1000));
+    const texto = [
+        'Agrobanc · Comprovante do pedido', 'Pedido ' + dados.pedido, 'Banca ' + t.vendedor,
+        'Produto ' + t.nome, 'Pacotes ' + t.pacotes, 'Valor por pacote ' + moeda(t.preco), 'Total ' + moeda(t.total),
+        'Retirada de ' + data(t.retirada) + ' a ' + data(t.ate), 'Local ' + t.ponto,
+        'Situação ' + fases[dados.fase], $('#pagamento-pedido').textContent,
+        $('#recebimento-pedido').textContent, ''
+    ].join('\n');
+    const url = URL.createObjectURL(new Blob([texto],{type:'text/plain;charset=UTF-8'}));
+    const arquivo = link('',url);
+    arquivo.download = 'agrobanc-pedido-' + dados.pedido + '.txt';
+    arquivo.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 function pintarRetirada(dados) {
     retirada.hidden = !dados.pedido;
     if (retirada.hidden) return;
@@ -81,6 +99,7 @@ function pintarRetirada(dados) {
     }[dados.pagamento];
     $('#recebimento-pedido').textContent = dados.recebido ? 'O comprador confirmou o recebimento da mercadoria.'
         : dados.fase === 'cancelado' ? 'Retirada cancelada.' : 'Recebimento da mercadoria pendente.';
+    $('#baixar-pedido').onclick = () => gravarComprovante(dados);
     acoesRetirada.replaceChildren();
     for (const operacao of dados.acoes || []) {
         const botao = document.createElement('button');

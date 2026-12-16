@@ -10,7 +10,7 @@ Em **Atendimento de suporte**, o operador com papel **suporte** confirma a sess�
 - Para registrar estorno integral, confirme no protocolo que o valor foi devolvido fora do sistema. Antes da saída, o registro de estorno também cancela o pedido e libera o compromisso. Depois da saída, o estoque físico e o movimento de saída permanecem no histórico. O pedido estornado integralmente deixa de contar como compra cumprida no relatório.
 - Em um protocolo de devolução, a banca registra a quantidade física devolvida até o total que saiu. Os pacotes ficam registrados em quarentena, fora do saldo vendável. O suporte pode registrar que avaliou a devolução.
 
-O histórico registra as decisões D12 do protocolo e vincula os efeitos sobre o pedido à D10. Operações repetidas com a mesma chave e os mesmos dados recuperam o registro existente. A abertura e a resolução entram na fila de eventos do pedido. A seleção e o envio de alertas pertencem à próxima entrega.
+O histórico registra as decisões D12 do protocolo e vincula os efeitos sobre o pedido à D10. Operações repetidas com a mesma chave e os mesmos dados recuperam o registro existente. A abertura e a resolução entram na fila de eventos do pedido. O processamento e a consulta dos avisos estão no [guia da E08.2](AVISOS.md).
 
 ## Falta física no lote
 

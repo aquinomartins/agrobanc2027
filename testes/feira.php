@@ -18,7 +18,7 @@ foreach (['raiz-www' => 'publico/feira', 'agrobanc_privado' => 'publico-privado'
 file_put_contents("$lab/publico/feira/ligacao.php", "<?php return dirname(__DIR__, 2) . '/publico-privado';");
 copy('entrega/www/003_publicacao.sql', "$lab/banco/003.sql");
 importar('003');
-foreach (['004_contas', '005_catalogo', '006_comparacoes', '007_feira', '008_atendimento', '009_pedidos', '010_retiradas', '011_suporte'] as $nome) {
+foreach (['004_contas', '005_catalogo', '006_comparacoes', '007_feira', '008_atendimento', '009_pedidos', '010_retiradas', '011_suporte', '012_avisos'] as $nome) {
     $versaoArquivo = substr($nome, 0, 3);
     copy("entrega/www/$nome.sql", "$lab/banco/$versaoArquivo.sql");
     importar($versaoArquivo);
