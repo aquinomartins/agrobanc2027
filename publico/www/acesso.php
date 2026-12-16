@@ -73,9 +73,12 @@ try {
     }
     $servico = new Servico(Conexao::abrir($cfg), $cfg, $ref);
     $saida = ['dados' => $servico->executar($dados['acao'], $dados)];
+} catch (Agrobanc\Pedidos\RevisaoPedido $e) {
+    http_response_code(409);
+    $saida = ['erro'=>'alterado','dados'=>['cotacao'=>$e->cotacao]];
 } catch (Falha $e) {
     http_response_code($e->status);
-    $saida = ['erro' => $e->codigo] + ($e->dadosPublicos ? ['dados'=>$e->dadosPublicos] : []);
+    $saida = ['erro' => $e->codigo];
 } catch (Throwable $e) {
     error_log("Agrobanc contas $ref " . get_class($e));
     http_response_code(503);

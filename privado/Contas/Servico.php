@@ -166,6 +166,8 @@ final class Servico
             }
             if ($erro instanceof Falha && $erro->status !== 429) {
                 $this->auditar($acao, $erro->codigo);
+            } elseif ($erro instanceof \Agrobanc\Pedidos\RevisaoPedido) {
+                $this->auditar($acao, 'alterado');
             }
             throw $erro;
         }

@@ -11,6 +11,14 @@ use DateTimeImmutable;
 
 require_once __DIR__ . '/../Feira/Entrada.php';
 
+final class RevisaoPedido extends \RuntimeException
+{
+    public function __construct(public readonly array $cotacao)
+    {
+        parent::__construct('A oferta mudou durante o aceite.');
+    }
+}
+
 trait Modulo
 {
     private const PEDIDOS = ['pedidoRevisar','pedidoConsultar','pedidoConfirmar','pedidosListar','pedidoAuditar'];
@@ -113,7 +121,7 @@ trait Modulo
         $origem = array_intersect_key($termos, array_flip(['origem','comparacao']));
         $atual = Cotacao::termos($cotacao) + ['beneficio'=>0] + $origem;
         if (!hash_equals($resumo, $this->resumoCompra($atual))) {
-            throw new Falha(409, 'alterado', '', ['cotacao'=>$cotacao]);
+            throw new RevisaoPedido($cotacao);
         }
         $recurso = "oferta:$id";
         $agora = new DateTimeImmutable();
