@@ -11,13 +11,14 @@ use PDOStatement;
 use Throwable;
 
 require_once __DIR__ . '/Identidade.php';
+require_once __DIR__ . '/Colecao.php';
 require_once __DIR__ . '/Chaves.php';
 require_once __DIR__ . '/Permissoes.php';
 require_once __DIR__ . '/../Catalogo/Modulo.php';
 
 final class Servico
 {
-    use Identidade, Chaves, Permissoes, \Agrobanc\Catalogo\Modulo;
+    use Colecao, Identidade, Chaves, Permissoes, \Agrobanc\Catalogo\Modulo;
 
     private ?array $pessoa = null;
     private string $papel = 'visitante';
@@ -78,7 +79,7 @@ final class Servico
 
     public function executar(string $acao, array $dados): array
     {
-        $operacoes = ['estado', 'cadastro', 'recuperar', 'confirmar', 'redefinir', 'entrar', 'sair',
+        $operacoes = ['colecao', 'favorito', 'seguir', 'estatistica', 'estado', 'cadastro', 'recuperar', 'confirmar', 'redefinir', 'entrar', 'sair',
             'revogar', 'perfil', 'banca', 'renomear', 'solicitar', 'operadores', 'retirar', 'auditoria',
             'solicitacoes', 'responder', 'comparacaoAuditar', 'opcoes', 'provar', 'remover', 'nome', ...self::LOJA, ...self::MODERACAO];
         $this->exigir(in_array($acao, $operacoes, true), 400, 'acao');
@@ -109,11 +110,13 @@ final class Servico
                 $this->exigir($this->pessoa === null);
             } elseif ($id !== '') {
                 $this->permitir('perfil', 'comprador', "conta:$id");
-            } elseif (!in_array($acao, ['estado', 'opcoes', 'provar'], true)) {
+            } elseif (!in_array($acao, ['estado', 'colecao', 'opcoes', 'provar'], true)) {
                 throw new Falha(401, 'sessao', 'Entre novamente.');
             }
             $resposta = match ($acao) {
                 'estado' => $this->estado(),
+                'colecao' => $this->colecao(),
+                'favorito','seguir','estatistica' => $this->interagir($acao, $dados),
                 'cadastro', 'recuperar' => $this->enviarCodigo($acao, $email),
                 'confirmar', 'redefinir' => $this->confirmar($acao, $dados),
                 'entrar' => $this->entrar($email, $dados),
@@ -123,7 +126,7 @@ final class Servico
                 default => in_array($acao, [...self::LOJA, ...self::MODERACAO], true)
                     ? $this->operarCatalogo($acao, $dados) : $this->espacos($acao, $dados),
             };
-            if ($acao !== 'estado') {
+            if (!in_array($acao, ['estado','colecao'], true)) {
                 $this->auditar($acao, 'ok');
             }
             $this->db->commit();

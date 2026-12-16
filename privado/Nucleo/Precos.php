@@ -87,6 +87,31 @@ final class Precos
         return Exato::produto($a['preco'], $b['conteudo']) <=> Exato::produto($b['preco'], $a['conteudo']);
     }
 
+    public static function trocar(array $f, int $teto, ?string $semente): array
+    {
+        $ofertas = array_column($f['ofertas'], null, 'id');
+        $lado = Exato::inteiro($f, 'posicao', 1, 2) - 1;
+        $par = array_map(static fn($id) => $ofertas[$id], $f['anteriores']);
+        $mantida = $par[1 - $lado];
+        $vistas = array_flip($f['vistas']);
+        $bancas = array_column($par, 'banca');
+        $lotesVistos = array_column(array_intersect_key($ofertas, $vistas), 'lote');
+        $novas = array_filter($ofertas, static fn($o) => !isset($vistas[$o['id']])
+            && !in_array($o['banca'], $bancas, true) && !in_array($o['lote'], $lotesVistos, true));
+        $criterio = 'sem_alternativa';
+        if ($novas) {
+            $escolha = self::selecionar(['modo' => $f['modo'], 'ofertas' => [$mantida, ...array_values($novas)]], $teto, $semente);
+            $alternativas = array_values(array_diff($escolha['ordem'], [$mantida['id']]));
+            $par[$lado] = $ofertas[$alternativas[0]];
+            $criterio = 'troca_' . ($escolha['criterio'] === 'antecipacao_no_teto' && $alternativas[0] === $escolha['ordem'][0]
+                ? 'preco_unitario' : $escolha['criterio']);
+        }
+        $resultado = self::selecionar(['modo' => 'preco', 'ofertas' => $par], $teto, $semente);
+        $resultado['ordem'] = array_column($par, 'id');
+        $resultado['criterio'] = $criterio;
+        return $resultado;
+    }
+
     public static function selecionar(array $f, int $teto, ?string $semente = null): array
     {
         $modo = $f['modo'] ?? '';

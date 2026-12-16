@@ -13,6 +13,10 @@ if (($_SERVER['HTTPS'] ?? '') !== 'on' || !in_array($_SERVER['REQUEST_METHOD'], 
     exit;
 }
 $id = $_GET['id'] ?? '';
+$selecionada = $_GET['oferta'] ?? '';
+if (!is_string($selecionada) || !preg_match('/^[A-F0-9]{32}$/D', $selecionada)) {
+    $selecionada = '';
+}
 $titulo = 'Banca indisponível';
 $loja = null;
 if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
@@ -25,7 +29,7 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
             throw new RuntimeException();
         }
         require_once $privado . '/Feira/iniciar.php';
-        $loja = abrirFeira(__DIR__ . '/ligacao.php')->loja($id);
+        $loja = abrirFeira(__DIR__ . '/ligacao.php')->loja($id, $selecionada);
         if ($loja) {
             $titulo = h($loja['nome']);
         } else {
@@ -46,22 +50,26 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <title><?= $titulo ?> · Agrobanc</title>
 <link rel="stylesheet" href="feira.css">
 <link rel="stylesheet" href="bancas.css">
+<script defer src="pessoal.js"></script>
 </head>
 <body>
-<header><div class="linha"><a class="marca" href="index.php">Agrobanc</a><a href="index.php">Voltar à feira</a></div></header>
-<main>
+<header><div class="linha"><a class="marca" href="index.php">Agrobanc</a><a href="index.php" data-voltar>Voltar à feira</a></div></header>
+<main><p id="estado-feira" role="status"></p>
 <section class="loja-titulo">
 <?php if ($loja && $loja['avatar']): ?>
 <img src="foto.php?uso=avatar&amp;id=<?= $id ?>" width="80" height="80" alt="">
 <?php endif ?>
 <div><h1><?= $titulo ?></h1>
-<?php if ($loja): ?><p><?= h($loja['regiao']) ?></p><?php endif ?></div>
+<?php if ($loja): ?><p><?= h($loja['regiao']) ?></p><button type="button" data-seguir="<?= strtoupper($id) ?>" aria-pressed="false">Acompanhar banca</button><?php endif ?></div>
 </section>
 <?php if ($loja): ?>
 <?php if (!$loja['ofertas']): ?><p>Esta banca não tem ofertas disponíveis.</p><?php endif ?>
+<?php if ($selecionada && !in_array($selecionada, array_column($loja['ofertas'], 'id'), true)): ?><p>Oferta selecionada indisponível.</p><?php endif ?>
 <div class="grade">
 <?php foreach (array_slice($loja['ofertas'], 0, 50) as $o): ?>
 <article class="loja-oferta" id="oferta-<?= $o['id'] ?>">
+<?php if ($selecionada === $o['id'] && isset($_GET['rev']) && (string)$o['revisao'] !== $_GET['rev']): ?><p role="status">Esta oferta foi revisada. Confira os valores e a retirada atuais.</p><?php endif ?>
+<div class="fala"><b><?= inicialBanca($o) ?></b><p><strong><?= $titulo ?></strong><?= h($o['recado']) ?></p></div>
 <div class="loja-fotos">
 <img src="foto.php?uso=capa&amp;id=<?= $o['id'] ?>" alt="<?= h($o['nome']) ?>" loading="lazy">
 <?php if ($o['segunda']): ?>
@@ -74,10 +82,11 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <p><?= $o['acucar'] === 'sem' ? 'Sem açúcar adicionado' : 'Com açúcar adicionado' ?></p>
 <?php endif ?>
 <p>Mínimo de <?= $o['minimo'] ?> pacote(s).</p>
-<p><?= h($o['recado']) ?></p>
+<button type="button" data-salvar="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" aria-pressed="false">Salvar</button>
 <p><strong>Retirada</strong> <?= h($o['ponto']) ?> · <?= retirada($o['retirada']) ?> a <?= retirada($o['ate']) ?></p>
 <p><strong>Prazo do pedido</strong> <?= retirada($o['limite']) ?></p>
 <?php if ($o['modalidade'] === 'entrega_a_combinar'): ?><p>Entrega a combinar, com cotação pendente.</p><?php endif ?>
+<details class="conversa"><summary>Conversar com <?= $titulo ?></summary><p>A conversa estará disponível na etapa de atendimento.</p></details>
 </article>
 <?php endforeach ?>
 </div>

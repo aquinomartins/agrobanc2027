@@ -7,7 +7,7 @@ $cfgConta = ['dominio' => "localhost:$porta", 'servidor' => 'localhost', 'porta'
     'remetente' => 'laboratorio@example.invalid', 'chaves' => true, 'segredo' => bin2hex(random_bytes(32))];
 file_put_contents("$lab/publico-privado/Contas/config.php", '<?php return ' . var_export($cfgConta, true) . ';');
 $pdo->exec('CREATE USER contas@localhost IDENTIFIED BY ' . $pdo->quote($cfgConta['senha']));
-foreach ([
+$permissoesConta = [
     'conta' => 'SELECT,INSERT,UPDATE(nome,senha,geracao)',
     'codigo' => 'SELECT,INSERT,DELETE',
     'dispositivo' => 'SELECT,INSERT,UPDATE',
@@ -34,7 +34,11 @@ foreach ([
     'acao_catalogo' => 'SELECT,INSERT',
     'comparacao' => 'SELECT',
     'exposicao' => 'SELECT',
-] as $nome => $permissoes) {
+    'favorito' => 'SELECT,INSERT,DELETE',
+    'seguimento' => 'SELECT,INSERT,DELETE',
+    'preferencia_feira' => 'SELECT,INSERT,UPDATE(estatistica)',
+];
+foreach ($permissoesConta as $nome => $permissoes) {
     $pdo->exec("GRANT $permissoes ON ensaio.agb_$nome TO contas@localhost");
 }
 $contasDb = new PDO("$dsn;dbname=ensaio", 'contas', $cfgConta['senha']);

@@ -14,18 +14,19 @@ aguardar(function () use ($visiveis, $idNavegado): bool {
     $visiveis->execute([$idNavegado]);
     return $visiveis->fetchColumn() >= 1;
 }, 'exposição com cartão no viewport');
-js("document.querySelector('article details summary').click()");
+js("document.querySelector('article [data-abrir]').click()");
 $aberturas = $pdo->prepare("SELECT COUNT(*) FROM agb_exposicao WHERE comparacao=UNHEX(?) AND evento='abrir'");
 aguardar(function () use ($aberturas, $idNavegado): bool {
     $aberturas->execute([$idNavegado]);
     return $aberturas->fetchColumn() === 1;
 }, 'abrir após conferência');
-js("document.querySelector('article details').open=false");
+aguardar(fn() => js("return !!document.querySelector('.loja-oferta:target')"), 'loja da oferta escolhida');
+driver("$sessao/url", ['url' => "$origem/feira/index.php?q=acai&ordem=preco"]);
 $pdo->exec('UPDATE agb_publicacao SET liberada=0 WHERE oferta_id=@o');
 try {
-    js("document.querySelector('article details summary').click()");
+    js("document.querySelector('article [data-abrir]').click()");
     aguardar(fn() => js("return document.querySelector('.estado-par').textContent.includes('mudaram')"), 'tela antiga detectada');
-    conferir(js("return !document.querySelector('article details').open"), 'fechar termos vencidos');
+    conferir(js("return document.querySelector('aside').hidden"), 'fechar termos vencidos');
 } finally {
     $pdo->exec('UPDATE agb_publicacao SET liberada=1 WHERE oferta_id=@o');
 }

@@ -1,69 +1,200 @@
 'use strict';
 
-const avisados = new WeakSet();
-async function registrarOferta(card, evento) {
-    const id = card.closest('[data-par]').dataset.par;
+const pendencias = new WeakMap();
+let geracao = 0;
+let leitura;
+let filtrando = false;
+
+async function eventoOferta(id, posicao, evento) {
     try {
-        await fetch('feira.php', {
-            method: 'POST', keepalive: true,
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({id, posicao: Number(card.dataset.posicao), evento})
-        });
+        await fetch('feira.php', {method:'POST', keepalive:true, headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({id,posicao,evento})});
+    } catch { /* A navegação independe da coleta. */ }
+}
+
+function desatualizada(secao) {
+    secao.dataset.vencida = '1';
+    const painel = secao.querySelector('aside');
+    if (painel) painel.hidden = true;
+    secao.querySelectorAll('[data-trocar],[data-salvar]').forEach(b => { b.disabled = true; });
+    const link = document.createElement('a');
+    link.href = location.href;
+    link.textContent = 'Atualizar a feira';
+    secao.querySelector('.estado-par').replaceChildren('As condições desta comparação mudaram. ', link);
+}
+
+async function trocar(secao, lado) {
+    if (filtrando || secao.dataset.vencida) return;
+    const cards = [...secao.querySelectorAll('[data-posicao]')];
+    const botao = cards[lado-1].querySelector('[data-trocar]');
+    const estado = secao.querySelector('.estado-par');
+    const pendente = pendencias.get(secao);
+    if (pendente?.ocupada) {
+        if (pendente.dados.posicao !== lado) pendente.fila = {lado, mantida:cards[2-lado].dataset.oferta};
+        return;
+    }
+    // Após uma resposta perdida a primeira ação sempre reconcilia a mesma solicitação.
+    const dados = pendente?.dados ?? {evento:'trocar', chave:crypto.randomUUID().replaceAll('-',''), posicao:lado,
+        contexto:secao.dataset.contexto, revisao:Number(secao.dataset.revisao), id:secao.dataset.par, token:secao.dataset.token,
+        mantida:cards[2-lado].dataset.oferta, substituida:cards[lado-1].dataset.oferta};
+    const operacao = {dados, ocupada:true};
+    pendencias.set(secao,operacao);
+    const minha = geracao;
+    const valido = () => geracao === minha && secao.isConnected && secao.dataset.par === dados.id;
+    const alvo = cards[dados.posicao-1];
+    const acionador = alvo.querySelector('[data-trocar]');
+    acionador.textContent = 'Trocando…';
+    alvo.setAttribute('aria-busy','true');
+    try {
+        const resposta = await fetch('feira.php', {method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)});
+        if (!valido()) return;
+        if ([404,409].includes(resposta.status)) { desatualizada(secao); pendencias.delete(secao); return; }
+        if (!resposta.ok) throw Error();
+        const {dados:retorno} = await resposta.json();
+        if (!valido()) return;
+        if (retorno.resultado === 'sem_alternativa') {
+            pendencias.delete(secao);
+            acionador.disabled = true;
+            estado.textContent = 'Não há outras ofertas para estes filtros.';
+            return;
+        }
+        const fragmento = document.createElement('template');
+        fragmento.innerHTML = retorno.html;
+        const novo = fragmento.content.firstElementChild;
+        if (novo.dataset.contexto !== dados.contexto || novo.dataset.par !== retorno.par.id ||
+            Number(novo.dataset.revisao) !== dados.revisao+1 || novo.querySelector('[data-posicao="' + (3-dados.posicao) + '"]').dataset.oferta !== dados.mantida) throw Error();
+        const topo = acionador.getBoundingClientRect().top;
+        const temFoco = secao.contains(document.activeElement);
+        const manterRolagem = topo >= 0 && topo < innerHeight;
+        pararObservacao(secao);
+        secao.replaceWith(novo);
+        const tocado = novo.querySelector('[data-posicao="' + dados.posicao + '"]');
+        tocado.classList.add('renovada');
+        novo.querySelector('.estado-par').textContent = 'Oferta atualizada.';
+        pessoal.pintar();
+        observar(novo);
+        const foco = tocado.querySelector('[data-trocar]');
+        if (temFoco) foco.focus({preventScroll:true});
+        if (manterRolagem) window.scrollBy(0, foco.getBoundingClientRect().top-topo);
+        if (operacao.fila && novo.querySelector('[data-posicao="' + (3-operacao.fila.lado) + '"]').dataset.oferta === operacao.fila.mantida) {
+            trocar(novo, operacao.fila.lado);
+        }
     } catch {
-        // A coleta de eventos não interfere na leitura.
+        if (valido()) estado.textContent = 'Resposta indisponível. Toque em Trocar para conferir a mesma solicitação.';
+    } finally {
+        operacao.ocupada = false;
+        alvo.removeAttribute('aria-busy');
+        botao.textContent = 'Trocar';
+        acionador.textContent = 'Trocar';
     }
 }
 
-for (const detalhe of document.querySelectorAll('details[data-verifica]')) {
-    const botao = detalhe.querySelector('summary');
-    const texto = botao.textContent;
-    detalhe.addEventListener('toggle', async () => {
-        botao.textContent = detalhe.open ? 'Fechar detalhes' : texto;
-        if (!detalhe.open) return;
-        const secao = detalhe.closest('[data-par]');
-        const estado = secao.querySelector('.estado-par');
-        try {
-            const resposta = await fetch('feira.php?id=' + encodeURIComponent(secao.dataset.par), {cache: 'no-store'});
-            if (resposta.status === 409 || resposta.status === 404) {
-                estado.textContent = 'As condições desta comparação mudaram. Atualize a feira para conferir.';
-                secao.querySelectorAll('details[data-verifica]').forEach(d => { d.open = false; });
-                return;
-            }
-            if (!resposta.ok) throw new Error();
-            estado.textContent = '';
-            const card = detalhe.closest('[data-posicao]');
-            if (card) registrarOferta(card, 'abrir');
-        } catch {
-            estado.textContent = 'A conferência está indisponível. Tente novamente.';
+document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-trocar],[data-abrir],[data-detalhe-pos],[data-filtro]');
+    if (!b || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (b.hasAttribute('data-filtro')) {
+        const campo = document.querySelector('[name="' + b.dataset.filtro + '"]');
+        if (campo.closest('details')) campo.closest('details').open = true;
+        campo.focus(); return;
+    }
+    const secao = b.closest('[data-par]');
+    const posicao = Number(b.closest('[data-posicao]')?.dataset.posicao ?? b.dataset.detalhePos);
+    if (b.hasAttribute('data-trocar')) { trocar(secao,posicao); return; }
+    e.preventDefault();
+    if (secao?.dataset.vencida) return;
+    const id = secao?.dataset.par ?? b.closest('[data-detalhe]').dataset.detalhe;
+    try {
+        const r = await fetch('feira.php?id=' + id,{cache:'no-store'});
+        if (!b.isConnected || filtrando) return;
+        if (r.status === 409 || r.status === 404) {
+            if (secao) desatualizada(secao);
+            else location.reload();
+            return;
         }
-    });
-}
+        if (!r.ok) throw Error();
+        eventoOferta(id,posicao,'abrir');
+        location.assign(b.href);
+    } catch { document.querySelector('#estado-feira').textContent = 'Conferência indisponível. Tente abrir a oferta novamente.'; }
+});
 
-if ('IntersectionObserver' in window) {
-    const visiveis = new Map();
-    const cards = document.querySelectorAll('[data-posicao]');
-    const observador = new IntersectionObserver(eventos => {
-        for (const e of eventos) {
-            const alvo = e.target;
-            clearTimeout(visiveis.get(alvo));
-            visiveis.delete(alvo);
-            if (!document.hidden && e.intersectionRatio >= 0.5 && !avisados.has(alvo)) {
-                visiveis.set(alvo, setTimeout(() => {
-                    if (document.hidden) return;
-                    avisados.add(alvo);
-                    observador.unobserve(alvo);
-                    registrarOferta(alvo, 'visivel');
-                }, 650));
-            }
-        }
-    }, {threshold: 0.5});
-    document.addEventListener('visibilitychange', () => {
-        for (const tempo of visiveis.values()) clearTimeout(tempo);
-        visiveis.clear();
-        for (const card of cards) {
-            observador.unobserve(card);
-            if (!document.hidden && !avisados.has(card)) observador.observe(card);
-        }
-    });
-    cards.forEach(card => observador.observe(card));
+async function filtrar(url, historico = true) {
+    const minha = ++geracao;
+    leitura?.abort();
+    leitura = new AbortController();
+    filtrando = true;
+    const main = document.querySelector('main');
+    main.setAttribute('aria-busy','true');
+    try {
+        const r = await fetch(url, {signal:leitura.signal, cache:'no-store'});
+        if (!r.ok) throw Error();
+        const tela = new DOMParser().parseFromString(await r.text(),'text/html');
+        if (minha !== geracao) return;
+        const nova = tela.querySelector('main');
+        if (!nova || !nova.querySelector('form.busca')) throw Error();
+        pararObservacao(main);
+        main.replaceWith(nova);
+        if (historico) history.pushState({feira:true},'',url);
+        document.querySelector('.marca small').textContent = tela.querySelector('.marca small').textContent;
+        observar(nova);
+        pessoal.pintar();
+        const busca = nova.querySelector('[type=search]');
+        busca.focus({preventScroll:true});
+    } catch {
+        if (minha !== geracao) return;
+        const a = document.createElement('a');
+        a.href = url;
+        a.textContent = 'Tentar novamente com estes filtros';
+        document.querySelector('#estado-feira').replaceChildren('Não foi possível atualizar a feira. ',a);
+        // Uma gravação pendente pode ter chegado ao servidor durante a busca.
+        main.querySelectorAll('[data-par]').forEach(s => { if (pendencias.has(s)) desatualizada(s); });
+    } finally {
+        if (minha === geracao) filtrando = false;
+        main.removeAttribute('aria-busy');
+    }
 }
+document.addEventListener('submit', e => {
+    if (!e.target.matches('.busca')) return;
+    e.preventDefault();
+    const url = new URL(e.target.action);
+    const dados = new FormData(e.target);
+    dados.set('ordem', e.submitter?.value || e.target.querySelector('.abas [aria-pressed=true]').value);
+    url.search = new URLSearchParams(dados);
+    filtrar(url);
+});
+window.addEventListener('popstate', () => {
+    if (document.querySelector('form.busca')) filtrar(location.href,false);
+});
+window.addEventListener('pageshow', e => {
+    if (e.persisted) location.reload();
+});
+
+const vistos = new WeakSet();
+const tempos = new Map();
+const observador = 'IntersectionObserver' in window ? new IntersectionObserver(eventos => {
+    for (const e of eventos) {
+        const card = e.target;
+        clearTimeout(tempos.get(card));
+        tempos.delete(card);
+        if (document.hidden || e.intersectionRatio < .5 || vistos.has(card)) continue;
+        tempos.set(card,setTimeout(() => {
+            tempos.delete(card);
+            if (document.hidden || !card.isConnected) return;
+            vistos.add(card);
+            observador.unobserve(card);
+            eventoOferta(card.closest('[data-par]').dataset.par, Number(card.dataset.posicao),'visivel');
+        },650));
+    }
+}, {threshold:.5}) : null;
+function pararObservacao(raiz) {
+    raiz.querySelectorAll('[data-posicao]').forEach(c => {
+        clearTimeout(tempos.get(c)); tempos.delete(c); observador?.unobserve(c);
+    });
+}
+function observar(raiz) {
+    raiz.querySelectorAll('[data-posicao]').forEach(c => { if (!vistos.has(c)) observador?.observe(c); });
+}
+document.addEventListener('visibilitychange', () => {
+    pararObservacao(document);
+    if (!document.hidden) observar(document);
+});
+observar(document);

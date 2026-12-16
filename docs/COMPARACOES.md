@@ -30,7 +30,7 @@ A API aceita `ordem=preco` ou `ordem=antecipar`, `preferencia=antecipar` ou `pre
 
 **GET `feira.php?id=<identificador>`** recupera a mesma decisão na sessão que a gerou. A memória vincula o ID a política, instante, ofertas e revisões. A seleção pode ser repetida no mesmo bloco de 30 segundos com fatos iguais na mesma sessão. Ela vale até cinco minutos e termina antes se a oferta vencer. O servidor relê disponibilidade, valores e revisão das selecionadas. Mudança material retorna 409 e a interface fecha os detalhes. 404 indica que a comparação não está acessível naquela sessão.
 
-**POST `feira.php`** aceita JSON da mesma origem com `id`, `posicao` de 1 a 2 e `evento` igual a `visivel` ou `abrir`. Retorna 204, inclusive em reenvio idempotente. Uma busca ou pré-carga não grava exposição. A interface envia a vista apenas após pelo menos metade do cartão ficar visível na aba ativa por 650 ms. O evento de abertura acompanha uma conferência válida. São sinais do navegador e servem para análise de uso. Troca, favoritos, conversa e aceite usarão suas rotas nas próximas etapas.
+**POST `feira.php`** aceita JSON da mesma origem com `id`, `posicao` de 1 a 2 e `evento` igual a `visivel` ou `abrir`. Retorna 204, inclusive em reenvio idempotente. Uma busca ou pré-carga não grava exposição. A interface envia a vista apenas após pelo menos metade do cartão ficar visível na aba ativa por 650 ms. O evento de abertura acompanha uma conferência válida. São sinais do navegador e servem para análise de uso. Troca, favoritos e acompanhamento de bancas estão descritos em [FEIRA.md](FEIRA.md). Conversa e aceite pertencem à etapa de atendimento.
 
 ## Reprodução por ID
 
@@ -38,7 +38,7 @@ No painel de auditoria com sessão elevada, informe o ID exibido na comparação
 
 ## Instalação e testes
 
-- A instalação atual usa 001 a 006. Com 001 a 005 já conferidas, aplique somente `006_comparacoes.sql`. A migração cria `agb_comparacao` e `agb_exposicao`. As ofertas e as tabelas anteriores permanecem no banco.
+- A E05 usa 001 a 006. Com 001 a 005 já conferidas, aplique somente `006_comparacoes.sql`. A migração cria `agb_comparacao` e `agb_exposicao`. As ofertas e as tabelas anteriores permanecem no banco.
 - Conceda SELECT e INSERT em `agb_comparacao` e `agb_exposicao` ao usuário da feira. As tabelas de catálogo seguem com SELECT. Conceda somente SELECT nas duas tabelas novas ao usuário de identidade para auditoria. Use PHP com mbstring e as extensões já requeridas nas etapas anteriores. Preserve os arquivos de configuração.
 - `feira.php` é acrescentado ao pacote público. O módulo de comparação e a memória são lidos e gravados por PHP e PDO. O painel e políticas continuam no diretório privado.
 - Execute o laboratório usual nos dois servidores MySQL. `testes/comparacoes.php` consulta a API por HTTPS e imprime exemplos reduzidos para duas, uma e zero opções, variedade incompatível e frete a combinar. `testes/decisoes-e05.php` verifica medidas, fronteira de 10%, igualdade e desempate. A suíte do Chromium confere exposição, abertura, tela desatualizada e consulta do auditor.

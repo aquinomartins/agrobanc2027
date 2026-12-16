@@ -81,6 +81,10 @@ function fotoPreview(banca, select) {
 
 function galeriaBanca(banca, imagens) {
     const d = secao('Fotos da banca');
+    if (new URLSearchParams(location.search).get('abrir') === 'fotos') {
+        d.open = true;
+        requestAnimationFrame(() => d.scrollIntoView({block:'start'}));
+    }
     d.append(elemento('p', 'Adicione fotos pela câmera ou escolha um arquivo. JPEG, PNG ou WebP de até 4 MB. A imagem publicada é redimensionada e perde os metadados.'));
     for (const camera of [true, false]) {
         const input = elemento('input');

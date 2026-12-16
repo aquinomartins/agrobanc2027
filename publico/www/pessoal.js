@@ -1,0 +1,148 @@
+'use strict';
+
+const pessoal = (() => {
+    if (sessionStorage.getItem('agrobanc-destino') === location.href) {
+        history.replaceState({...history.state, veioDaFeira:true}, '');
+        sessionStorage.removeItem('agrobanc-destino');
+    }
+    let colecao = null;
+    let csrf = '';
+    let versao = 0;
+    let gravando = false;
+    const aviso = texto => { document.querySelector('#estado-feira').textContent = texto; };
+    function metrica(valor) {
+        document.querySelectorAll('[data-metrica]').forEach(n => { n.hidden = n.dataset.metrica !== valor; });
+        const select = document.querySelector('[data-estatistica]');
+        if (select) select.value = valor;
+    }
+    function pintar() {
+        const favoritos = colecao?.favoritos || [];
+        const bancas = colecao?.bancas || [];
+        for (const b of document.querySelectorAll('[data-salvar], [data-seguir]')) {
+            const salvar = b.hasAttribute('data-salvar');
+            const marcado = salvar ? favoritos.some(o => o.id === b.dataset.salvar) : bancas.some(o => o.id === b.dataset.seguir);
+            b.setAttribute('aria-pressed', String(marcado));
+            b.textContent = salvar ? (marcado ? 'Salvo' : 'Salvar') : (marcado ? 'Deixar de acompanhar' : 'Acompanhar banca');
+            if (salvar) b.setAttribute('aria-label', (marcado ? 'Remover dos favoritos' : 'Salvar oferta') +
+                (b.closest('article')?.querySelector('.dados span') ? ' · ' + b.closest('article').querySelector('.dados span').textContent.trim() : ''));
+        }
+        metrica(colecao?.estatistica || localStorage.getItem('agrobanc-estatistica') || 'unitario');
+        const area = document.querySelector('[data-colecao]');
+        if (!area) return;
+        area.replaceChildren();
+        if (colecao === null) { area.textContent = 'Carregando favoritos…'; return; }
+        if (!colecao.autenticada) { area.append(entrar()); return; }
+        for (const [titulo, itens, ofertas] of [['Ofertas salvas', favoritos, true], ['Bancas acompanhadas', bancas, false]]) {
+            const h = document.createElement('h3');
+            h.textContent = titulo;
+            const ul = document.createElement('ul');
+            area.append(h, ul);
+            if (!itens.length) ul.textContent = ofertas ? 'Nenhuma oferta salva.' : 'Nenhuma banca acompanhada.';
+            for (const item of itens) {
+                const li = document.createElement('li');
+                const link = document.createElement(ofertas && !item.disponivel ? 'span' : 'a');
+                link.textContent = ofertas ? item.nome + ' · ' + item.vendedor + (!item.disponivel ? ' · Indisponível' : item.revisada ? ' · Oferta revisada' : '') : item.nome;
+                if (link.tagName === 'A') link.href = ofertas ? 'loja.php?id=' + item.banca + '&oferta=' + item.id + '#oferta-' + item.id : 'loja.php?id=' + item.id;
+                const b = document.createElement('button');
+                b.dataset[ofertas ? 'salvar' : 'seguir'] = item.id;
+                b.setAttribute('aria-pressed','true');
+                b.textContent = ofertas ? 'Remover' : 'Deixar de acompanhar';
+                li.append(link, ' ', b);
+                ul.append(li);
+            }
+        }
+    }
+    function entrar() {
+        const link = document.createElement('a');
+        link.href = 'conta.php?voltar=feira';
+        link.textContent = 'Entrar para acessar meus favoritos e bancas';
+        link.addEventListener('click', () => sessionStorage.setItem('agrobanc-retorno', location.href));
+        return link;
+    }
+    async function carregar() {
+        const minha = ++versao;
+        try {
+            const r = await fetch('acesso.php?feira=1', {cache:'no-store'});
+            if (!r.ok) throw Error();
+            const dados = await r.json();
+            if (minha !== versao) return;
+            csrf = dados.csrf;
+            colecao = dados.dados;
+            pintar();
+        } catch {
+            if (minha !== versao) return;
+            colecao = null;
+            pintar();
+            const area = document.querySelector('[data-colecao]');
+            if (area) area.textContent = 'Favoritos indisponíveis. Reabra para tentar novamente.';
+        }
+    }
+    async function alterar(acao,dados) {
+        if (gravando) return;
+        gravando = true;
+        try {
+            if (!colecao) await carregar();
+            if (!colecao) throw Error();
+            if (!colecao.autenticada) {
+                if (acao === 'estatistica') { localStorage.setItem('agrobanc-estatistica',dados.valor); metrica(dados.valor); return; }
+                aviso('');
+                document.querySelector('#estado-feira').append(entrar());
+                document.querySelector('#estado-feira a').focus();
+                return;
+            }
+            ++versao;
+            const r = await fetch('acesso.php', {method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
+                body:JSON.stringify({acao,...dados})});
+            const resposta = await r.json();
+            if (!r.ok) {
+                await carregar();
+                throw Error(resposta.erro);
+            }
+            colecao = resposta.dados;
+            csrf = resposta.csrf;
+            pintar();
+            aviso(acao === 'estatistica' ? 'Preferência salva.' : acao === 'seguir' ? 'Bancas acompanhadas atualizadas.' : 'Favoritos atualizados.');
+        } catch (e) {
+            pintar();
+            aviso(e.message === 'alterado' ? 'A oferta mudou. Atualize a feira.' : e.message === 'colecaoCheia' ?
+                'Sua coleção chegou a 200 itens. Remova um para continuar.' : 'Confira sua conexão e tente novamente.');
+        } finally { gravando = false; }
+    }
+    document.addEventListener('click', e => {
+        const link = e.target.closest('a[href]');
+        if (link && !link.hasAttribute('data-voltar') && link.origin === location.origin) {
+            sessionStorage.setItem('agrobanc-destino', link.href);
+        }
+        const b = e.target.closest('[data-salvar], [data-seguir], [data-painel], [data-voltar]');
+        if (!b) return;
+        if (b.hasAttribute('data-voltar')) {
+            if (history.state?.veioDaFeira && history.length > 1) {
+                e.preventDefault(); history.back();
+            }
+        } else if (b.hasAttribute('data-painel')) {
+            const painel = document.querySelector('#favoritos');
+            if (painel) { e.preventDefault(); b.closest('details').open = false; painel.open = true; painel.querySelector('summary').focus(); }
+        } else {
+            const salvar = b.hasAttribute('data-salvar');
+            alterar(salvar ? 'favorito' : 'seguir', {id:salvar ? b.dataset.salvar : b.dataset.seguir,
+                revisao:Number(b.dataset.versao) || null, ativo:b.getAttribute('aria-pressed') !== 'true'});
+        }
+    });
+    document.addEventListener('toggle', e => {
+        if (e.target.id === 'favoritos' && e.target.open) carregar();
+    }, true);
+    document.addEventListener('change', e => {
+        if (e.target.matches('[data-estatistica]')) alterar('estatistica',{valor:e.target.value});
+    });
+    document.addEventListener('error', e => {
+        const imagem = e.target;
+        if (imagem.matches?.('.miniatura img,.loja-fotos img')) {
+            const legenda = document.createElement('span');
+            legenda.textContent = 'Foto indisponível';
+            imagem.replaceWith(legenda);
+        }
+    }, true);
+    if (location.hash === '#favoritos' && document.querySelector('#favoritos')) document.querySelector('#favoritos').open = true;
+    window.addEventListener('pageshow', carregar);
+    return {pintar};
+})();

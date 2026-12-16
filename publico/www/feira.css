@@ -99,3 +99,84 @@ nav { justify-content: space-evenly; padding-top: 24px }
 .referencia-par { margin-top: 6px; overflow-wrap: anywhere; font-size: .7rem }
 .produto-contexto { grid-column: 1/-1 }
 .produto:only-child aside { grid-row: 3/8 }
+:root { background: #fff; color: #172920; --verde: #11573d; --borda: #cbd8d0 }
+body main, body .linha { width: min(720px, 93%) }
+.atalhos { padding: 0; gap: 14px; font-size: .87rem }
+.grade { display: block }
+.produto, .produto:only-child { display: block; padding: 20px 0; max-width: 100% }
+.produto h2 a, .analise-link { text-decoration: none; color: inherit }
+.produto h2 a:hover, .analise-link:hover h3 { text-decoration: underline }
+.fala { align-items: flex-start; gap: 8px }
+.fala p { max-width: min(85%, 36rem); white-space: pre-line; overflow-wrap: anywhere; text-align: left }
+.produto article { display: grid; grid-template-columns: minmax(52px, 22%) minmax(0,1fr) auto; gap: 8px 12px; align-items: start }
+.miniatura { border-radius: 10px; overflow: hidden; background: #eef2ee; aspect-ratio: 1; display: grid; place-items: center; text-align: center; font-size: .8rem; color: #435b4f }
+.miniatura img { width: 100%; height: 100%; object-fit: cover }
+.miniatura { grid-row: span 2 }
+.dados span i, .comparador i { display: inline-grid; place-items: center; background: #c4dfa7; border-radius: 50%; width: 1.55em; height: 1.55em; font-style: normal }
+article[data-posicao="2"] .dados i, .comparador h3:nth-child(2) i { background: #ffe49b }
+.preco, .barra { font-variant-numeric: tabular-nums }
+.preco { white-space: nowrap; border-left: 1px solid var(--borda); padding-left: 10px }
+.acoes { display: grid; grid-column: 2 / -1; grid-template-columns: auto auto minmax(0,1fr); gap: 4px; border-top: 1px solid var(--borda); padding-top: 7px }
+.acoes button { background: #fff; color: var(--verde); padding: 5px 8px; font-size: .88rem }
+.acoes button:hover, button[aria-pressed=true]:not(.abas button) { color: var(--verde); background: #e4f1e7 }
+.cta { display: grid; place-items: center; min-height: 44px; text-align: center; border-radius: 9px; padding: 6px 12px; background: var(--verde); color: #fff; text-decoration: none; font-weight: 700 }
+.cta:hover { background: #097554 }
+.acoes .cta { grid-column-end: -1 }
+.produto aside, .produto:only-child aside { padding: 16px; background: #f0f7f2 }
+.analise-link, .analise-link > strong, .criterio { display: block }
+.analise-link > strong { margin-top: 12px }
+.criterio { margin-top: 8px }
+h4 { margin: 4px 0; font-size: 1rem }
+[data-metrica=retirada] .barra { grid-template-columns: 1fr auto }
+.referencia-par summary { padding: 6px 0; min-height: 32px; background: transparent; text-align: left; font-size: .8rem }
+.comparador { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 8px; margin-top: 16px; overflow-wrap: anywhere }
+.comparador > * { border: 1px solid var(--borda); border-block-width: 0; padding: 8px 10px }
+.comparador h3 { border-top-width: 1px; border-radius: 12px 12px 0 0 }
+.comparador .preco { text-align: left; white-space: normal }
+.comparador .miniatura { grid-row: auto; border-radius: 0; padding: 0 }
+.comparador .recado { background: #e8f2e6 }
+.comparador .recado.pos1 { background: #fff5d7 }
+.metrica { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap }
+#estado-feira:empty { display: none }
+#estado-feira:not(:empty) { padding: 10px 0 }
+.colecao { margin: 0 0 12px }
+.colecao:not([open]) { display: none }
+.colecao summary { text-align: left }
+.colecao li { margin: 8px 0; overflow-wrap: anywhere }
+.colecao button { margin: 0 4px }
+.loja-oferta:target { outline: 2px solid var(--verde); scroll-margin: 12px }
+[hidden] { display: none !important }
+@media (max-width: 479px) {
+    .acoes { grid-column: 1/-1 }
+    .produto article { gap: 8px }
+    .produto .miniatura { grid-row: auto }
+    .preco { font-size: 1.1rem; padding-left: 5px }
+    .atalhos { gap: 8px }
+}
+@media (max-width: 360px) {
+    .linha { flex-wrap: wrap }
+    .produto article { grid-template-columns: minmax(48px,22%) minmax(0,1fr) }
+    .produto .miniatura { grid-row: span 2 }
+    .produto .preco { grid-column: 2; text-align: left; border: 0; padding: 0; white-space: normal }
+    .acoes { grid-template-columns: repeat(3,minmax(0,1fr)) }
+    .acoes button, .acoes .cta { white-space: normal; overflow-wrap: anywhere; padding: 6px 2px }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .renovada { animation: aparecer .15s ease-out }
+    @keyframes aparecer { from { opacity: .7 } to { opacity: 1 } }
+}
+.rapidos { display: grid; grid-column: 1/-1; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px }
+.rapidos button { background: #fff; color: var(--verde); border: 1px solid var(--borda); padding: 6px 2px }
+.busca { grid-template-columns: minmax(0,1fr) auto }
+.busca .campo { grid-column: auto }
+.atalhos { position: relative }
+.atalhos .camera, .menu summary { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--verde); background: white }
+.menu { width: auto }
+.menu summary { font-size: 1.5rem }
+.menu div { position: absolute; z-index: 5; right: 0; min-width: 150px; padding: 8px; border: 1px solid var(--borda); border-radius: 12px; background: white }
+.menu div a { display: block; padding: 10px }
+.filtros .metrica { margin: 0 0 14px }
+.loja-oferta { margin: 18px 0; display: grid; gap: 12px }
+.loja-oferta .fala { margin: 0 }
+.loja-oferta [data-salvar] { justify-self: start }
+.loja-oferta:not(:target) .loja-fotos { max-width: 480px }

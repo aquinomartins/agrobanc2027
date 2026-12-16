@@ -80,15 +80,15 @@ final readonly class Catalogo
         return $grupos;
     }
 
-    public function atuais(array $ids): array
+    public function atuais(array $ids, bool $travar = false): array
     {
         $parametros = implode(',', array_fill(0, count($ids), 'UNHEX(?)'));
-        $q = $this->db->prepare(self::CONSULTA . self::DISPONIVEL . " AND o.id IN ($parametros)");
+        $q = $this->db->prepare(self::CONSULTA . self::DISPONIVEL . " AND o.id IN ($parametros)" . ($travar ? ' FOR SHARE' : ''));
         $q->execute($ids);
         return array_column($q->fetchAll(), null, 'id');
     }
 
-    public function loja(string $id): ?array
+    public function loja(string $id, string $selecionada = ''): ?array
     {
         $q = $this->db->prepare("SELECT b.nome, z.nome AS regiao, p.retirada, HEX(p.avatar) AS avatar
             FROM agb_banca b JOIN agb_banca_perfil p ON p.banca=b.id JOIN agb_regiao z ON z.id=p.regiao
@@ -98,8 +98,8 @@ final readonly class Catalogo
         if (!$loja) {
             return null;
         }
-        $ofertas = $this->db->prepare(self::CONSULTA . self::DISPONIVEL . ' AND b.id=UNHEX(?) ORDER BY p.nome, o.id LIMIT 51');
-        $ofertas->execute([$id]);
+        $ofertas = $this->db->prepare(self::CONSULTA . self::DISPONIVEL . ' AND b.id=UNHEX(?) ORDER BY (o.id=UNHEX(?)) DESC,p.nome,o.id LIMIT 51');
+        $ofertas->execute([$id,$selecionada]);
         return $loja + ['ofertas' => $ofertas->fetchAll(PDO::FETCH_ASSOC)];
     }
 

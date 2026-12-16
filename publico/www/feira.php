@@ -43,6 +43,14 @@ try {
         if (!is_array($dados) || !is_int($dados['posicao'] ?? null) || !is_string($dados['evento'] ?? null)) {
             throw new Falha(400, 'evento', '');
         }
+        if ($dados['evento'] === 'trocar') {
+            $troca = $comparacoes->trocar($dados, Entrada::sessao(false));
+            ob_start();
+            mostrarPar($troca['par']);
+            $troca['html'] = ob_get_clean();
+            echo json_encode(['dados' => $troca, 'ref' => $ref], JSON_THROW_ON_ERROR);
+            exit;
+        }
         $comparacoes->registrar(Entrada::id($dados['id'] ?? null), Entrada::sessao(false), $dados['posicao'], $dados['evento']);
         http_response_code(204);
         exit;

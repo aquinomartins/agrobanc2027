@@ -11,6 +11,8 @@ require_once __DIR__ . '/../Nucleo/carregar.php';
 require_once __DIR__ . '/../Persistencia/Conexao.php';
 require_once __DIR__ . '/Catalogo.php';
 require_once __DIR__ . '/formatar.php';
+require_once __DIR__ . '/Descoberta.php';
+require_once __DIR__ . '/Vista.php';
 require_once __DIR__ . '/Comparacoes.php';
 require_once __DIR__ . '/Entrada.php';
 require_once __DIR__ . '/Filtros.php';
