@@ -1,6 +1,6 @@
 # E04 · Bancas, estoque e ofertas
 
-A instalação do domínio principal está em [WWW.md](WWW.md). Para uma base nova na versão atual, aplique 001 a 010 em ordem. A parte de catálogo usa `005_catalogo.sql`. A migração cria as tabelas de catálogo, perfil, imagens, estoque, revisões e controle de reenvio. Preserve IDs e registros anteriores. Ofertas da E02 e da E03 ficam fora da feira até haver perfil aprovado e uma publicação com os termos da E04. A migração preserva os dados para conferência.
+A instalação do domínio principal está em [WWW.md](WWW.md). Para uma base nova na versão atual, aplique 001 a 011 em ordem. A parte de catálogo usa `005_catalogo.sql`. A migração cria as tabelas de catálogo, perfil, imagens, estoque, revisões e controle de reenvio. Preserve IDs e registros anteriores. Ofertas da E02 e da E03 ficam fora da feira até haver perfil aprovado e uma publicação com os termos da E04. A migração preserva os dados para conferência.
 
 ## Preparar a hospedagem
 
@@ -39,7 +39,7 @@ A conta de identidade mantém as permissões da E03 e recebe as abaixo para perm
 2. Informe os horários de Brasília. O prazo para pedir deve estar no futuro e terminar até o início da janela de retirada. A opção de entrega a combinar mantém retirada disponível e mostra a entrega como pendente de cotação.
 3. Envie a capa e, se tiver, uma segunda foto. Confira a prévia e o recado. Salve o rascunho e confirme em **Publicar oferta**. Só a revisão liberada entra na feira e na loja. Banca ou região suspensa, falta de capa, prazo encerrado e saldo abaixo da venda mínima impedem a exibição.
 4. Alterar termos cria outra revisão e volta ao rascunho. Confira e publique a revisão nova. As anteriores ficam no banco. Use **Pausar oferta** para retirar imediatamente a revisão da consulta pública.
-5. Registre entradas, perdas e vendas externas pela seção **Estoque**. Quantidade, autor, tipo e motivo ficam no histórico. Ofertas do mesmo lote leem o mesmo saldo e não podem vendê-lo em duplicidade por uma movimentação reenviada. A reserva e a confirmação de pedidos pertencem à E07.
+5. Registre entradas, perdas e vendas externas pela seção **Estoque**. Quantidade, autor, tipo e motivo ficam no histórico. Ofertas do mesmo lote leem o mesmo saldo e não podem vendê-lo em duplicidade por uma movimentação reenviada. A reserva e a confirmação de pedidos pertencem à E07. Para conferir falta física em lote comprometido, use o [procedimento da E08](SUPORTE.md).
 
 A D01 revalida o vínculo ou a função administrativa em cada operação. A D02 avalia a transição antes da gravação. O InnoDB mantém bloqueios sobre revisão e saldo no momento da mudança. O mesmo identificador de envio com conteúdo idêntico devolve o resultado anterior. Se o conteúdo mudar, a API retorna conflito. A publicação nunca deriva preço ou quantidade de um recado.
 
@@ -47,7 +47,7 @@ A D01 revalida o vínculo ou a função administrativa em cada operação. A D02
 
 A câmera usa o campo nativo do celular. Se a câmera for cancelada, negada ou indisponível, escolha um arquivo pela galeria. O servidor confere formato e dimensões antes de decodificar. Ele redimensiona para até 1.280 px e grava somente o WebP reprocessado, sem dados do arquivo original, como BLOB no MySQL. PHP entrega os bytes com tipo WebP e sem cache para que pausas e suspensões sejam verificadas novamente. Uma foto associada a revisão ou avatar fica protegida por chave estrangeira.
 
-O artefato **dados-ficticios-e04** é separado da instalação. Importe `02_catalogo_ficticio.sql` apenas em base descartável e vazia após as migrações 001 a 010. A carga cria três produtos, três ofertas por produto e contas fictícias inativas. As fotos ilustrativas são recortes das referências fornecidas ao projeto. Os identificadores e valores são fixos. As datas se ajustam à próxima janela de demonstração. A carga confere se a base está vazia e a repetição não duplica registros.
+O artefato **dados-ficticios-e04** é separado da instalação. Importe `02_catalogo_ficticio.sql` apenas em base descartável e vazia após as migrações 001 a 011. A carga cria três produtos, três ofertas por produto e contas fictícias inativas. As fotos ilustrativas são recortes das referências fornecidas ao projeto. Os identificadores e valores são fixos. As datas se ajustam à próxima janela de demonstração. A carga confere se a base está vazia e a repetição não duplica registros.
 
 ## Conferência e retirada
 

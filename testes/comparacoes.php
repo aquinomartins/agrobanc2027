@@ -59,7 +59,7 @@ conferir(count(apiFeira($clienteComparacao, '?q=acai')['dados']['pares'][0]['ite
 $pdo->exec('UPDATE agb_publicacao SET liberada=1 WHERE oferta_id=@o');
 
 foreach (['agb_publicacao','agb_oferta_revisao','agb_oferta','agb_lote','agb_produto','agb_banca','agb_regiao',
-    'agb_banca_perfil','agb_oferta_termos','agb_estoque','agb_imagem','agb_venda_direta'] as $tabela) {
+    'agb_banca_perfil','agb_oferta_termos','agb_estoque','agb_imagem','agb_venda_direta','agb_ocorrencia_estoque'] as $tabela) {
     $pdo->exec("GRANT SELECT ON ensaio_ficticio.$tabela TO feira@localhost");
 }
 $pdo->exec("GRANT SELECT, INSERT, UPDATE ON ensaio_ficticio.agb_descoberta TO feira@localhost");

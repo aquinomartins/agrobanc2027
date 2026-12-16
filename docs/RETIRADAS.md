@@ -6,7 +6,7 @@ A confirmação do pagamento pode ocorrer antes ou depois da saída e do recebim
 
 ## Cancelamento e estoque
 
-Comprador e banca podem cancelar antes da saída, enquanto o pagamento estiver pendente. O cancelamento libera o compromisso em uma única transação. Para pedidos após saída ou com pagamento declarado, o fluxo de atendimento e conciliação é o da etapa seguinte.
+Comprador e banca podem cancelar antes da saída, enquanto o pagamento estiver pendente. O cancelamento libera o compromisso em uma única transação. Para pedidos após saída ou com pagamento declarado, abra um protocolo e siga o [fluxo de atendimento e conciliação](SUPORTE.md).
 
 Marcar como pronto mantém o estoque físico. Registrar a saída baixa a quantidade física e encerra a alocação juntos. Um movimento **saida_pedido** referencia a transição D10. Reenvios de saída ou cancelamento retornam o estado vigente, preservando a gravação original. Uma falha no movimento, histórico ou evento pendente desfaz a transação. Retorno de mercadoria, avaliação física e estorno seguem o fluxo de exceções.
 
@@ -36,6 +36,8 @@ As ações usam HTTPS, POST em **acesso.php**, sessão autenticada, origem do do
 As operações de transição são **preparar**, **pronto**, **pagamento**, **saida**, **receber** e **cancelar**. Uma versão antiga de uma ação ainda pendente recebe 409 e exige consulta. Um reenvio válido recupera o estado atual do mesmo pedido.
 
 ## Instalação consolidada
+
+Para instalar a versão atual em www, siga o [guia consolidado do domínio](WWW.md).
 
 - Para uma base nova, aplique 001 a 010 em ordem. Com 001 a 009 conferidas, importe apenas **010_retiradas.sql** no phpMyAdmin. A migração cria o andamento inicial dos pedidos existentes e mantém estoque, compromissos e termos anteriores.
 - Na conexão de contas, conceda SELECT, INSERT e UPDATE das colunas **fase**, **pagamento** e **versao** em **agb_andamento_pedido**. Conceda SELECT e INSERT em **agb_transicao_pedido** e acrescente UPDATE da coluna **estado** em **agb_compromisso**. Os privilégios de estoque, eventos e movimentos vêm das etapas anteriores. A feira pública usa os mesmos privilégios da E07.2.

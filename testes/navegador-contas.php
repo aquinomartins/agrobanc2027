@@ -91,6 +91,17 @@ passoConta("await api('responder', arguments[0])", [['id' => $pedidoPrivacidade,
     'justificativa' => 'Identidade conferida', 'resposta' => 'Correção encaminhada.']]);
 contaHttp($terceiro, 'entrar', $outraConta);
 conferir(contaHttp($terceiro, 'estado')['direitos'][0]['resposta'] === 'Correção encaminhada.', 'resposta ao titular');
+$pdo->exec("UPDATE agb_operador SET papel='suporte' WHERE conta='$uid'");
+passoConta("await chave('administrar', arguments[0])", [$senhaProva]);
+js("Array.from(document.links).find(a=>a.textContent==='Fila de protocolos').click()");
+aguardar(fn()=>js("return !!document.querySelector('#suporte ul a')"), 'fila de suporte no navegador');
+js("Array.from(document.querySelectorAll('#suporte ul a')).find(a=>a.href.includes(arguments[0])).click()",[$casoNavegador['id']]);
+aguardar(fn()=>js("return document.querySelector('#suporte button')?.textContent==='Assumir protocolo'"),'protocolo sem observações antes de atribuição');
+js("document.querySelector('#suporte form').requestSubmit()");
+aguardar(fn()=>js("return document.querySelector('#suporte ol')?.textContent.includes('Atendimento atribuído')"),'protocolo atribuído');
+driver("$sessao/url", ['url'=>"$origemConta/feira/conta.php"]);
+aguardar(fn()=>js("return !!document.querySelector('a[href*=gestao]')"),'volta do suporte à conta');
+echo "OK · E08.1 Chromium · suporte elevado, fila e atribuição do protocolo.\n";
 $pdo->exec('UPDATE agb_operador SET revogado=UTC_TIMESTAMP()');
 passoConta("await api('solicitacoes')", [], 'negado');
 passoConta("await api('auditoria')", [], 'negado');

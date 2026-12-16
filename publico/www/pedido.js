@@ -30,6 +30,7 @@ const estadoErro = {
     saldoCotacao:'A quantidade ficou indisponível. Volte à loja para revisar a oferta.',
     pedidoAlterado:'O pedido mudou. Confira a situação atual antes de tentar novamente.',
     transicaoIndisponivel:'Esta ação está indisponível para a situação atual do pedido.',
+    loteBloqueado:'A banca está conferindo o estoque deste lote. A retirada está pendente.',
     estoqueInconsistente:'O estoque precisa ser conferido pela banca.',
     chaveUsada:'Os dados da confirmação divergiram. Verifique o pedido antes de confirmar.',
     sessao:'Entre na sua conta para continuar.',
@@ -90,13 +91,25 @@ function pintarRetirada(dados) {
         botao.addEventListener('click', () => registrarRetirada(operacao,dados.versao));
         acoesRetirada.append(botao);
     }
+    const painelSuporte = $('#suporte-pedido');
+    const contexto = new URLSearchParams({pedido:dados.pedido});
+    if (banca) contexto.set('banca',banca);
+    painelSuporte.replaceChildren(link('Pedir atendimento sobre este pedido','suporte.php?' + contexto));
+    for (const caso of dados.casos || []) {
+        const parametros = new URLSearchParams({id:caso.id});
+        if (banca) parametros.set('banca',banca);
+        const p = document.createElement('p');
+        p.append(link('Protocolo ' + caso.id + (caso.status === 'resolvido' ? ' · Resolvido' : ' · Em acompanhamento'),
+            'suporte.php?' + parametros));
+        painelSuporte.append(p);
+    }
     const lista = $('#historico-pedido');
     lista.replaceChildren();
     for (const evento of [{operacao:'confirmado',instante:dados.criado,lado:'comprador'},...(dados.historico || [])]) {
         const item = document.createElement('li');
         const data = new Date(evento.instante.replace(' ','T').slice(0,23) + 'Z');
         item.textContent = (historico[evento.operacao] || fases.confirmado) + ' · ' +
-            (evento.lado === 'banca' ? 'Banca' : 'Comprador') + ' · ' + dataHora.format(data);
+            (({banca:'Banca',comprador:'Comprador',suporte:'Suporte'}[evento.lado])) + ' · ' + dataHora.format(data);
         lista.append(item);
     }
 }
@@ -136,7 +149,7 @@ function pintar(dados) {
     const revisao = !dados.pedido && !banca;
     const vencida = revisao && Date.now() >= dados.validade * 1000;
     formulario.hidden = !revisao || vencida;
-    $('#titulo-pedido').textContent = dados.pedido ? (fases[dados.fase] || fases.confirmado) : 'Revise seu pedido';
+    $('#titulo-pedido').textContent = dados.pedido ? (dados.pagamento === 'estorno_integral' ? 'Estorno registrado' : (fases[dados.fase] || fases.confirmado)) : 'Revise seu pedido';
     estado.textContent = dados.pedido ? 'Pedido ' + dados.pedido
         : vencida ? estadoErro.intencaoExpirada : 'Confira o valor e a retirada antes de confirmar.';
     apresentarTermos($('#termos'), {...t, validade:revisao ? dados.validade : null});

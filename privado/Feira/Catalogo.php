@@ -29,6 +29,7 @@ final readonly class Catalogo
         LEFT JOIN agb_venda_direta vd ON vd.oferta=t.oferta AND vd.revisao=t.revisao
         WHERE bp.estado='habilitada' AND z.ativa=1 AND t.capa IS NOT NULL
           AND u.liberada=1 AND u.retirada_utc>UTC_TIMESTAMP(6)
+          AND NOT EXISTS (SELECT 1 FROM agb_ocorrencia_estoque e WHERE e.lote=l.id AND e.ativa=1)
           AND r.inicio_utc<=UTC_TIMESTAMP(6) AND r.fim_utc>UTC_TIMESTAMP(6)
         SQL;
     private const DISPONIVEL = ' AND s.saldo-s.comprometido>=u.minimo';

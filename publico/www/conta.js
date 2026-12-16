@@ -3,6 +3,8 @@ const tela = document.querySelector('#conteudo');
 const aviso = document.querySelector('#aviso');
 const mensagens = {
     janelaAmpla: 'Reduza o período da consulta.',
+    loteBloqueado: 'Este lote está em conferência física.',
+    contagemDivergente: 'Confira o saldo registrado e o número de pacotes contados.',
     saldoComprometido: 'Este ajuste deixaria o estoque abaixo dos pacotes comprometidos.',
     condicoes: 'Confira a habilitação da banca e da região, a foto, o prazo e o saldo para publicação.',
     imagem: 'Use uma foto JPEG, PNG ou WebP válida, com até 4 MB.',
@@ -185,6 +187,12 @@ function item(secao, texto) {
 async function painel(funcao) {
     const acao = {privacidade: 'solicitacoes', acessos: 'operadores', auditoria: 'auditoria'}[funcao];
     tela.append(elemento('h2', 'Administração · ' + funcao));
+    if (funcao === 'suporte') {
+        const fila = elemento('a','Fila de protocolos');
+        fila.href = 'suporte.php?gestao=1';
+        tela.append(fila);
+        return;
+    }
     if (funcao === 'moderacao') return administrarCatalogo();
     if (funcao === 'auditoria') {
         const resultado = elemento('pre');
@@ -253,7 +261,7 @@ async function atualizar(inicial = false) {
     if (new URLSearchParams(location.search).get('voltar') === 'feira') {
         const destino = new URL(sessionStorage.getItem('agrobanc-retorno') || 'index.php', location.href);
         sessionStorage.removeItem('agrobanc-retorno');
-        if (destino.origin === location.origin && ['index.php','loja.php','atendimento.php','pedido.php',''].includes(destino.pathname.split('/').pop())) {
+        if (destino.origin === location.origin && ['index.php','loja.php','atendimento.php','pedido.php','suporte.php',''].includes(destino.pathname.split('/').pop())) {
             location.replace(destino.href);
             return;
         }
@@ -265,7 +273,9 @@ async function atualizar(inicial = false) {
         conversas.href = 'atendimento.php';
         const pedidos = elemento('a','Meus pedidos');
         pedidos.href = 'pedido.php';
-        tela.append(conversas, ' ', pedidos);
+        const protocolos = elemento('a','Meus protocolos');
+        protocolos.href = 'suporte.php';
+        tela.append(conversas, ' ', pedidos, ' ', protocolos);
     }
     if (conta.espaco !== 'comprador') {
         tela.append(botao('Voltar ao comprador', () => salvar('perfil', {espaco: 'comprador'}, '')));

@@ -40,6 +40,7 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) {
 <p id="pagamento-pedido"></p>
 <p id="recebimento-pedido"></p>
 <div id="acoes-retirada" class="acoes-conversa"></div>
+<div id="suporte-pedido"></div>
 <details><summary>Histórico do pedido</summary><ol id="historico-pedido"></ol></details>
 </section>
 <form id="confirmar-pedido" hidden>

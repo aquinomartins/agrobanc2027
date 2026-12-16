@@ -1,4 +1,4 @@
-name: Agrobanc E01 a E07
+name: Agrobanc E01 a E08
 on: [push, pull_request]
 permissions:
   contents: read
@@ -62,6 +62,8 @@ jobs:
             entrega/www/008_atendimento.sql
             entrega/www/009_pedidos.sql
             entrega/www/010_retiradas.sql
+            entrega/www/011_suporte.sql
+            docs/SUPORTE.md
             docs/RETIRADAS.md
             docs/PEDIDOS.md
             docs/ATENDIMENTO.md
