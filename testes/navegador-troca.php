@@ -1,0 +1,140 @@
+<?php
+declare(strict_types=1);
+
+function abrirE06(string $caminho): void
+{
+    global $sessao, $origemConta;
+    driver("$sessao/url", ['url' => "$origemConta/feira/$caminho"]);
+}
+
+function capturarE06(string $tela, int $largura): void
+{
+    $dir = getenv('AGROBANC_CAPTURAS');
+    if ($dir === false || !is_dir($dir)) {
+        return;
+    }
+    $altura = js("return document.documentElement.scrollHeight");
+    $r = cdpConta('Page.captureScreenshot', ['format' => 'webp', 'quality' => 82, 'captureBeyondViewport' => true,
+        'clip' => ['x' => 0,'y' => 0,'width' => $largura,'height' => $altura,'scale' => 1]]);
+    conferir(file_put_contents("$dir/$tela-$largura.webp", base64_decode($r['data'], true)) > 100, 'captura');
+}
+
+function aguardarTroca(int $numero): void
+{
+    aguardar(fn() => js("return Number(document.querySelector('[data-par]')?.dataset.revisao) === arguments[0]", [$numero]), 'nova revisão');
+}
+
+configEnsaio('Feira', ['dominio' => $cfgDemoConta['dominio']] + $cfgDemoFeira);
+configEnsaio('Contas', $cfgDemoConta);
+$pdo->exec('USE ensaio_ficticio');
+try {
+    $pausar = $pdo->prepare('UPDATE agb_publicacao SET liberada=? WHERE oferta_id=UNHEX(?)');
+    $pausar->execute([0,e05DemoId('oferta-pera-joao')]);
+    $pausar->execute([0,e05DemoId('oferta-ovos-ines')]);
+    abrirE06('conta.php');
+    aguardar(fn() => js("return !!document.querySelector('[name=email]')"), 'entrada da compradora');
+    passoConta("await salvar('entrar', arguments[0], '')", [$loginE06]);
+    passoConta("await api('estatistica', {valor:'unitario'})");
+    foreach ([320,360,390,637,768,1024,1440] as $largura) {
+        cdpConta('Emulation.setDeviceMetricsOverride', ['width' => $largura, 'height' => 860,'deviceScaleFactor' => 1,'mobile' => $largura < 700]);
+        abrirE06('index.php?preferencia=sabado');
+        conferir(js("return document.querySelectorAll('article').length===6 && document.documentElement.scrollWidth<=innerWidth &&
+            [...document.querySelectorAll('.produto')].every(g=>g.querySelector('article').getBoundingClientRect().bottom <=
+                g.querySelectorAll('article')[1].getBoundingClientRect().top && g.querySelector('aside').getBoundingClientRect().top >=
+                g.querySelectorAll('article')[1].getBoundingClientRect().bottom)"), "ordem de leitura $largura");
+        conferir(js("const ovos=[...document.querySelectorAll('.produto')].find(s=>s.querySelector('h2').textContent.includes('Ovos'));
+            const m=[...ovos.querySelectorAll('[data-metrica=unitario] meter')];
+            return ovos.textContent.includes('R$ 4 a menos por dúzia') && ovos.textContent.includes('20% abaixo') &&
+                m.every(e=>e.min===0 && e.max===2000) && m.map(e=>e.value).sort().join() === '1600,2000'"), 'T02 no gráfico');
+        js("document.querySelectorAll('img').forEach(i=>i.loading='eager')");
+        aguardar(fn() => js("return [...document.images].every(i=>i.complete && i.naturalWidth)"), 'fotos da feira');
+        capturarE06('feira',$largura);
+        js("const pera=[...document.querySelectorAll('.produto')].find(s=>s.querySelector('h2').textContent.includes('Pera')); pera.querySelector('h2 a').click()");
+        aguardar(fn() => js("return !!document.querySelector('.comparador')"), 'comparar a pera');
+        conferir(js("const h=[...document.querySelectorAll('.comparador h3')].map(e=>e.getBoundingClientRect());
+            return h[0].top===h[1].top && h[0].right <= h[1].left && document.documentElement.scrollWidth<=innerWidth &&
+                document.querySelector('aside').textContent.includes('R$ 2 a menos por kg') && document.querySelector('aside').textContent.includes('8% abaixo')"), "T03 comparação $largura");
+        aguardar(fn() => js("return [...document.images].every(i=>i.complete && i.naturalWidth)"), 'fotos do comparador');
+        capturarE06('comparador',$largura);
+        js("document.querySelector('.comparador .cta').click()");
+        aguardar(fn() => js("return !!document.querySelector('.loja-oferta:target')"), 'loja correta');
+        conferir(js("return document.querySelector('.loja-titulo h1').textContent==='Rita' && document.querySelector(':target').textContent.includes('Sábado') &&
+            document.querySelectorAll(':target .loja-fotos img').length===2 && document.documentElement.scrollWidth<=innerWidth"), 'T03 fotos e retirada');
+        js("document.querySelectorAll('img').forEach(i=>i.loading='eager')");
+        aguardar(fn() => js("return [...document.images].every(i=>i.complete && i.naturalWidth)"), 'fotos da loja');
+        capturarE06('loja',$largura);
+    }
+    cdpConta('Emulation.setDeviceMetricsOverride',['width'=>390,'height'=>844,'deviceScaleFactor'=>1,'mobile'=>true]);
+    abrirE06('index.php?q=acai&preferencia=sabado');
+    js("document.querySelector('[data-posicao=\"2\"] [data-salvar]').click()");
+    aguardar(fn() => js("return document.querySelector('[data-posicao=\"2\"] [data-salvar]').getAttribute('aria-pressed')==='true'"), 'Ana salva');
+    js("window.realFetch=window.fetch.bind(window); window.chamadas=0;
+        window.fetch=async (...args)=>{const r=await realFetch(...args);
+        if(args[1]?.body?.includes('\"trocar\"')){chamadas++;await new Promise(resolve=>window.liberar=resolve)}return r};
+        window.origemPagina=performance.timeOrigin;
+        const [a,b]=document.querySelectorAll('[data-trocar]'); b.scrollIntoView({block:'center'}); b.focus();window.yAntes=b.getBoundingClientRect().top;
+        b.click();b.click();a.click()");
+    aguardar(fn() => js("return typeof liberar==='function'"), 'resposta retida na rede');
+    conferir(js("return chamadas===1 && document.querySelector('[data-posicao=\"2\"]').getAttribute('aria-busy')==='true' &&
+        document.querySelector('[data-posicao=\"1\"]').textContent.includes('Rita')"), 'duplo toque na espera');
+    js("liberar()");
+    aguardarTroca(2);
+    conferir(js("const g=document.querySelector('[data-par]'),b=g.querySelector('[data-posicao=\"2\"]');
+        return performance.timeOrigin===origemPagina && g.querySelector('.fala.pos1').textContent.includes('Bia') &&
+        b.textContent.includes('R$ 21') && b.querySelector('img').src.includes(b.dataset.oferta) &&
+        document.activeElement===b.querySelector('[data-trocar]') && Math.abs(document.activeElement.getBoundingClientRect().top-yAntes)<4 &&
+        g.textContent.includes('8,7%') && location.search.includes('preferencia=sabado') && chamadas===1"), 'X11 troca atômica com foco e rolagem');
+    js("window.fetch=realFetch; document.querySelector('[data-painel]').click()");
+    aguardar(fn() => js("return document.querySelector('[data-colecao]').textContent.includes('Ana')"), 'favorito consultável após troca');
+    js("document.querySelector('#favoritos').open=false; document.querySelector('[data-trocar]').click()");
+    aguardar(fn() => js("return document.querySelector('.estado-par').textContent.includes('Não há outras')"), 'fim das alternativas');
+    abrirE06('index.php?q=acai&ordem=preco');
+    js("const original=window.fetch.bind(window); let perder=true; window.fetch=async(...a)=>{const r=await original(...a);
+        if(perder && a[1]?.body?.includes('\"trocar\"')){perder=false;throw Error()}return r};document.querySelector('[data-trocar]').click()");
+    aguardar(fn() => js("return document.querySelector('.estado-par').textContent.includes('mesma solicitação')"), 'reconciliação pendente');
+    js("document.querySelector('[data-trocar]').click()");
+    aguardarTroca(2);
+    js("window.soltar=null; const normal=window.fetch; window.fetch=async(...a)=>{const r=await normal(...a);
+        if(a[1]?.body?.includes('\"trocar\"'))await new Promise(resolve=>window.soltar=resolve);return r};
+        document.querySelector('[data-trocar]').click()");
+    aguardar(fn() => js("return !!window.soltar"), 'inverter resposta da troca e busca');
+    js("document.querySelector('[name=q]').value='ovos';document.querySelector('form.busca').requestSubmit()");
+    aguardar(fn() => js("return document.querySelector('.produto h2')?.textContent.includes('Ovos')"), 'novo filtro aplicado');
+    js("window.soltar()");
+    conferir(js("return location.search.includes('q=ovos') && document.querySelector('.produto h2').textContent.includes('Ovos')"), 'ignorar resposta da geração anterior');
+    js("document.querySelector('article img').src='foto.php?id=ausente'");
+    aguardar(fn() => js("return document.querySelector('article .miniatura').textContent.includes('Foto indisponível')"), 'foto indisponível');
+    cdpConta('Emulation.setDeviceMetricsOverride',['width'=>320,'height'=>840,'deviceScaleFactor'=>1,'mobile'=>true]);
+    conferir(js("document.documentElement.style.fontSize='200%';return document.documentElement.scrollWidth<=innerWidth"), '320 px com texto ampliado');
+    $atualizacoes = $retornos = [];
+    for ($amostra = 1; $amostra <= 20; $amostra++) {
+        abrirE06("index.php?q=acai&preferencia=sabado&unidade=g&quantidade=$amostra");
+        $tempo = driver("$sessao/execute/async", ['args' => [], 'script' => <<<'JS'
+            const fim = arguments[arguments.length-1], grade = document.querySelector('.grade');
+            const botao = grade.querySelector('[data-posicao="2"] [data-trocar]');
+            botao.scrollIntoView({block:'center'});
+            const inicio = performance.now();
+            const obs = new MutationObserver(() => {
+                if (grade.querySelector('[data-revisao="2"]')) {
+                    obs.disconnect();
+                    requestAnimationFrame(() => fim([retorno,performance.now()-inicio]));
+                }
+            });
+            obs.observe(grade,{childList:true});
+            botao.click();
+            const retorno = botao.textContent === 'Trocando…' ? performance.now()-inicio : null;
+            JS]);
+        conferir(is_array($tempo) && is_numeric($tempo[0]) && $tempo[1] >= $tempo[0], 'medição da troca');
+        $retornos[] = $tempo[0];
+        $atualizacoes[] = $tempo[1];
+    }
+    sort($retornos);
+    sort($atualizacoes);
+    echo 'E06 · 20 trocas HTTPS locais, 320 px, p95 retorno ' . round($retornos[18],1) . ' ms, p95 atualização '
+        . round($atualizacoes[18],1) . " ms (DOM e quadro seguinte).\n";
+    echo "OK · E06 Chromium · três telas em sete larguras, T01–T03, favorito, troca, foco, rede e conciliação.\n";
+} finally {
+    configEnsaio('Feira',$leitura);
+    configEnsaio('Contas',$cfgConta);
+    $pdo->exec('USE ensaio');
+}

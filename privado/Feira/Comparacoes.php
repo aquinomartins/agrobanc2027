@@ -11,6 +11,8 @@ use PDOException;
 
 final readonly class Comparacoes
 {
+    use Descoberta;
+
     private Motor $motor;
     private Catalogo $catalogo;
 
@@ -71,11 +73,15 @@ final readonly class Comparacoes
                 }
             }
             $fatos = compact('modo', 'ofertas', 'grupo', 'motivos') + ['demanda' => $filtros['demanda']];
+            $fatos['contexto'] = hash_hmac('sha256', json_encode([$grupo, $filtros['busca']], JSON_THROW_ON_ERROR), $sessao);
             $decisao = $this->motor->pedir(Tipo::Ordenacao, 'publico', 'feira', 1, $instante, $fatos, false, $sessao);
             $this->guardar($decisao, $fatos, $sessao, $motivos);
-            $conjuntos[] = $decisao->id;
             if ($decisao->valores['ordem']) {
-                $pares[] = self::projetar($decisao, $porId);
+                $par = $this->iniciarPar($decisao, $fatos, $porId, $sessao);
+                $pares[] = $par;
+                $conjuntos[] = $par['id'];
+            } else {
+                $conjuntos[] = $decisao->id;
             }
         }
         return compact('pares', 'pendentes', 'conjuntos') + ['mais' => count($grupos) > 6];
@@ -102,11 +108,12 @@ final readonly class Comparacoes
         }
     }
 
-    private static function projetar(Decisao $d, array $linhas): array
+    private static function projetar(Decisao $d, array $linhas, ?string $contexto, ?int $posicao = null): array
     {
         $v = $d->valores;
         $itens = array_map(static fn($id) => self::item($linhas[$id], $v['calculos'][$id]), $v['ordem']);
-        return ['id' => $d->id, 'politica' => $d->contexto->politica, 'instante' => $d->contexto->instante->format(DATE_ATOM),
+        return ['id' => $d->id, 'contexto' => $contexto, 'revisao' => $d->contexto->revisao,
+            'posicaoTrocada' => $posicao, 'token' => hash_hmac('sha256', $d->id, $d->contexto->semente), 'politica' => $d->contexto->politica, 'instante' => $d->contexto->instante->format(DATE_ATOM),
             'itens' => $itens, 'criterio' => $v['criterio'], 'analise' => $v['analise']];
     }
 
@@ -124,9 +131,14 @@ final readonly class Comparacoes
         }
         $memoria = json_decode($r['memoria'], true, 32, JSON_THROW_ON_ERROR);
         $d = Motor::reproduzir($r['memoria'], $id);
+        $contexto = $memoria['fatos']['contexto'] ?? null;
         $ordem = $d->valores['ordem'];
+        if ($contexto && $ordem && !$this->sql('SELECT 1 FROM agb_descoberta WHERE contexto=UNHEX(?) AND atual=UNHEX(?)
+            AND expira>UTC_TIMESTAMP()', [$contexto,$id])->fetchColumn()) {
+            throw new Falha(409, 'atualizar', 'A dupla mudou.');
+        }
         if (!$ordem) {
-            return self::projetar($d, []);
+            return self::projetar($d, [], $contexto);
         }
         $atuais = $this->catalogo->atuais($ordem);
         foreach ($memoria['fatos']['ofertas'] as $anterior) {
@@ -136,7 +148,7 @@ final readonly class Comparacoes
                 throw new Falha(409, 'atualizar', 'As condições mudaram. Atualize para comparar.');
             }
         }
-        return self::projetar($d, $atuais);
+        return self::projetar($d, $atuais, $contexto, $memoria['fatos']['posicao'] ?? null);
     }
 
     public function registrar(string $id, string $sessao, int $posicao, string $evento): void

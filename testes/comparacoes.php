@@ -62,6 +62,8 @@ foreach (['agb_publicacao','agb_oferta_revisao','agb_oferta','agb_lote','agb_pro
     'agb_banca_perfil','agb_oferta_termos','agb_estoque','agb_imagem'] as $tabela) {
     $pdo->exec("GRANT SELECT ON ensaio_ficticio.$tabela TO feira@localhost");
 }
+$pdo->exec("GRANT SELECT, INSERT, UPDATE ON ensaio_ficticio.agb_descoberta TO feira@localhost");
+$pdo->exec("GRANT SELECT, INSERT ON ensaio_ficticio.agb_troca TO feira@localhost");
 foreach (['agb_comparacao','agb_exposicao'] as $tabela) {
     $pdo->exec("GRANT SELECT, INSERT ON ensaio_ficticio.$tabela TO feira@localhost");
 }
@@ -76,6 +78,7 @@ file_put_contents("$lab/publico-privado/Feira/config.php", '<?php return ' . var
 $pdo->exec('USE ensaio_ficticio');
 try {
     $demo = [];
+    require __DIR__ . '/trocas.php';
     $todos = apiFeira($demo, '?ordem=preco')['dados'];
     conferir(count($todos['pares']) === 3, 'três produtos pela API');
     $acai = apiFeira($demo, '?q=acai&semAcucar=1')['dados'];
@@ -131,6 +134,12 @@ try {
         ],
     ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n";
 } finally {
+    $pdo->exec("UPDATE agb_publicacao SET liberada=1");
+    $pdo->prepare("UPDATE agb_oferta_termos SET modalidade='retirada' WHERE oferta=UNHEX(?)")->execute([e05DemoId('oferta-acai-ana')]);
+    foreach (['ana' => 1800,'rita' => 2300] as $b => $preco) {
+        $pdo->prepare('UPDATE agb_lote SET conteudo=1000 WHERE id=UNHEX(?)')->execute([e05DemoId("lote-acai-$b")]);
+        $pdo->prepare('UPDATE agb_oferta_revisao SET preco_centavos=? WHERE oferta_id=UNHEX(?)')->execute([$preco,e05DemoId("oferta-acai-$b")]);
+    }
     $pdo->exec('USE ensaio');
     file_put_contents("$lab/publico-privado/Feira/config.php", '<?php return ' . var_export($leitura, true) . ';');
 }

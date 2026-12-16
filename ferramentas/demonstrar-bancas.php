@@ -30,6 +30,16 @@ function inserirDemo(string $tabela, string $campos, array $dados): void
         . implode(', ', array_map(valorDemo(...), $dados)) . " WHERE @e04_base_vazia=1;\n";
 }
 
+function fotoDemo(string $arquivo, string $tipo, string $slug, array $banca): array
+{
+    $bytes = file_get_contents("testes/recursos/$arquivo.webp");
+    [$w,$h] = getimagesizefromstring($bytes);
+    $id = [idDemo("imagem-$tipo-$slug")];
+    echo "SET @foto_demo = UNHEX('" . bin2hex($bytes) . "');\n";
+    inserirDemo('agb_imagem', 'id,banca,bytes,largura,altura', [$id,$banca,'@foto_demo',$w,$h]);
+    return $id;
+}
+
 echo <<<'SQL'
 -- Somente para base descartável de demonstração após 001 a 005. Sem login de teste.
 -- Em uma base com bancas, produtos, contas ou regiões, os INSERTs são ignorados.
@@ -58,7 +68,7 @@ foreach ($vendedores as $slug => $nome) {
     $conta = idDemo("conta-$slug");
     $banca = [idDemo("banca-$slug")];
     inserirDemo('agb_conta', 'id,email,nome,senha,ativa', [$conta, "$slug@example.invalid", $nome, '!', 0]);
-    inserirDemo('agb_banca', 'id,nome', [$banca, "$nome · Demonstração"]);
+    inserirDemo('agb_banca', 'id,nome', [$banca, $nome]);
     inserirDemo('agb_banca_perfil', 'banca,regiao,retirada,estado,solicitante',
         [$banca, $regiao, 'Ponto fictício da feira', 'habilitada', $conta]);
 }
@@ -73,17 +83,14 @@ foreach ($tipos as $tipo => [$categoria, $nome, $unidade, $conteudo, $acucar, $o
     inserirDemo('agb_categoria', 'id,nome,unidade,exige_acucar', [$c, $categoria, $unidade, $acucar]);
     inserirDemo('agb_produto', 'id,nome,unidade', [$p, $nome, $unidade]);
     inserirDemo('agb_produto_referencia', 'produto,categoria', [$p, $c]);
-    $bytes = file_get_contents("testes/recursos/$tipo.webp");
-    [$w,$h] = getimagesizefromstring($bytes);
-    $variavel = "@imagem_$tipo";
-    echo "SET $variavel = UNHEX('" . bin2hex($bytes) . "');\n";
     foreach ($ofertas as [$slug, $preco, $sabado]) {
         $b = [idDemo("banca-$slug")];
-        $i = [idDemo("imagem-$tipo-$slug")];
+        $arquivo = ['acai-ana' => 'acai-caixa', 'ovos-lia' => 'ovos-claros', 'pera-ana' => 'pera-caixa']["$tipo-$slug"] ?? $tipo;
+        $i = fotoDemo($arquivo, $tipo, $slug, $b);
+        $segunda = "$tipo-$slug" === 'pera-rita' ? fotoDemo('pera-segunda', $tipo, 'rita-2', $b) : null;
         $l = [idDemo("lote-$tipo-$slug")];
         $o = [idDemo("oferta-$tipo-$slug")];
         $conta = idDemo("conta-$slug");
-        inserirDemo('agb_imagem', 'id,banca,bytes,largura,altura', [$i, $b, $variavel, $w, $h]);
         inserirDemo('agb_lote', 'id,banca_id,produto_id,conteudo', [$l, $b, $p, $conteudo]);
         inserirDemo('agb_estoque', 'lote,saldo', [$l, 20]);
         inserirDemo('agb_movimento', 'id,lote,autor,tipo,quantidade,motivo',
@@ -91,13 +98,20 @@ foreach ($tipos as $tipo => [$categoria, $nome, $unidade, $conteudo, $acucar, $o
         inserirDemo('agb_oferta', 'id,banca_id,lote_id', [$o, $b, $l]);
         inserirDemo('agb_oferta_revisao', 'oferta_id,revisao,preco_centavos,inicio_utc,fim_utc',
             [$o, 1, $preco, '@agora', $sabado ? '@limiteSabado' : '@limiteSexta']);
-        inserirDemo('agb_oferta_termos', 'oferta,revisao,banca,variedade,embalagem,acucar,ponto,ate,modalidade,capa',
+        inserirDemo('agb_oferta_termos', 'oferta,revisao,banca,variedade,embalagem,acucar,ponto,ate,modalidade,capa,foto',
             [$o, 1, $b, ['acai' => 'Açaí', 'ovos' => 'Caipira', 'pera' => 'Williams'][$tipo],
                 ['acai' => $slug === 'ana' ? 'Caixa' : 'Pacote', 'ovos' => 'Cartela', 'pera' => 'Saco'][$tipo],
                 $acucar ? ($slug === 'rita' ? 'sem' : 'nao_informado') : 'nao_aplicavel', 'Ponto fictício da feira',
-                $sabado ? '@fimSabado' : '@fimSexta', 'retirada', $i]);
+                $sabado ? '@fimSabado' : '@fimSexta', 'retirada', $i, $segunda]);
+        $recado = [
+            'acai-rita' => 'Polpa de açaí de 1 kg, sem açúcar.', 'acai-ana' => 'Polpa de açaí de 1 kg, em caixa.',
+            'acai-bia' => 'Meu pacote de polpa tem 1 kg. A retirada é na sexta.',
+            'pera-rita' => 'Separei as peras mais maduras para sábado.', 'pera-ana' => 'Posso separar as mais firmes para você.',
+            'pera-joao' => 'As peras chegam no sábado.', 'ovos-joao' => 'Cartela com 12 ovos caipiras.',
+            'ovos-lia' => 'Ovos caipiras, 12 unidades.', 'ovos-ines' => 'Separei uma dúzia por cartela.',
+        ]["$tipo-$slug"];
         inserirDemo('agb_publicacao', 'oferta_id,revisao,liberada,retirada_utc,minimo,recado',
-            [$o, 1, 1, $sabado ? '@sabado' : '@sexta', 1, 'Oferta fictícia. Valores para demonstração.']);
+            [$o, 1, 1, $sabado ? '@sabado' : '@sexta', 1, $recado]);
     }
 }
 echo "COMMIT;\nSELECT @e04_base_vazia AS demonstracao_inserida;\n";

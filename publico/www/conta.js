@@ -224,10 +224,21 @@ async function atualizar(inicial = false) {
         return;
     }
     if (!conta.nome) return entrada();
+    if (new URLSearchParams(location.search).get('voltar') === 'feira') {
+        const destino = new URL(sessionStorage.getItem('agrobanc-retorno') || 'index.php', location.href);
+        sessionStorage.removeItem('agrobanc-retorno');
+        if (destino.origin === location.origin && ['index.php','loja.php',''].includes(destino.pathname.split('/').pop())) {
+            location.replace(destino.href);
+            return;
+        }
+    }
     abrir(conta.nome);
     tela.append(elemento('p', conta.email), elemento('small', 'Espaço atual · ' + conta.espaco));
     if (conta.espaco !== 'comprador') {
         tela.append(botao('Voltar ao comprador', () => salvar('perfil', {espaco: 'comprador'}, '')));
+    }
+    if (new URLSearchParams(location.search).get('abrir') === 'fotos' && !conta.banca) {
+        tela.append(elemento('p', conta.bancas.length ? 'Escolha sua banca para acessar as fotos.' : 'Solicite sua banca para publicar fotos.'));
     }
     for (const b of conta.bancas) {
         if (conta.banca === b.id) {

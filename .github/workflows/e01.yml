@@ -1,4 +1,4 @@
-name: Agrobanc E01 a E05
+name: Agrobanc E01 a E06
 on: [push, pull_request]
 permissions:
   contents: read
@@ -15,9 +15,21 @@ jobs:
       - name: Ferramentas de laboratório
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends php-cli php-cgi php-gd php-mbstring php-mysql php-zip mysql-server-core lighttpd lighttpd-mod-openssl openssl
+          sudo apt-get install --no-install-recommends php-cli php-cgi php-curl php-gd php-mbstring php-mysql php-zip mysql-server-core lighttpd lighttpd-mod-openssl openssl libnss3-tools
       - name: Formato, análise estática, pacotes, migrações, unidade e integração HTTPS
-        run: php ferramentas/revisar.php --sem-caderno
+        run: |
+          mkdir -p "$RUNNER_TEMP/agb-bin" "$RUNNER_TEMP/capturas-e06"
+          ln -s "$(command -v google-chrome)" "$RUNNER_TEMP/agb-bin/chromium"
+          export PATH="$RUNNER_TEMP/agb-bin:$PATH"
+          export AGROBANC_CAPTURAS="$RUNNER_TEMP/capturas-e06"
+          chromedriver --version
+          php ferramentas/revisar.php --sem-caderno --navegador
+      - name: Disponibilizar capturas da feira para revisão
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: capturas-e06
+          path: ${{ runner.temp }}/capturas-e06/*.webp
+          if-no-files-found: error
       - name: Verificar os mesmos pacotes no MySQL Community 8.0.37
         run: |
           # A imagem oficial fornece apenas o binário e bibliotecas. Sem contêiner em execução.
@@ -46,6 +58,8 @@ jobs:
             entrega/www/004_contas.sql
             entrega/www/005_catalogo.sql
             entrega/www/006_comparacoes.sql
+            entrega/www/007_feira.sql
+            docs/FEIRA.md
             docs/COMPARACOES.md
             docs/CATALOGO.md
             docs/CONTAS.md

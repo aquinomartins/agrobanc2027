@@ -37,8 +37,8 @@ final readonly class Motor implements Avaliador
 {
     public const VERSAO = '2.0.0';
     private const ACOES = ['D01' => 'Autorizar', 'D02' => 'Gerir catálogo', 'D03' => 'Definir elegibilidade', 'D04' => 'Calcular preço', 'D05' => 'Ordenar ofertas',
-        'D08' => 'Cotar incentivo', 'D11' => 'Comparar resultados'];
-    private const DEPENDENCIAS = ['D05' => ['D04'], 'D11' => ['D08']];
+        'D06' => 'Trocar oferta', 'D07' => 'Interagir com a feira', 'D08' => 'Cotar incentivo', 'D11' => 'Comparar resultados'];
+    private const DEPENDENCIAS = ['D05' => ['D04'], 'D06' => ['D03','D04','D05'], 'D11' => ['D08']];
 
     public function __construct(private array $politicas)
     {
@@ -103,6 +103,11 @@ final readonly class Motor implements Avaliador
             $c->tipo === Tipo::Catalogo && !Catalogo::permitido($c, $fatos) => 'catalogo_negado',
             !$c->simulacao && in_array($c->tipo, [Tipo::Incentivo, Tipo::Resultado], true) => 'somente_simulacao',
             $c->tipo === Tipo::Elegibilidade => Elegibilidade::motivo($fatos, $c->instante->getTimestamp()),
+            $c->tipo === Tipo::Troca && ($c->ator !== 'publico' || $c->recurso !== 'feira' || $c->revisao < 2
+                || $c->semente === null || !isset($fatos['ofertas'],$fatos['anteriores'],$fatos['vistas'])) => 'troca_negada',
+            $c->tipo === Tipo::Interacao && ($c->simulacao || $c->recurso !== 'conta:' . $c->ator
+                || ($fatos['titular'] ?? '') !== $c->ator || !in_array($fatos['operacao'] ?? '', ['favorito','seguir','estatistica'], true)
+                || ($fatos['autorizada'] ?? false) !== true) => 'interacao_negada',
             default => 'calculado',
         };
         $valores = $motivo !== 'calculado' ? [] : match ($c->tipo) {
@@ -111,6 +116,8 @@ final readonly class Motor implements Avaliador
             Tipo::Elegibilidade => ['oferta' => $fatos['oferta']['id']],
             Tipo::Preco => Precos::calcular($fatos),
             Tipo::Ordenacao => Precos::selecionar($fatos, $p->teto, $c->semente),
+            Tipo::Troca => Precos::trocar($fatos, $p->teto, $c->semente),
+            Tipo::Interacao => ['operacao' => $fatos['operacao']],
             Tipo::Incentivo => Resultado::cotar($fatos, $p->bonus),
             Tipo::Resultado => Resultado::comparar($fatos, $p->bonus),
         };

@@ -56,7 +56,7 @@ try {
         throw new Falha(403, 'csrf', '');
     }
     $valida = true;
-    $dados = ['acao' => 'estado'];
+    $dados = ['acao' => isset($_GET['feira']) ? 'colecao' : 'estado'];
     if ($post) {
         $corpo = file_get_contents('php://input', false, null, 0, $limite + 1);
         if ($corpo === false || strlen($corpo) > $limite) {
