@@ -174,6 +174,7 @@ CONF);
     if (in_array('--navegador', $argv, true)) {
         // O navegador inicia um ensaio independente após as provas de limitação por IP via HTTP.
         $pdo->exec('DELETE FROM agb_limite');
+        $pdo->exec('DELETE FROM ensaio_ficticio.agb_limite');
         require __DIR__ . '/navegador.php';
     }
     conferir((int)$pdo->query('SELECT COUNT(*) FROM agb_e01_verificacao')->fetchColumn() === 1, 'sem resíduo');
