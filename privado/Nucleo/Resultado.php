@@ -32,6 +32,46 @@ final class Resultado
         return $base;
     }
 
+    public static function cumprimento(array $f): array
+    {
+        $corte = Exato::inteiro($f,'corte',1);
+        // Uma população elegível deve vir de um recorte fixado antes da exposição.
+        $base = isset($f['compradores']) ? self::base($f['compradores']) : null;
+        $atendidos = $vistos = [];
+        $contagens = ['confirmados'=>0,'cumpridos'=>0,'pendentes'=>0,'cancelados'=>0,'estornados'=>0];
+        $origens = ['direta'=>0,'comparacao'=>0,'indeterminada'=>0];
+        $ocorreu = static fn($pedido,$evento) => is_int($pedido[$evento] ?? null) && $pedido[$evento] > 0 && $pedido[$evento] <= $corte;
+        foreach ($f['pedidos'] as $pedido) {
+            $id = $pedido['id'];
+            $comprador = $pedido['comprador'];
+            if (isset($vistos[$id])) {
+                if ($vistos[$id] !== $pedido) {
+                    throw new DomainException('Evidências conflitantes no corte.');
+                }
+                continue;
+            }
+            $vistos[$id] = $pedido;
+            if ($base !== null && !isset($base[$comprador])) {
+                continue;
+            }
+            $contagens['confirmados']++;
+            $origens[$pedido['origem'] ?? 'indeterminada']++;
+            $estado = match (true) {
+                $ocorreu($pedido,'cancelado') => 'cancelados',
+                $ocorreu($pedido,'estorno') => 'estornados',
+                $ocorreu($pedido,'saida') && $ocorreu($pedido,'pagamento') && $ocorreu($pedido,'recebido') => 'cumpridos',
+                default => 'pendentes',
+            };
+            $contagens[$estado]++;
+            if ($estado === 'cumpridos') {
+                $atendidos[$comprador] = true;
+            }
+        }
+        return $contagens + ['atendidos'=>count($atendidos),'elegiveis'=>$base === null ? null : count($base),
+            'participacao'=>$base ? [count($atendidos),count($base)] : null,'origens'=>$origens,
+            'vendasExternas'=>Exato::inteiro($f + ['vendasExternas'=>0],'vendasExternas')];
+    }
+
     // Um retrato consolidado por pedido no corte. A mesma chave com outro estado é ambígua.
     public static function apurar(array $f, int $bonus): array
     {

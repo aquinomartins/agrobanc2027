@@ -58,7 +58,7 @@ function mostrarPar(array $grupo): void
 <?php foreach ($itens as $i => $o): ?>
 <div class="fala pos<?= $i ?>"><b aria-hidden="true"><?= inicialBanca($o) ?></b>
 <p><strong><?= h($o['vendedor']) ?></strong><?= h($o['recado']) ?></p></div>
-<article data-posicao="<?= $i + 1 ?>" data-oferta="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>">
+<article data-posicao="<?= $i + 1 ?>" data-oferta="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" data-preco="<?= $o['preco'] ?>">
 <div class="miniatura"><img width="96" height="96" alt="<?= $titulo ?>" src="foto.php?uso=capa&amp;id=<?= $o['id'] ?>" loading="lazy"></div>
 <div class="dados"><strong><?= $titulo ?></strong><span><i aria-hidden="true"><?= inicialBanca($o) ?></i> <?= h($o['vendedor']) ?></span>
 <small><?= h(implode(' · ', array_filter([$o['embalagem'], composicao($o)]))) ?></small><small>Retirada · <?= retirada($o['retirada']) ?></small></div>

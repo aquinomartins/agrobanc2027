@@ -66,6 +66,7 @@ function linkPagina(int $n, array $campos): string
 <title><?= isset($detalhe) ? 'Comparador de preços' : 'Feira de ofertas' ?> · Agrobanc</title>
 <link rel="stylesheet" href="feira.css">
 <script defer src="pessoal.js"></script>
+<script defer src="retorno.js"></script>
 <script defer src="feira.js"></script>
 </head>
 <body>
@@ -84,7 +85,7 @@ function linkPagina(int $n, array $campos): string
 <main>
 <p id="estado-feira" role="status"></p>
 <details id="favoritos" class="colecao"><summary>Meus favoritos e bancas</summary><div data-colecao></div></details>
-<?php if (isset($detalhe)): ?><a href="index.php" data-voltar>← Voltar à feira</a>
+<?php if (isset($detalhe)): ?><a href="index.php" data-retomar-feira>← Voltar à feira</a>
 <?php mostrarDetalhe($detalhe); else: ?>
 <h1>Feira de ofertas</h1>
 <?php if (isset($referencia)): ?>

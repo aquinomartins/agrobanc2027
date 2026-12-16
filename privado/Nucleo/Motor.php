@@ -37,8 +37,8 @@ final readonly class Motor implements Avaliador
 {
     public const VERSAO = '2.0.0';
     private const ACOES = ['D01' => 'Autorizar', 'D02' => 'Gerir catálogo', 'D03' => 'Definir elegibilidade', 'D04' => 'Calcular preço', 'D05' => 'Ordenar ofertas',
-        'D06' => 'Trocar oferta', 'D07' => 'Interagir com a feira', 'D08' => 'Cotar incentivo', 'D09' => 'Aceitar pedido', 'D11' => 'Comparar resultados'];
-    private const DEPENDENCIAS = ['D05' => ['D04'], 'D06' => ['D03','D04','D05'], 'D09' => ['D04','D08'], 'D11' => ['D08']];
+        'D06' => 'Trocar oferta', 'D07' => 'Interagir com a feira', 'D08' => 'Cotar incentivo', 'D09' => 'Aceitar pedido', 'D10' => 'Conciliar pedido', 'D11' => 'Comparar resultados'];
+    private const DEPENDENCIAS = ['D05' => ['D04'], 'D06' => ['D03','D04','D05'], 'D09' => ['D04','D08'], 'D10' => ['D09'], 'D11' => ['D08','D10']];
 
     public function __construct(private array $politicas)
     {
@@ -101,8 +101,11 @@ final readonly class Motor implements Avaliador
             self::ACOES[$c->tipo->value] !== $c->acao => 'finalidade_invalida',
             $c->tipo === Tipo::Acesso && !Acesso::permitido($c, $fatos) => 'acesso_negado',
             $c->tipo === Tipo::Catalogo && !Catalogo::permitido($c, $fatos) => 'catalogo_negado',
-            !$c->simulacao && ($c->tipo === Tipo::Resultado || ($c->tipo === Tipo::Incentivo
+            !$c->simulacao && (($c->tipo === Tipo::Resultado && ($fatos['modo'] ?? '') !== 'cumprimento') || ($c->tipo === Tipo::Incentivo
                 && (($fatos['campanhaAtiva'] ?? null) !== false || $p->bonus !== 0))) => 'somente_simulacao',
+            $c->tipo === Tipo::Conciliacao => Conciliacao::motivo($c,$fatos),
+            $c->tipo === Tipo::Resultado && ($fatos['modo'] ?? '') === 'cumprimento'
+                && ($c->recurso !== 'cumprimento' || ($fatos['responsavel'] ?? '') !== $c->ator) => 'escopo_invalido',
             $c->tipo === Tipo::Aceite => Aceite::motivo($c, $fatos),
             $c->tipo === Tipo::Elegibilidade => Elegibilidade::motivo($fatos, $c->instante->getTimestamp()),
             $c->tipo === Tipo::Troca && ($c->ator !== 'publico' || $c->recurso !== 'feira' || $c->revisao < 2
@@ -121,7 +124,8 @@ final readonly class Motor implements Avaliador
             Tipo::Incentivo => $c->simulacao ? Resultado::cotar($fatos, $p->bonus) : ['motivo'=>'sem_campanha','beneficio'=>0],
             Tipo::Aceite => ['intencao'=>$fatos['intencao'],'total'=>$fatos['termos']['total'],'pacotes'=>$fatos['termos']['pacotes'],
                 'lote'=>$fatos['termos']['lote']],
-            Tipo::Resultado => Resultado::comparar($fatos, $p->bonus),
+            Tipo::Conciliacao => Conciliacao::efeito($fatos),
+            Tipo::Resultado => ($fatos['modo'] ?? '') === 'cumprimento' ? Resultado::cumprimento($fatos) : Resultado::comparar($fatos, $p->bonus),
         };
         $expira = min($p->fim, $c->instante->getTimestamp() + 300);
         $id = hash('sha256', json_encode([self::VERSAO, $c, $valores, $motivo], JSON_THROW_ON_ERROR));

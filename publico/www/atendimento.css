@@ -17,3 +17,8 @@
 #termos dt { font-weight: 650 }
 #termos dd { margin: 0 }
 button:disabled { opacity: .68; cursor: wait }
+#retirada-pedido { border: 1px solid var(--borda); border-radius: 12px; padding: 16px; margin: 16px 0; overflow-wrap: anywhere }
+#retirada-pedido > p { margin: 8px 0 }
+#retirada-pedido details { margin-top: 12px }
+#historico-pedido { padding-left: 24px }
+#historico-pedido li { margin-top: 7px }

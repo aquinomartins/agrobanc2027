@@ -10,6 +10,8 @@ use Agrobanc\Nucleo\{Motor, Politica, Tipo};
 use DateTimeImmutable;
 
 require_once __DIR__ . '/../Feira/Entrada.php';
+require_once __DIR__ . '/Retirada.php';
+require_once __DIR__ . '/Indicadores.php';
 
 final class RevisaoPedido extends \RuntimeException
 {
@@ -21,11 +23,15 @@ final class RevisaoPedido extends \RuntimeException
 
 trait Modulo
 {
-    private const PEDIDOS = ['pedidoRevisar','pedidoConsultar','pedidoConfirmar','pedidosListar','pedidoAuditar'];
+    use Retirada, Indicadores;
+
+    private const PEDIDOS = ['pedidoRevisar','pedidoConsultar','pedidoConfirmar','pedidosListar','pedidoAuditar','pedidoTransicao','pedidoIndicadores'];
 
     private const INTENCAO = 'SELECT HEX(i.id) AS intencao, i.termos, LOWER(HEX(i.resumo)) AS resumo,
         UNIX_TIMESTAMP(i.expira) AS validade, LOWER(HEX(i.solicitacao)) AS solicitacao,
-        HEX(p.id) AS pedido, p.criado, p.numero FROM agb_intencao i LEFT JOIN agb_pedido p ON p.intencao=i.id';
+        HEX(p.id) AS pedido, p.criado, p.numero, ap.fase, ap.pagamento, ap.versao
+        FROM agb_intencao i LEFT JOIN agb_pedido p ON p.intencao=i.id
+        LEFT JOIN agb_andamento_pedido ap ON ap.pedido=p.id';
 
     private function resumoCompra(array $termos): string
     {
@@ -58,8 +64,9 @@ trait Modulo
 
     private static function mostrarIntencao(array $linha): array
     {
-        return array_intersect_key($linha, array_flip(['intencao','pedido','resumo','validade','criado']))
+        $dados = array_intersect_key($linha, array_flip(['intencao','pedido','resumo','validade','criado']))
             + ['termos' => json_decode($linha['termos'], true, 16, JSON_THROW_ON_ERROR)];
+        return $linha['pedido'] ? $dados + ['fase'=>$linha['fase'],'pagamento'=>$linha['pagamento'],'versao'=>$linha['versao']] : $dados;
     }
 
     private function revisarPedido(array $dados, string $comprador): array
@@ -141,8 +148,11 @@ trait Modulo
         $this->exigir($this->sql('UPDATE agb_estoque SET comprometido=comprometido+? WHERE lote=UNHEX(?) AND saldo-comprometido>=?',
             [$pacotes,$lote,$pacotes])->rowCount() === 1, 409, 'saldoCotacao');
         $this->sql('INSERT INTO agb_compromisso (pedido,lote,pacotes) VALUES (UNHEX(?),UNHEX(?),?)', [$pedido,$lote,$pacotes]);
-        $this->sql("INSERT INTO agb_evento_pedido (id,pedido,tipo) VALUES (UNHEX(?),UNHEX(?),'pedido_confirmado')",
-            [bin2hex(random_bytes(16)),$pedido]);
+        $this->sql('INSERT INTO agb_andamento_pedido (pedido) VALUES (UNHEX(?))',[$pedido]);
+        $this->enfileirarPedido($pedido,'pedido_confirmado');
+        $linha['fase'] = 'confirmado';
+        $linha['pagamento'] = 'pendente';
+        $linha['versao'] = 1;
         $linha['pedido'] = $pedido;
         $linha['criado'] = $this->sql('SELECT criado FROM agb_pedido WHERE id=UNHEX(?)', [$pedido])->fetchColumn();
         return self::mostrarIntencao($linha);
@@ -154,6 +164,9 @@ trait Modulo
         if ($acao === 'pedidoRevisar') {
             return $this->revisarPedido($dados,$comprador);
         }
+        if ($acao === 'pedidoIndicadores') {
+            return $this->indicadoresPedido($dados);
+        }
         if ($acao === 'pedidoAuditar') {
             $op = $this->operador();
             $this->permitir('pedidoAuditar', $op['papel'] ?? '', 'administracao', '', $this->elevado($op));
@@ -164,7 +177,7 @@ trait Modulo
             $this->exigir((bool)$r, 404, 'ausente');
             $d = Motor::reproduzir($r['memoria'],$r['decisao']);
             return compact('pedido') + ['aceite'=>$d, 'incentivo'=>Motor::reproduzir($r['memoria_incentivo'],$r['incentivo']),
-                'origem'=>$r['origem'], 'comparacao'=>$r['comparacao']];
+                'origem'=>$r['origem'], 'comparacao'=>$r['comparacao'], 'transicoes'=>$this->auditarRetirada($pedido)];
         }
         $banca = isset($dados['banca']) ? $this->idAtendimento($dados, 'banca') : null;
         if ($banca !== null) {
@@ -186,6 +199,11 @@ trait Modulo
         // A identificação no início da transação mantém bloqueada a conta compradora.
         $linha = $this->sql(self::INTENCAO . " WHERE i.id=UNHEX(?) AND $where", [$intencao,$titular])->fetch();
         $this->exigir((bool)$linha, 404, 'ausente');
-        return $acao === 'pedidoConfirmar' ? $this->confirmarPedido($dados,$linha,$comprador) : self::mostrarIntencao($linha);
+        $lado = $banca ? 'banca' : 'comprador';
+        return match ($acao) {
+            'pedidoConfirmar' => $this->confirmarPedido($dados,$linha,$comprador),
+            'pedidoTransicao' => $this->operarRetirada($dados,$linha,$lado),
+            default => $this->projetarRetirada($linha,$lado),
+        };
     }
 }

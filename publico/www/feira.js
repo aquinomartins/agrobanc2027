@@ -90,6 +90,8 @@ async function trocar(secao, lado) {
 }
 
 document.addEventListener('click', async e => {
+    const comparador = e.target.closest('.produto h2 a,.analise-link');
+    if (comparador && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) navegacaoFeira.gravar(comparador.closest('[data-par]'));
     const b = e.target.closest('[data-trocar],[data-abrir],[data-detalhe-pos],[data-filtro]');
     if (!b || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (b.hasAttribute('data-filtro')) {
@@ -112,6 +114,7 @@ document.addEventListener('click', async e => {
             return;
         }
         if (!r.ok) throw Error();
+        if (secao) navegacaoFeira.gravar(secao);
         eventoOferta(id,posicao,'abrir');
         location.assign(b.href);
     } catch { document.querySelector('#estado-feira').textContent = 'Conferência indisponível. Tente abrir a oferta novamente.'; }

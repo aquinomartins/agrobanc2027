@@ -16,7 +16,14 @@ function confirmarE072(array &$sessao, array $intencao, int $status = 200, array
 }
 
 $pdo->prepare('INSERT INTO agb_venda_direta VALUES (UNHEX(?),2)')->execute([$oferta]);
-$principalE072 = revisarE072($compradoraAuditoria,$oferta,['revisao'=>2]);
+$visitaAuditada = [];
+$parAuditado = apiFeira($visitaAuditada,'?q=acai&ordem=preco')['dados']['pares'][0];
+conferir(count($parAuditado['itens']) === 2 && in_array($oferta,array_column($parAuditado['itens'],'id'),true),
+    'duas bancas no início da venda auditada');
+$principalE072 = contaHttp($compradoraAuditoria,'pedidoRevisar',[
+    'oferta'=>$oferta,'revisao'=>2,'pacotes'=>1,'modalidade'=>'retirada','par'=>$parAuditado['id'],'chave'=>bin2hex(random_bytes(16)),
+],200,['cookieFeira'=>$visitaAuditada['cookie']]);
+conferir($principalE072['termos']['comparacao'] === $parAuditado['id'], 'venda auditada veio da comparação');
 $pedidoAuditoria = confirmarE072($compradoraAuditoria,$principalE072);
 conferir($pedidoAuditoria['pedido'] !== null, 'pedido para auditoria no ambiente principal de teste');
 
@@ -93,7 +100,7 @@ try {
     sort($status);
     conferir($status === [200,409], 'um compromisso para último pacote, respostas ' . implode(',',$status));
     conferir(confirmarE072($vencedora,$aceita) === $pedidoE072
-        && contaHttp($vencedora,'pedidoConsultar',['id'=>$aceita['intencao']]) === $pedidoE072, 'T15 recuperação após perder resposta');
+        && contaHttp($vencedora,'pedidoConsultar',['id'=>$aceita['intencao']])['pedido'] === $pedidoE072['pedido'], 'T15 recuperação após perder resposta');
     confirmarE072($vencedora,$aceita,409,['resumo'=>str_repeat('a',64)]);
     $contagem = $pdo->query('SELECT (SELECT COUNT(*) FROM agb_pedido), (SELECT COUNT(*) FROM agb_compromisso),
         (SELECT COUNT(*) FROM agb_evento_pedido WHERE processado IS NULL)')->fetch(PDO::FETCH_NUM);

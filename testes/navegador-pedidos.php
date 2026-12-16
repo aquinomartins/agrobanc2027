@@ -40,6 +40,7 @@ try {
     aguardar(fn()=>js("return document.querySelector('#titulo-pedido')?.textContent==='Pedido confirmado'"),'pedido encontrado pela banca');
     conferir(js("return document.querySelector('#confirmar-pedido').hidden && document.documentElement.scrollWidth<=innerWidth"),
         'banca consulta os termos aceitos');
+    require __DIR__ . '/navegador-retiradas.php';
     echo "OK · E07.2 Chromium · revisão, duplo toque, resposta perdida, histórico do comprador e caixa da banca.\n";
 } finally {
     configEnsaio('Feira',$leitura);

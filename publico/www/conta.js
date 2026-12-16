@@ -2,6 +2,7 @@
 const tela = document.querySelector('#conteudo');
 const aviso = document.querySelector('#aviso');
 const mensagens = {
+    janelaAmpla: 'Reduza o período da consulta.',
     saldoComprometido: 'Este ajuste deixaria o estoque abaixo dos pacotes comprometidos.',
     condicoes: 'Confira a habilitação da banca e da região, a foto, o prazo e o saldo para publicação.',
     imagem: 'Use uma foto JPEG, PNG ou WebP válida, com até 4 MB.',
@@ -202,6 +203,22 @@ async function painel(funcao) {
         ], async d => {
             decisaoPedido.textContent = JSON.stringify(await api('pedidoAuditar',d), null, 2);
         }), decisaoPedido);
+        const indicadores = elemento('div');
+        indicadores.setAttribute('aria-live','polite');
+        tela.append(formCatalogo('Apurar compras por período', [
+            controle('Início do período', 'inicio', {tipo:'date'}),
+            controle('Último dia do período', 'fim', {tipo:'date'}),
+        ], async d => {
+            const {resultado:r} = await api('pedidoIndicadores',d);
+            indicadores.replaceChildren();
+            for (const [rotulo, valor] of [['Pedidos confirmados',r.confirmados],['Compras cumpridas',r.cumpridos],
+                ['Compradores distintos atendidos',r.atendidos],['Pedidos pendentes',r.pendentes],
+                ['Cancelados',r.cancelados],['Estornos integrais',r.estornados],['Saídas por venda externa',r.vendasExternas],
+                ['Origem direta',r.origens.direta],['Origem em comparação',r.origens.comparacao],['Origem indeterminada',r.origens.indeterminada],
+                ['Participação compradora',r.participacao ? (100*r.participacao[0]/r.participacao[1]).toLocaleString('pt-BR')+'%' : 'Sem dados de elegibilidade']]) {
+                item(indicadores, rotulo + ' · ' + valor);
+            }
+        }), indicadores);
     }
     if (!acao) {
         tela.append(elemento('p', 'Não há operações disponíveis para esta função nesta etapa.'));
