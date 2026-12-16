@@ -11,7 +11,7 @@ function acionarRetiradaNavegador(string $acao, string $titulo, bool $dialogo = 
         aguardar(function () use ($sessao): bool {
             try { return is_string(driver("$sessao/alert/text",null,'GET')); } catch (RuntimeException) { return false; }
         },'diálogo da retirada');
-        driver("$sessao/alert/accept",[]);
+        driver("$sessao/alert/accept",(object)[]);
     } else {
         js("document.querySelector('[data-operacao=\"'+arguments[0]+'\"]').click()",[$acao]);
     }

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // WebDriver local via HTTP e JavaScript nativo. Perfil e CA exclusivos do ensaio.
-function driver(string $rota, ?array $corpo = null, string $metodo = 'POST'): mixed
+function driver(string $rota, array|object|null $corpo = null, string $metodo = 'POST'): mixed
 {
     global $portaDriver;
     $payload = $corpo === null ? '' : json_encode($corpo, JSON_THROW_ON_ERROR);
