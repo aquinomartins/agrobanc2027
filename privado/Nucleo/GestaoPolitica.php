@@ -14,7 +14,7 @@ final class GestaoPolitica
         $alvo = $f['versao'];
         $valida = $f['fim'] > $c->instante->getTimestamp();
         $integra = $f['conteudoIntegro'];
-        $aprovada = $integra && $f['assinaturaValida'];
+        $aprovada = $integra && ($f['assinaturaValida'] ?? false) === true;
         return match ([$f['papel'],$f['operacao']]) {
             ['mecanismo_autor','criar'] => $valida && $integra ? 'calculado' : 'versaoInvalida',
             ['mecanismo_analista','ensaiar'] => $valida && $integra && !$f['ensaiada'] ? 'calculado' : 'versaoInvalida',

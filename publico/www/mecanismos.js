@@ -72,7 +72,7 @@ async function salvar(dados) {
 function resultado(bloco, titulo, d) {
     const nomes = {menor:'Menor preço',normal:'Retirada no horário normal',antecipada:'Retirada antecipada'};
     bloco.append(el('h4',titulo),el('p','D05 · '+d.D05.ordem.map(id=>nomes[id]).join(' → ')),
-        el('p','D08 · Benefício fictício de '+moeda.format(d.D08.beneficio/100)+' · '+d.D08.motivo));
+        el('p','D08 · Benefício fictício de '+moeda.format(d.D08.beneficio/100)+' em uma compra de R$ 10,00.'));
 }
 
 function limites(v) {
