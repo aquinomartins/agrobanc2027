@@ -19,12 +19,55 @@ conferir(js("return document.querySelector('#nome-banca').textContent==='Feira d
     document.documentElement.scrollWidth <= innerWidth"),'banca própria e publicação responsiva');
 conferir(js("return !!document.querySelector('#publicacao input[name=foto]:not([capture])')"),'galeria disponível ao lado da câmera');
 
-$fotoDireta = driver("$sessao/element",['using'=>'css selector','value'=>'#publicacao input[name=camera][capture]']);
-$seletorDireta = array_values($fotoDireta)[0];
-driver("$sessao/element/$seletorDireta/value",['text'=>realpath(__DIR__ . '/recursos/ovos.webp')]);
-js("const f=document.querySelector('#publicacao');f.elements.nomeProduto.value='Ovos da feira direta';
-    f.elements.preco.value='12,50';f.elements.conteudo.value='12';f.requestSubmit()");
+passoConta(<<<'JS'
+    const original=window.fetch.bind(window);
+    const envios=window.enviosDeTeste=[];
+    window.fetch=async(url,opcoes)=>{
+        if(url!=='acesso.php?foto=1') return original(url,opcoes);
+        envios.push(opcoes.body);
+        if(new TextEncoder().encode(opcoes.body).length>64000){
+            return new Response('<h1>Limite de envio</h1>',{status:413});
+        }
+        const resposta=await original(url,opcoes);
+        if(envios.length===2 && resposta.ok) throw new TypeError('Resposta perdida no ensaio');
+        return resposta;
+    };
+    const f=document.querySelector('#publicacao');
+    const canvas=document.createElement('canvas');
+    canvas.width=1024;
+    canvas.height=768;
+    const contexto=canvas.getContext('2d');
+    const pixels=contexto.createImageData(canvas.width,canvas.height);
+    let cor=1;
+    for(let i=0;i<pixels.data.length;i+=4){
+        cor^=cor<<13;
+        cor^=cor>>>17;
+        cor^=cor<<5;
+        pixels.data.set([cor&255,(cor>>>8)&255,(cor>>>16)&255,255],i);
+    }
+    contexto.putImageData(pixels,0,0);
+    const foto=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if(foto.size<=1000000 || foto.size>4000000) throw new Error('PNG de teste fora da faixa');
+    const selecao=new DataTransfer();
+    selecao.items.add(new File([foto],'foto-da-camera.png',{type:foto.type}));
+    f.elements.camera.files=selecao.files;
+    f.elements.camera.dispatchEvent(new Event('change'));
+    f.elements.nomeProduto.value='Ovos da feira direta';
+    f.elements.preco.value='12,50';
+    f.elements.conteudo.value='12';
+    f.requestSubmit();
+    JS);
+aguardar(fn()=>js("return window.enviosDeTeste.length===2 &&
+    document.querySelector('#estado-publicacao').textContent.includes('Tente novamente com os mesmos dados')"),
+    'HTTP 413 repete com foto menor e o ensaio perde a resposta da publicação');
+js("document.querySelector('#publicacao').requestSubmit()");
 aguardar(fn()=>js("return document.querySelector('#estado-publicacao').textContent==='Oferta publicada.'"),'publicação completa pelo navegador');
+conferir(js("const [inicial,reduzido,repetido]=window.enviosDeTeste;
+    return window.enviosDeTeste.length===3 && inicial.length<485000 && reduzido.length<=64000 && reduzido===repetido &&
+        JSON.parse(inicial).chaveEnvio===JSON.parse(reduzido).chaveEnvio"),'compressão e reenvio preservam a chave de publicação');
+conferir($pdo->query("SELECT COUNT(*) FROM agb_oferta o JOIN agb_lote l ON l.id=o.lote_id
+    JOIN agb_produto p ON p.id=l.produto_id WHERE p.nome='Ovos da feira direta'")->fetchColumn()===1,
+    'reenvio após resposta perdida publica uma única oferta');
 js("document.querySelector('#resultado-publicacao a').click()");
 aguardar(fn()=>js("return !!document.querySelector('article:target') &&
     Array.from(document.querySelectorAll('article:target a')).some(a=>a.textContent==='Comprar para retirada')"),

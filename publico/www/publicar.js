@@ -6,23 +6,30 @@ const entrar = document.querySelector('#entrar-publicacao');
 const previa = document.querySelector('#previa-publicacao');
 const enviar = formulario.querySelector('button');
 const campos = formulario.elements;
+const limiteOriginal = 4000000;
+const limiteFoto = 360000;
+const limiteFotoReduzida = 40000;
 let csrf = '';
 let fotoURL;
-let arquivo;
-let conteudoAnterior;
-let chave;
+let envio;
 
 const erros = {
     sessao:'Entre para publicar na sua banca.',
+    csrf:'Sua sessão mudou. Entre novamente para publicar.',
     negado:'A publicação está indisponível para esta conta.',
     condicoes:'Confira o estoque, o prazo e a situação da banca.',
     datas:'Confira a janela de retirada e escolha um horário futuro.',
     imagem:'Escolha uma foto JPEG, PNG ou WebP de até 4 MB.',
     imagemIndisponivel:'O servidor precisa do recurso de imagem WebP.',
     limiteImagens:'Sua banca atingiu o limite de fotos.',
+    formato:'O servidor não aceitou o formato do envio. Tente novamente com os mesmos dados.',
     campos:'Confira os campos da oferta.',
     alterado:'A oferta mudou. Atualize a página para continuar.',
-    limite:'Aguarde alguns minutos para publicar novamente.'
+    limite:'Aguarde alguns minutos para publicar novamente.',
+    publicacaoPermissoes:'A publicação está bloqueada pelas permissões do banco de dados. Informe a referência ao responsável pela instalação.',
+    publicacaoBanco:'A estrutura do banco de dados precisa ser conferida. Informe a referência ao responsável pela instalação.',
+    indisponivel:'A publicação está indisponível no servidor. Tente novamente com os mesmos dados.',
+    TimeoutError:'O servidor demorou para responder. Tente novamente com os mesmos dados.'
 };
 
 async function api(acao, dados = {}) {
@@ -31,14 +38,24 @@ async function api(acao, dados = {}) {
         method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
         body:JSON.stringify({acao,...dados}),signal:AbortSignal.timeout(20000)
     } : {cache:'no-store',signal:AbortSignal.timeout(12000)});
-    const json = await resposta.json();
-    csrf = json.csrf || csrf;
-    if (!resposta.ok) throw new Error(json.erro);
+    const json = await resposta.json().catch(() => null);
+    csrf = json?.csrf || csrf;
+    if (!resposta.ok || !json?.dados) {
+        const erro = new Error(json?.erro || 'resposta');
+        erro.status = resposta.status;
+        erro.ref = json?.ref || resposta.headers.get('X-Request-Id');
+        throw erro;
+    }
     return json.dados;
 }
 
 function informar(erro) {
-    estado.textContent = erros[erro.message] || 'Resposta indisponível. Tente novamente com os mesmos dados.';
+    const mensagem = erro.status === 413 ? 'A hospedagem recusou o tamanho do envio. Escolha uma foto menor.'
+        : Object.hasOwn(erros,erro.message) ? erros[erro.message]
+        : erro.status >= 400 ? `O servidor recusou o envio (HTTP ${erro.status}). Tente novamente com os mesmos dados.`
+        : 'Resposta indisponível. Tente novamente com os mesmos dados.';
+    const referencia = erro.status >= 500 && /^[a-f0-9]{24}$/.test(erro.ref) ? ` Referência ${erro.ref}.` : '';
+    estado.textContent = mensagem + referencia;
     entrar.hidden = !['sessao','csrf'].includes(erro.message);
 }
 
@@ -53,8 +70,29 @@ function diaDeBrasilia(instante) {
     return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(instante);
 }
 
+async function compactarFoto(foto, limite) {
+    if (foto.size <= limite) return foto;
+    const imagem = await createImageBitmap(foto).catch(() => { throw new Error('imagem'); });
+    try {
+        const canvas = document.createElement('canvas');
+        const contexto = canvas.getContext('2d');
+        let escala = Math.min(1,1280/Math.max(imagem.width,imagem.height));
+        for (let tentativa = 0; tentativa < 6; tentativa++) {
+            canvas.width = Math.max(1,Math.round(imagem.width*escala));
+            canvas.height = Math.max(1,Math.round(imagem.height*escala));
+            contexto.drawImage(imagem,0,0,canvas.width,canvas.height);
+            const reduzida = await new Promise(resolve => canvas.toBlob(resolve,'image/webp',0.82));
+            if (!reduzida?.size) break;
+            if (reduzida.size <= limite) return reduzida;
+            escala *= Math.min(0.85,Math.sqrt(limite/reduzida.size)*0.93);
+        }
+        throw new Error('imagem');
+    } finally {
+        imagem.close();
+    }
+}
+
 function lerFoto(foto) {
-    if (!foto || foto.size < 1 || foto.size > 4000000) return Promise.reject(new Error('imagem'));
     return new Promise((resolve,reject) => {
         const leitor = new FileReader();
         leitor.onload = () => resolve(leitor.result.split(',')[1]);
@@ -71,7 +109,7 @@ for (const entrada of [campos.camera,campos.foto]) {
         const outra = entrada === campos.camera ? campos.foto : campos.camera;
         outra.value = '';
         if (fotoURL) URL.revokeObjectURL(fotoURL);
-        previa.hidden = foto.size > 4000000;
+        previa.hidden = foto.size > limiteOriginal;
         if (!previa.hidden) {
             fotoURL = URL.createObjectURL(foto);
             previa.src = fotoURL;
@@ -83,18 +121,31 @@ formulario.addEventListener('submit', async evento => {
     evento.preventDefault();
     if (enviar.disabled) return;
     enviar.disabled = true;
-    estado.textContent = 'Publicando…';
+    estado.textContent = 'Preparando foto…';
     try {
-        const {foto,camera,venda,...dados} = Object.fromEntries(new FormData(formulario));
-        const base64 = await lerFoto(camera.size ? camera : foto);
+        const {venda,...dados} = Object.fromEntries(new FormData(formulario));
+        delete dados.foto;
+        delete dados.camera;
+        const foto = campos.camera.files[0] || campos.foto.files[0];
+        if (!foto?.size || foto.size > limiteOriginal) throw new Error('imagem');
         const texto = JSON.stringify([dados,venda]);
-        if (texto !== conteudoAnterior || base64 !== arquivo) chave = crypto.randomUUID().replaceAll('-','');
-        conteudoAnterior = texto;
-        arquivo = base64;
-        const oferta = await api('publicarProduto',{
+        if (envio?.foto !== foto || envio.texto !== texto) {
+            envio = {foto,texto,compactada:await compactarFoto(foto,limiteFoto),chave:crypto.randomUUID().replaceAll('-','')};
+        }
+        const publicar = async () => api('publicarProduto',{
             ...dados,limite:dados.inicio,modalidade:'retirada',compraDireta:venda === 'on' ? '1' : '0',
-            arquivo,chaveEnvio:chave
+            arquivo:await lerFoto(envio.compactada),chaveEnvio:envio.chave
         });
+        estado.textContent = 'Publicando…';
+        let oferta;
+        try {
+            oferta = await publicar();
+        } catch (erro) {
+            if (erro.status !== 413 || envio.compactada.size <= limiteFotoReduzida) throw erro;
+            estado.textContent = 'Enviando uma foto menor…';
+            envio.compactada = await compactarFoto(foto,limiteFotoReduzida);
+            oferta = await publicar();
+        }
         formulario.hidden = true;
         estado.tabIndex = -1;
         estado.focus();
