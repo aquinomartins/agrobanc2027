@@ -180,3 +180,29 @@ h4 { margin: 4px 0; font-size: 1rem }
 .loja-oferta .fala { margin: 0 }
 .loja-oferta [data-salvar] { justify-self: start }
 .loja-oferta:not(:target) .loja-fotos { max-width: 480px }
+.apenas-leitor { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pagina-feira .grade-feira { display: block; }
+.pagina-feira main { max-width: 45rem; }
+.pagina-feira .produto { display: block; }
+.pagina-feira .produto h2 { font-size: clamp(1.45rem,4vw,2rem); }
+.pagina-feira .produto h2 a { text-decoration: none; }
+.pagina-feira .produto h2 a:hover, .pagina-feira .produto h2 a:focus-visible { text-decoration: underline; }
+.pagina-feira .categorias-feira { grid-column: 1/-1; display: flex; flex-wrap: wrap; justify-content: start; padding: 0; gap: .5rem; }
+.categorias-feira button { min-height: 40px; color: var(--verde); background: white; border: 1px solid var(--borda); }
+.categorias-feira button[aria-pressed=true] { background: #deeee4; border-color: #75a287; }
+.pagina-feira article .acoes button { font-size: 1.2rem; padding-inline: .45rem; }
+.pagina-feira .nota-ordenacao { margin-block: .5rem; }
+.avatar-loja, .avatar-conta { display: inline-grid; place-items: center; border-radius: 50%; background: #d6ebcd; color: var(--verde); }
+.avatar-loja { width: 64px; height: 64px; font-size: 1.75rem; font-weight: 750; }
+.pagina-feira .busca .campo { grid-column: 1/-1; padding: 0 .6rem 0 .25rem; gap: .3rem; }
+.buscar-feira { display: grid; place-items: center; flex: none; min-width: 44px; padding: 0; color: var(--verde); background: transparent; }
+.buscar-feira:hover { background: #e4f1e7; }
+.pagina-feira .rapidos button::after {
+    content: ''; display: inline-block; width: .37rem; height: .37rem; margin: 0 .18rem .13rem .5rem;
+    border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg);
+}
+.acao-favorito {
+    display: inline-block; vertical-align: middle; width: 16px; height: 21px; background: currentColor;
+    clip-path: polygon(0 0,100% 0,100% 100%,50% 74%,0 100%,0 0,13% 12%,13% 78%,50% 59%,87% 78%,87% 12%,13% 12%);
+}
+[data-salvar][aria-pressed=true] .acao-favorito { clip-path: polygon(0 0,100% 0,100% 100%,50% 74%,0 100%); }

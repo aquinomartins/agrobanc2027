@@ -43,7 +43,8 @@ async function trocar(secao, lado) {
     const valido = () => geracao === minha && secao.isConnected && secao.dataset.par === dados.id;
     const alvo = cards[dados.posicao-1];
     const acionador = alvo.querySelector('[data-trocar]');
-    acionador.textContent = 'Trocando…';
+    const rotulo = acionador.textContent;
+    acionador.textContent = '…';
     alvo.setAttribute('aria-busy','true');
     try {
         const resposta = await fetch('feira.php', {method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)});
@@ -84,15 +85,15 @@ async function trocar(secao, lado) {
     } finally {
         operacao.ocupada = false;
         alvo.removeAttribute('aria-busy');
-        botao.textContent = 'Trocar';
-        acionador.textContent = 'Trocar';
+        botao.textContent = rotulo;
+        acionador.textContent = rotulo;
     }
 }
 
 document.addEventListener('click', async e => {
     const comparador = e.target.closest('.produto h2 a,.analise-link');
     if (comparador && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) navegacaoFeira.gravar(comparador.closest('[data-par]'));
-    const b = e.target.closest('[data-trocar],[data-abrir],[data-detalhe-pos],[data-filtro]');
+    const b = e.target.closest('[data-trocar],[data-abrir],[data-banca-abrir],[data-detalhe-pos],[data-filtro]');
     if (!b || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (b.hasAttribute('data-filtro')) {
         const campo = document.querySelector('[name="' + b.dataset.filtro + '"]');
@@ -160,7 +161,10 @@ document.addEventListener('submit', e => {
     e.preventDefault();
     const url = new URL(e.target.action);
     const dados = new FormData(e.target);
-    dados.set('ordem', e.submitter?.value || e.target.querySelector('.abas [aria-pressed=true]').value);
+    dados.set('ordem', e.submitter?.name === 'ordem' ? e.submitter.value : dados.get('ordemBase'));
+    dados.set('categoria', e.submitter?.name === 'categoria' ? e.submitter.value : dados.get('categoriaBase'));
+    dados.delete('ordemBase');
+    dados.delete('categoriaBase');
     url.search = new URLSearchParams(dados);
     filtrar(url);
 });

@@ -24,7 +24,6 @@ try {
     contaHttp($compradora, 'estado');
     contaHttp($compradora, 'cadastro', ['email' => $loginE06['email']]);
     contaHttp($compradora, 'confirmar', ['nome' => 'Compradora de teste','senha' => $loginE06['senha'],'codigo' => codigoCaixa()]);
-    contaHttp($compradora, 'entrar', $loginE06);
     contaHttp($visitante, 'estado');
     $q = '?q=acai&preferencia=sabado';
     $par = apiFeira($sessaoDescoberta, $q)['dados']['pares'][0];

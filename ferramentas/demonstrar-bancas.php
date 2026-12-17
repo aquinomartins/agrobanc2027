@@ -51,7 +51,7 @@ SET @e04_base_vazia = (
     AND NOT EXISTS (SELECT 1 FROM agb_banca)
     AND NOT EXISTS (SELECT 1 FROM agb_produto)
     AND NOT EXISTS (SELECT 1 FROM agb_conta)
-    AND NOT EXISTS (SELECT 1 FROM agb_regiao)
+    AND NOT EXISTS (SELECT 1 FROM agb_regiao WHERE id<>UNHEX('98679eb0a7f643f1a7c602d529cb4b03'))
 );
 SET @agora=UTC_TIMESTAMP(6);
 SET @sexta=DATE_ADD(UTC_DATE(), INTERVAL (7 + MOD(11 - WEEKDAY(UTC_DATE()), 7)) DAY) + INTERVAL 17 HOUR;
@@ -74,7 +74,7 @@ foreach ($vendedores as $slug => $nome) {
 }
 $tipos = [
     'acai' => ['Polpas de fruta', 'Polpa de açaí', 'g', 1000, 1, [['rita', 2300, true], ['ana', 1800, false], ['bia', 2100, false]]],
-    'ovos' => ['Ovos', 'Ovos caipiras', 'un', 12, 0, [['joao', 2000, true], ['lia', 1600, false], ['ines', 1800, false]]],
+    'ovos' => ['Ovos de demonstração', 'Ovos caipiras', 'un', 12, 0, [['joao', 2000, true], ['lia', 1600, false], ['ines', 1800, false]]],
     'pera' => ['Frutas frescas', 'Pera Williams', 'g', 1000, 0, [['rita', 2300, true], ['ana', 2500, false], ['joao', 2400, true]]],
 ];
 foreach ($tipos as $tipo => [$categoria, $nome, $unidade, $conteudo, $acucar, $ofertas]) {

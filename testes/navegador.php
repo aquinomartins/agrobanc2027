@@ -89,6 +89,7 @@ try {
     require __DIR__ . '/navegador-troca.php';
     require __DIR__ . '/navegador-atendimento.php';
     require __DIR__ . '/navegador-pedidos.php';
+    require __DIR__ . '/navegador-feira-direta.php';
 } finally {
     driver($sessao, null, 'DELETE');
 }

@@ -27,7 +27,6 @@ trait Permissoes
     {
         $id = $this->pessoa['id'];
         if ($acao === 'nome') {
-            $this->reautenticar($dados);
             $this->sql('UPDATE agb_conta SET nome=? WHERE id=?', [$this->campo($dados, 'nome', 80), $id]);
             return [];
         }
@@ -54,12 +53,9 @@ trait Permissoes
                 if ($acao !== 'perfil') {
                     $this->exigir($_SESSION['espaco'] === 'vendedor' && $_SESSION['banca'] === $banca);
                     if ($acao === 'renomear') {
-                        $this->reautenticar($dados);
                         $this->decidirCatalogo('banca');
                         $nome = $this->campo($dados, 'nome', 80);
-                        if ($this->sql('UPDATE agb_banca SET nome=? WHERE id=UNHEX(?)', [$nome, $banca])->rowCount() > 0) {
-                            $this->revisarPerfil($banca);
-                        }
+                        $this->sql('UPDATE agb_banca SET nome=? WHERE id=UNHEX(?)', [$nome, $banca]);
                         return [];
                     }
                     return $membro;

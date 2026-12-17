@@ -61,6 +61,7 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <section class="loja-titulo">
 <?php if ($loja && $loja['avatar']): ?>
 <img src="foto.php?uso=avatar&amp;id=<?= $id ?>" width="80" height="80" alt="">
+<?php elseif ($loja): ?><span class="avatar-loja" aria-hidden="true"><?= h(mb_substr($loja['nome'],0,1)) ?></span>
 <?php endif ?>
 <div><h1><?= $titulo ?></h1>
 <?php if ($loja): ?><p><?= h($loja['regiao']) ?></p><button type="button" data-seguir="<?= strtoupper($id) ?>" aria-pressed="false">Acompanhar banca</button><?php endif ?></div>
@@ -90,8 +91,8 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <p><strong>Prazo do pedido</strong> <?= retirada($o['limite']) ?></p>
 <?php if ($o['modalidade'] === 'entrega_a_combinar'): ?><p>Entrega a combinar, com cotação pendente.</p><?php endif ?>
 <div class="acoes-loja">
-<a class="cta" href="atendimento.php?oferta=<?= $o['id'] ?>">Conversar com <?= $titulo ?></a>
-<a href="atendimento.php?cotacao=1&amp;oferta=<?= $o['id'] ?>&amp;rev=<?= $o['revisao'] ?>&amp;loja=<?= $o['banca'] ?><?= $parValido && $selecionada === $o['id'] ? '&amp;par=' . $par : '' ?>">Calcular cotação</a>
+<a <?= $o['compra_direta'] ? '' : 'class="cta"' ?> href="atendimento.php?oferta=<?= $o['id'] ?>">Conversar com <?= $titulo ?></a>
+<a <?= $o['compra_direta'] ? 'class="cta"' : '' ?> href="atendimento.php?cotacao=1&amp;oferta=<?= $o['id'] ?>&amp;rev=<?= $o['revisao'] ?>&amp;loja=<?= $o['banca'] ?><?= $parValido && $selecionada === $o['id'] ? '&amp;par=' . $par : '' ?>"><?= $o['compra_direta'] ? 'Comprar para retirada' : 'Calcular cotação' ?></a>
 </div>
 </article>
 <?php endforeach ?>

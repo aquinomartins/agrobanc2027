@@ -22,7 +22,9 @@ const pessoal = (() => {
             const salvar = b.hasAttribute('data-salvar');
             const marcado = salvar ? favoritos.some(o => o.id === b.dataset.salvar) : bancas.some(o => o.id === b.dataset.seguir);
             b.setAttribute('aria-pressed', String(marcado));
-            b.textContent = salvar ? (marcado ? 'Salvo' : 'Salvar') : (marcado ? 'Deixar de acompanhar' : 'Acompanhar banca');
+            if (!b.querySelector('.acao-favorito')) {
+                b.textContent = salvar ? (marcado ? 'Salvo' : 'Salvar') : (marcado ? 'Deixar de acompanhar' : 'Acompanhar banca');
+            }
             if (salvar) b.setAttribute('aria-label', (marcado ? 'Remover dos favoritos' : 'Salvar oferta') +
                 (b.closest('article')?.querySelector('.dados span') ? ' · ' + b.closest('article').querySelector('.dados span').textContent.trim() : ''));
         }

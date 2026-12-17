@@ -256,20 +256,28 @@ async function atualizar(inicial = false) {
         const novo = acao === 'confirmar';
         abrir(novo ? 'Concluir cadastro' : 'Redefinir senha');
         tela.append(formulario(novo ? 'Verificar e criar conta' : 'Redefinir senha', novo ? ['nome', 'nova'] : ['nova'],
-            d => salvar(acao, {codigo, nome: d.nome, senha: d.nova}, 'Tudo certo. Entre com sua senha.')), botao('Voltar', entrada));
+            d => salvar(acao, {codigo, nome: d.nome, senha: d.nova}, novo ? 'Sua conta e sua banca estão prontas.' : 'Senha redefinida. Entre com a nova senha.')), botao('Voltar', entrada));
         return;
     }
     if (!conta.nome) return entrada();
     if (new URLSearchParams(location.search).get('voltar') === 'feira') {
         const destino = new URL(sessionStorage.getItem('agrobanc-retorno') || 'index.php', location.href);
         sessionStorage.removeItem('agrobanc-retorno');
-        if (destino.origin === location.origin && ['index.php','loja.php','atendimento.php','pedido.php','suporte.php',''].includes(destino.pathname.split('/').pop())) {
+        if (destino.origin === location.origin && ['index.php','loja.php','atendimento.php','pedido.php','suporte.php','publicar.php','avisos.php',''].includes(destino.pathname.split('/').pop())) {
             location.replace(destino.href);
             return;
         }
     }
     abrir(conta.nome);
-    tela.append(elemento('p', conta.email), elemento('small', 'Espaço atual · ' + conta.espaco));
+    const icone = elemento('span',conta.nome.trim().slice(0,1).toLocaleUpperCase('pt-BR'),'avatar-conta');
+    icone.setAttribute('aria-hidden','true');
+    tela.querySelector('h1').before(icone);
+    tela.append(elemento('p', conta.email));
+    if (conta.bancaPropria) {
+        const publicar = elemento('a','Publicar produto','cta');
+        publicar.href = 'publicar.php';
+        tela.append(publicar);
+    }
     if (conta.espaco === 'comprador') {
         const conversas = elemento('a', 'Minhas conversas');
         conversas.href = 'atendimento.php';
@@ -294,9 +302,6 @@ async function atualizar(inicial = false) {
             tela.append(botao('Minha banca · ' + b.nome, () => salvar('perfil', {espaco: 'vendedor', banca: b.id}, '')));
         }
     }
-    if (conta.espaco === 'comprador' && !conta.bancas.length && conta.regioes?.length) {
-        solicitarMinhaBanca();
-    }
     tela.append(botao('Sair', () => salvar('sair', {}, 'Sessão encerrada.')));
     if (conta.funcao) {
         await painel(conta.funcao);
@@ -309,17 +314,19 @@ async function atualizar(inicial = false) {
             ' · Última atividade ' + r.visto + ' UTC');
         if (!r.atual) bloco.append(formulario('Encerrar sessão', ['senha'], d => salvar('revogar', {...d, id: r.id})));
     }
-    const chaves = secao('Chaves de acesso');
-    for (const r of conta.chaves) {
-        item(chaves, r.nome + ' · ' + (r.uso ? 'Último uso ' + r.uso + ' UTC' : 'Sem uso') + ' · ' + r.id)
-            .append(formulario('Remover chave', ['senha'], d => salvar('remover', {...d, id: r.id})));
+    if (conta.chavesAtivas) {
+        const chaves = secao('Chaves de acesso');
+        for (const r of conta.chaves) {
+            item(chaves, r.nome + ' · ' + (r.uso ? 'Último uso ' + r.uso + ' UTC' : 'Sem uso') + ' · ' + r.id)
+                .append(formulario('Remover chave', ['senha'], d => salvar('remover', {...d, id: r.id})));
+        }
+        if (conta.chavesAtivas && suporta) {
+            chaves.append(elemento('p', 'Use o rosto, a digital ou o PIN do seu aparelho.'),
+                formulario('Adicionar chave', ['apelido', 'senha'], d => chave('registrar', d)));
+        } else chaves.append(elemento('p', 'Registro de chaves indisponível neste ambiente.'));
     }
-    if (conta.chavesAtivas && suporta) {
-        chaves.append(elemento('p', 'Use o rosto, a digital ou o PIN do seu aparelho.'),
-            formulario('Adicionar chave', ['apelido', 'senha'], d => chave('registrar', d)));
-    } else chaves.append(elemento('p', 'Registro de chaves indisponível neste ambiente.'));
     const dados = secao('Dados e solicitações');
-    dados.append(formulario('Atualizar nome', ['nome', 'senha'], d => salvar('nome', d)));
+    dados.append(formulario('Atualizar nome', ['nome'], d => salvar('nome', d)));
     const f = formulario('Enviar solicitação', ['senha'], d => salvar('solicitar', d, 'Protocolo registrado. Consulte Dados e solicitações.'));
     const tipos = elemento('select');
     tipos.name = 'tipo';

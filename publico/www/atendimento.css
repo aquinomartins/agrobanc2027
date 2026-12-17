@@ -36,3 +36,17 @@ button:disabled { opacity: .68; cursor: wait }
 .painel-avisos small { display: block; margin: .25rem 0; }
 .painel-avisos dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1rem; max-width: 32rem; }
 .painel-avisos dd { margin: 0; }
+.publicacao { max-width: 44rem; }
+.publicacao #nome-banca { margin: .4rem 0 1rem; color: var(--verde); font-weight: 650; }
+.publicacao form:not([hidden]), .publicacao details { display: grid; gap: .85rem; }
+.publicacao details:not([open]) { display: block; }
+.publicacao :is(input,select):not([type=checkbox]) {
+    display: block; width: 100%; min-height: 44px; margin: .2rem 0; padding: .55rem;
+    border: 1px solid var(--borda); border-radius: .6rem; background: white;
+}
+.publicacao-linha { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; }
+.publicacao label { min-width: 0; }
+.publicacao-opcao { display: flex; gap: .5rem; align-items: center; }
+.publicacao-opcao input { width: auto; }
+#previa-publicacao { border-radius: .75rem; object-fit: cover; }
+@media (max-width: 420px) { .publicacao-linha:has([type=datetime-local]) { grid-template-columns: 1fr; } }

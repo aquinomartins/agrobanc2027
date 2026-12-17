@@ -36,8 +36,13 @@ final readonly class Comparacoes
     private static function item(array $linha, array $calculo): array
     {
         return array_intersect_key($linha, array_flip(['id', 'banca', 'produto', 'vendedor', 'nome', 'unidade',
-            'conteudo', 'preco', 'revisao', 'regiao_id', 'regiao', 'variedade', 'embalagem', 'acucar', 'ponto',
+            'conteudo', 'preco', 'revisao', 'regiao_id', 'regiao', 'categoria_id', 'categoria', 'variedade', 'embalagem', 'acucar', 'ponto',
             'modalidade', 'ate', 'limite', 'retirada', 'minimo', 'recado', 'capa', 'segunda'])) + $calculo;
+    }
+
+    public function categorias(): array
+    {
+        return $this->catalogo->categorias();
     }
 
     public function regioes(): array

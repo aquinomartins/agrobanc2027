@@ -29,7 +29,6 @@ $contaModeracao = ['email' => $mailModeracao, 'senha' => chaveCatalogo()];
 contaHttp($m, 'estado');
 contaHttp($m, 'cadastro', ['email' => $mailModeracao]);
 contaHttp($m, 'confirmar', ['codigo' => codigoCaixa(), 'nome' => 'Moderação'] + $contaModeracao);
-contaHttp($m, 'entrar', $contaModeracao);
 mudarCatalogo($m, 'regiao', ['nome' => 'Região proibida'], 403);
 
 // A prova WebAuthn da E03 é exercitada separadamente no Chromium. A sessão deste caso de integração
@@ -61,7 +60,7 @@ $bancaE04 = mudarCatalogo($feirante, 'bancaSolicitar', ['regiao' => $regiaoE04,
 $perfilE04 = ['banca' => $bancaE04, 'espaco' => 'vendedor'];
 contaHttp($feirante, 'perfil', $perfilE04);
 $painelE04 = contaHttp($feirante, 'bancaPainel', $perfilE04);
-conferir($painelE04['perfil']['estado'] === 'pendente', 'banca precisa aprovar');
+conferir($painelE04['perfil']['estado'] === 'habilitada', 'banca começa habilitada');
 mudarCatalogo($feirante, 'bancaEstado', ['id' => $bancaE04, 'estado' => 'habilitada'], 403);
 mudarCatalogo($feirante, 'foto', ['banca' => $bancaE04, 'arquivo' => base64_encode('<?php echo 1;')], 422);
 $webpOriginal = file_get_contents(__DIR__ . '/recursos/pera.webp');
@@ -82,6 +81,7 @@ $novaE04 = mudarCatalogo($feirante, 'ofertaNova', $termosE04);
 conferir(mudarCatalogo($feirante, 'ofertaNova', $termosE04) === $novaE04, 'repetição preserva lote');
 mudarCatalogo($feirante, 'ofertaNova', ['preco' => '20'] + $termosE04, 409);
 $publicar = ['banca' => $bancaE04, 'oferta' => $novaE04['id'], 'revisao' => 1];
+mudarCatalogo($m, 'bancaEstado', ['id' => $bancaE04, 'estado' => 'suspensa']);
 mudarCatalogo($feirante, 'ofertaPublicar', $publicar, 422);
 fotoCatalogo('capa', $novaE04['id'], 404);
 mudarCatalogo($m, 'bancaEstado', ['id' => $bancaE04, 'estado' => 'habilitada']);
