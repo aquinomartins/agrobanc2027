@@ -63,6 +63,7 @@ foreach (['agb_publicacao','agb_oferta_revisao','agb_oferta','agb_lote','agb_pro
     $pdo->exec("GRANT SELECT ON ensaio_ficticio.$tabela TO feira@localhost");
 }
 $pdo->exec("GRANT SELECT, INSERT, UPDATE ON ensaio_ficticio.agb_descoberta TO feira@localhost");
+$pdo->exec('GRANT SELECT, INSERT, UPDATE(zero,uma,varias,sem_estoque) ON ensaio_ficticio.agb_busca_abastecimento TO feira@localhost');
 $pdo->exec("GRANT SELECT, INSERT ON ensaio_ficticio.agb_troca TO feira@localhost");
 foreach (['agb_comparacao','agb_exposicao'] as $tabela) {
     $pdo->exec("GRANT SELECT, INSERT ON ensaio_ficticio.$tabela TO feira@localhost");

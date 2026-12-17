@@ -7,11 +7,14 @@ use Agrobanc\Nucleo\{Motor, Politica, Tipo};
 use DateTimeImmutable;
 
 require_once __DIR__ . '/Processador.php';
+require_once __DIR__ . '/ResultadosOperacao.php';
 
 trait Modulo
 {
+    use ResultadosOperacao;
+
     private const AVISOS = ['avisosListar','avisoLer','alertasListar','alertaSalvar','alertaEstado',
-        'regiaoPreferida','avisosOperacao','avisosProcessar','agendaBanca','resultadosBanca','resultadosComprador'];
+        'regiaoPreferida','avisosOperacao','avisosProcessar','agendaBanca','resultadosBanca','resultadosComprador','resultadosOperacao'];
 
     private function preferenciasAviso(string $conta): array
     {
@@ -134,6 +137,11 @@ trait Modulo
     private function operarAvisos(string $acao, array $dados): array
     {
         $conta = $this->pessoa['id'];
+        if ($acao === 'resultadosOperacao') {
+            $op = $this->operador();
+            $this->permitir($acao,$op['papel'] ?? '','administracao','',$this->elevado($op));
+            return $this->resultadosOperacao($dados);
+        }
         if (in_array($acao,['avisosOperacao','avisosProcessar'],true)) {
             $op = $this->operador();
             $this->permitir('operarAvisos',$op['papel'] ?? '','administracao','',$this->elevado($op));

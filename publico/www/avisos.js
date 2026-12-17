@@ -3,6 +3,7 @@
 const parametros = new URLSearchParams(location.search);
 const banca = parametros.get('banca');
 const gestao = parametros.has('gestao');
+const resultados = parametros.has('resultados');
 const contexto = banca ? {banca} : {};
 const area = document.querySelector('#acompanhamento');
 const estado = document.querySelector('#estado-avisos');
@@ -229,19 +230,20 @@ async function agenda(bloco) {
     if (dados.maisConversas) conversas.append(link('Ver todas as conversas','atendimento.php',contexto));
 }
 
-function relatorio(bloco) {
-    const hoje = formatoDia.format(new Date());
-    const semana = formatoDia.format(new Date(Date.now()-6*86400000));
-    const campoData = (rotulo,nome,valor) => {
+function camposPeriodo() {
+    return [['Início','inicio',6],['Fim','fim',0]].map(([rotulo,nome,dias]) => {
         const input = el('input');
         input.type = 'date';
-        input.value = valor;
+        input.value = formatoDia.format(new Date(Date.now()-dias*86400000));
         input.required = true;
         return campo(rotulo,nome,input);
-    };
+    });
+}
+
+function relatorio(bloco) {
     const resposta = el('div');
     resposta.setAttribute('aria-live','polite');
-    bloco.append(form('Consultar período',[campoData('Início','inicio',semana),campoData('Fim','fim',hoje)],async valores => {
+    bloco.append(form('Consultar período',camposPeriodo(),async valores => {
         const dados = await api(banca ? 'resultadosBanca' : 'resultadosComprador',{...contexto,...valores});
         resposta.replaceChildren();
         const linhas = dados.produtos || [dados.resultado];
@@ -255,6 +257,66 @@ function relatorio(bloco) {
             resposta.append(dl);
         }
     }),resposta);
+}
+
+function resumoOperacional(bloco) {
+    const moeda = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+    const custos = {hospedagem:'Hospedagem',arquivos:'Arquivos',avisos:'Avisos',suporte:'Suporte',teto:'Teto do período'};
+    const despesas = el('fieldset');
+    despesas.className = 'custos-operacao';
+    despesas.append(el('legend','Custos do período (R$)'));
+    despesas.append(el('p','Preencha os cinco campos para calcular o custo. Informe zero quando não houver despesa.'));
+    for (const [nome,rotulo] of Object.entries(custos)) {
+        const entrada = el('input');
+        entrada.inputMode = 'decimal';
+        entrada.maxLength = 12;
+        despesas.append(campo(rotulo,nome,entrada));
+    }
+    const resposta = el('div');
+    resposta.setAttribute('aria-live','polite');
+    const filtro = form('Consultar operação',[...camposPeriodo(),despesas],async valores => {
+        const {inicio,fim,...entradas} = valores;
+        const gastos = {};
+        if (Object.values(entradas).some(v=>v.trim() !== '')) {
+            for (const [nome,valor] of Object.entries(entradas)) {
+                const partes = /^(\d{1,8})(?:[,.](\d{1,2}))?$/.exec(valor.trim());
+                if (!partes) throw new Error('campos');
+                gastos[nome] = Number(partes[1])*100+Number((partes[2] || '').padEnd(2,'0'));
+            }
+        }
+        const dados = await api('resultadosOperacao',{inicio,fim,...(Object.keys(gastos).length ? {custos:gastos} : {})});
+        const {elegiveis,comVenda} = dados.participacao;
+        resposta.replaceChildren(el('h3','Participação e pedidos'),
+            el('p',elegiveis ? `${comVenda} de ${elegiveis} bancas atualmente elegíveis com compra cumprida no período.`
+                : 'Sem bancas elegíveis no momento.'));
+        const resumo = el('dl');
+        for (const [nome,valor] of Object.entries(dados.resultado)) {
+            resumo.append(el('dt',contagens[nome]),el('dd',String(valor)));
+        }
+        resposta.append(resumo);
+        if (dados.custos) {
+            const c = dados.custos;
+            resposta.append(el('h3','Custos da operação'),el('p',`Total de ${moeda.format(c.total/100)} · teto de ${moeda.format(c.teto/100)}.`),
+                el('p',c.porCompra === null ? 'Sem compras cumpridas para calcular o custo unitário.'
+                    : `Custo por compra cumprida · ${moeda.format(c.porCompra/100)}.`));
+            if (c.acimaDoTeto) resposta.append(el('strong','Gastos acima do teto informado.'));
+        }
+        resposta.append(el('h3','Atividade por região e categoria'));
+        if (!dados.recortes.length) resposta.append(el('p','Sem atividade no período.'));
+        for (const linha of dados.recortes) {
+            resposta.append(el('h4',`${linha.regiao} · ${linha.categoria}`),el('p',
+                `1ª posição ${linha.primeira} · 2ª posição ${linha.segunda} · perdas ${linha.perdas} · cancelamentos ${linha.cancelados} · estornos ${linha.estornados}`));
+        }
+        resposta.append(el('h3','Abastecimento por região e produto'));
+        if (!dados.abastecimento.length) resposta.append(el('p','Sem consultas registradas no período.'));
+        for (const linha of dados.abastecimento) {
+            resposta.append(el('h4',`${linha.regiao} · ${linha.produto} (${linha.unidade})`),el('p',
+                `Zero opções ${linha.zero} · uma ${linha.uma} · várias ${linha.varias} · sem estoque ${linha.semEstoque}`));
+        }
+        if (dados.maisAbastecimento) resposta.append(el('p','Exibindo os 50 primeiros resultados. Consulte um período menor para reduzir a lista.'));
+    });
+    filtro.classList.add('form-operacao');
+    bloco.append(filtro,resposta);
 }
 
 async function operacao(bloco) {
@@ -276,6 +338,12 @@ async function operacao(bloco) {
     try {
         if (!(await api()).autenticada) throw new Error('sessao');
         estado.textContent = '';
+        if (resultados) {
+            if ((await api('estado')).funcao !== 'auditoria') throw new Error('negado');
+            document.querySelector('#titulo-avisos').textContent = 'Resultados da operação';
+            resumoOperacional(secao('Consulta por período'));
+            return;
+        }
         if (gestao) {
             document.querySelector('#titulo-avisos').textContent = 'Operação dos avisos';
             await operacao(secao('Fila de eventos'));

@@ -191,6 +191,9 @@ async function painel(funcao) {
     }
     if (funcao === 'moderacao') return administrarCatalogo();
     if (funcao === 'auditoria') {
+        const operacao = elemento('a','Resultados da operação');
+        operacao.href = 'avisos.php?resultados=1';
+        tela.append(operacao);
         const resultado = elemento('pre');
         resultado.setAttribute('aria-live', 'polite');
         resultado.className = 'auditoria-comparacao';

@@ -89,6 +89,11 @@ final readonly class Comparacoes
                 $conjuntos[] = $decisao->id;
             }
         }
+        try {
+            $this->catalogo->contarBusca($filtros,$agora->setTimezone(new \DateTimeZone('America/Sao_Paulo'))->format('Y-m-d'));
+        } catch (PDOException $erro) {
+            error_log('Agrobanc abastecimento ' . (int)($erro->errorInfo[1] ?? 0));
+        }
         return compact('pares', 'pendentes', 'conjuntos') + ['mais' => count($grupos) > 6];
     }
 

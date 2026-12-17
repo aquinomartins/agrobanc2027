@@ -45,8 +45,15 @@ trait Indicadores
             'comprador' => ' AND p.comprador=?',
             default => '',
         };
+        $operacao = $escopo === 'operacao';
+        $campos = $operacao ? ',HEX(p.banca) AS banca,HEX(bp.regiao) AS regiao,
+            HEX(COALESCE(cb.categoria,prf.categoria)) AS categoria' : '';
+        $classificacao = $operacao ? 'LEFT JOIN agb_banca_perfil bp ON bp.banca=p.banca
+            LEFT JOIN agb_classificacao_banca cb ON cb.banca=p.banca AND cb.produto=l.produto_id
+            LEFT JOIN agb_produto_referencia prf ON prf.produto=l.produto_id' : '';
+        $grupos = $operacao ? ',bp.regiao,cb.categoria,prf.categoria' : '';
         $parametros = $destino === null ? [$inicio,$fim] : [$inicio,$fim,$destino];
-        $pedidos = $this->sql("SELECT HEX(p.id) AS id,p.comprador,p.origem,HEX(l.produto_id) AS produto,pr.nome,
+        $pedidos = $this->sql("SELECT HEX(p.id) AS id,p.comprador,p.origem,HEX(l.produto_id) AS produto,pr.nome $campos,
             TIMESTAMPDIFF(SECOND,'1970-01-01', MAX(CASE WHEN t.operacao='saida' THEN t.instante END)) AS saida,
             TIMESTAMPDIFF(SECOND,'1970-01-01', MAX(CASE WHEN t.operacao='pagamento' THEN t.instante END)) AS pagamento,
             TIMESTAMPDIFF(SECOND,'1970-01-01', MAX(CASE WHEN t.operacao='receber' THEN t.instante END)) AS recebido,
@@ -55,8 +62,9 @@ trait Indicadores
             FROM agb_pedido p LEFT JOIN agb_transicao_pedido t ON t.pedido=p.id
             LEFT JOIN agb_compromisso c ON c.pedido=p.id LEFT JOIN agb_lote l ON l.id=c.lote
             LEFT JOIN agb_produto pr ON pr.id=l.produto_id
+            $classificacao
             WHERE p.criado>=FROM_UNIXTIME(?) AND p.criado<FROM_UNIXTIME(?) $filtro
-            GROUP BY p.id,p.comprador,p.origem,l.produto_id,pr.nome ORDER BY p.id LIMIT 2001",$parametros)->fetchAll();
+            GROUP BY p.id,p.comprador,p.origem,l.produto_id,pr.nome $grupos ORDER BY p.id LIMIT 2001",$parametros)->fetchAll();
         $this->exigir(count($pedidos)<=2000,422,'janelaAmpla');
         return $pedidos;
     }

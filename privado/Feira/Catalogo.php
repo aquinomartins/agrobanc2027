@@ -60,6 +60,42 @@ final readonly class Catalogo
         return $this->db->query('SELECT HEX(id) AS id, nome FROM agb_regiao WHERE ativa=1 ORDER BY nome, id LIMIT 100')->fetchAll();
     }
 
+    public function bancasDisponiveis(): array
+    {
+        $sql = self::CONSULTA . self::DISPONIVEL;
+        return $this->db->query("SELECT DISTINCT banca FROM ($sql) disponiveis LIMIT 2001")->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    public function contarBusca(array $filtros, string $dia): void
+    {
+        if ($filtros['q'] === '' || $filtros['regiao'] === '' || $filtros['pagina'] !== 1
+            || $filtros['busca']['quantidade'] !== '' || $filtros['categoria'] !== '' || $filtros['variedade'] !== '' || $filtros['dia']
+            || $filtros['semAcucar'] || $filtros['precoMax'] || $filtros['modalidade'] !== 'retirada') {
+            return;
+        }
+        $q = $this->db->prepare('SELECT HEX(p.id) FROM agb_produto p JOIN agb_regiao r ON r.id=UNHEX(?) AND r.ativa=1
+            WHERE p.nome=? AND (?=\'\' OR p.unidade=?) LIMIT 2');
+        $q->execute([$filtros['regiao'],$filtros['q'],$filtros['unidade'],$filtros['unidade']]);
+        $produtos = $q->fetchAll(PDO::FETCH_COLUMN);
+        if (count($produtos) !== 1) {
+            return;
+        }
+        $sql = self::CONSULTA . ' AND p.id=UNHEX(?) AND z.id=UNHEX(?)';
+        $q = $this->db->prepare("SELECT COUNT(*) AS publicadas,COUNT(CASE WHEN saldo>=minimo THEN 1 END) AS disponiveis
+            FROM ($sql) ofertas");
+        $q->execute([$produtos[0],$filtros['regiao']]);
+        $v = $q->fetch(PDO::FETCH_ASSOC);
+        $zero = (int)$v['disponiveis'] === 0;
+        $uma = (int)$v['disponiveis'] === 1;
+        $varias = $v['disponiveis'] > 1;
+        $semEstoque = $zero && $v['publicadas'] > 0;
+        $q = $this->db->prepare('INSERT INTO agb_busca_abastecimento (dia,regiao,produto,zero,uma,varias,sem_estoque)
+            VALUES (?,UNHEX(?),UNHEX(?),?,?,?,?) AS nova ON DUPLICATE KEY UPDATE
+            zero=agb_busca_abastecimento.zero+nova.zero,uma=agb_busca_abastecimento.uma+nova.uma,
+            varias=agb_busca_abastecimento.varias+nova.varias,sem_estoque=agb_busca_abastecimento.sem_estoque+nova.sem_estoque');
+        $q->execute([$dia,$filtros['regiao'],$produtos[0],(int)$zero,(int)$uma,(int)$varias,(int)$semEstoque]);
+    }
+
     public function categorias(): array
     {
         $sql = self::CONSULTA . self::DISPONIVEL . ' AND cat.id IS NOT NULL';

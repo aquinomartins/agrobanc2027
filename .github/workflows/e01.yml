@@ -65,6 +65,8 @@ jobs:
             entrega/www/011_suporte.sql
             entrega/www/012_avisos.sql
             entrega/www/013_feira_direta.sql
+            entrega/www/014_resultados_operacao.sql
+            docs/OPERACAO.md
             docs/FEIRA-DIRETA.md
             docs/AVISOS.md
             docs/SUPORTE.md

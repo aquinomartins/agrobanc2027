@@ -76,6 +76,22 @@ passoConta("const r = await api('comparacaoAuditar', {id:arguments[0]});
 passoConta("const d=await api('pedidoIndicadores',{inicio:arguments[0],fim:arguments[0]});
     if(d.resultado.atendidos!==1 || d.resultado.cumpridos!==1 || d.resultado.participacao!==null) throw Error('D11 compra observada')", [$dataIndicadorE073]);
 
+cdpConta('Emulation.setDeviceMetricsOverride',['width'=>390,'height'=>840,'deviceScaleFactor'=>1,'mobile'=>true]);
+js("document.querySelector('a[href=\"avisos.php?resultados=1\"]').click()");
+aguardar(fn()=>js("return !!document.querySelector('#acompanhamento form')"),'painel de resultados da operação pela auditoria');
+js("const f=document.querySelector('#acompanhamento form');f.elements.inicio.value=arguments[0];
+    f.elements.fim.value=arguments[0];
+    for(const [k,v] of Object.entries({hospedagem:'90',arquivos:'0',avisos:'10',suporte:'20',teto:'100'})) f.elements[k].value=v;
+    f.requestSubmit()",[$dataIndicadorE073]);
+aguardar(fn()=>js("return document.querySelector('#acompanhamento').textContent.includes('Abastecimento por região e produto')"),
+    'auditoria consulta os resultados do período');
+conferir(js("const painel=document.querySelector('#acompanhamento').textContent;
+    return painel.includes('Custo por compra cumprida') && painel.includes('120,00') && painel.includes('Gastos acima do teto') &&
+        document.documentElement.scrollWidth<=innerWidth"),'custo, alerta de teto e painel sem rolagem horizontal em 390 px');
+cdpConta('Emulation.setDeviceMetricsOverride',['width'=>1366,'height'=>840,'deviceScaleFactor'=>1,'mobile'=>false]);
+driver("$sessao/url", ['url' => "$origemConta/feira/conta.php"]);
+aguardar(fn()=>js("return !!document.querySelector('a[href=\"avisos.php?resultados=1\"]')"),'retorno à auditoria elevada');
+
 passoConta("await api('operadores')", [], 'negado');
 $novoProtocolo = bin2hex(random_bytes(12));
 file_put_contents("$lab/banco/operador.sql", str_replace($protocolo, $novoProtocolo,
