@@ -16,8 +16,9 @@ abrirE06('publicar.php');
 aguardar(fn()=>js("return !document.querySelector('#publicacao').hidden"),'reabertura no Chromium pelo cookie do dispositivo');
 conferir(js("return document.querySelector('#nome-banca').textContent==='Feira direta' &&
     document.documentElement.scrollWidth <= innerWidth"),'banca própria e publicação responsiva');
+conferir(js("return !!document.querySelector('#publicacao input[name=foto]:not([capture])')"),'galeria disponível ao lado da câmera');
 
-$fotoDireta = driver("$sessao/element",['using'=>'css selector','value'=>'#publicacao input[name=foto]']);
+$fotoDireta = driver("$sessao/element",['using'=>'css selector','value'=>'#publicacao input[name=camera][capture]']);
 $seletorDireta = array_values($fotoDireta)[0];
 driver("$sessao/element/$seletorDireta/value",['text'=>realpath(__DIR__ . '/recursos/ovos.webp')]);
 js("const f=document.querySelector('#publicacao');f.elements.nomeProduto.value='Ovos da feira direta';

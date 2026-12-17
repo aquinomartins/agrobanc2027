@@ -149,12 +149,6 @@ function pedir(acao) {
 function entrada() {
     abrir('Entrar no Agrobanc');
     tela.append(formulario('Entrar', ['email', 'senha'], d => salvar('entrar', d, '')));
-    if (conta.chavesAtivas && suporta) {
-        tela.append(botao('Entrar com chave de acesso', () => chave('entrar')),
-            elemento('small', 'Use o rosto, a digital ou o PIN do seu aparelho.'));
-    } else if (conta.chavesAtivas) {
-        tela.append(elemento('small', 'Chaves indisponíveis neste navegador. Use sua senha.'));
-    }
     tela.append(botao('Criar conta', () => pedir('cadastro')), botao('Esqueci minha senha', () => pedir('recuperar')));
 }
 function decodificar(url) {
@@ -314,7 +308,7 @@ async function atualizar(inicial = false) {
             ' · Última atividade ' + r.visto + ' UTC');
         if (!r.atual) bloco.append(formulario('Encerrar sessão', ['senha'], d => salvar('revogar', {...d, id: r.id})));
     }
-    if (conta.chavesAtivas) {
+    if (conta.chavesAtivas && (conta.operador || conta.chaves.length || new URLSearchParams(location.search).has('seguranca'))) {
         const chaves = secao('Chaves de acesso');
         for (const r of conta.chaves) {
             item(chaves, r.nome + ' · ' + (r.uso ? 'Último uso ' + r.uso + ' UTC' : 'Sem uso') + ' · ' + r.id)

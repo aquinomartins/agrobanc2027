@@ -231,7 +231,8 @@ async function painelMinhaBanca(b) {
             const opcoes = p.categorias.filter(c => c.unidade === lote.unidade);
             if (!opcoes.length) continue;
             categorias.append(formCatalogo('Confirmar categoria',[
-                controle(lote.nome,'categoria',{lista:lt(opcoes),valor:lote.categoria})
+                controle(lote.nome + (lote.classificacao === 'sugerida' ? ' · Categoria sugerida' : ''),
+                    'categoria',{lista:lt(opcoes),valor:lote.categoria})
             ],d => salvarCatalogo('classificarProduto',{...d,banca:b.id,produto:lote.produto},'Categoria atualizada.')));
         }
     }

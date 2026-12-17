@@ -34,8 +34,12 @@ if (!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) {
 <p id="estado-publicacao" role="status">Consultando sua banca…</p>
 <a id="entrar-publicacao" href="conta.php?voltar=feira" hidden>Entrar para publicar</a>
 <form id="publicacao" method="post" hidden>
-<label>Foto do produto
-<input name="foto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required></label>
+<div class="publicacao-linha">
+<label>Tirar foto do produto
+<input name="camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+<label>Escolher foto da galeria
+<input name="foto" type="file" accept="image/jpeg,image/png,image/webp"></label>
+</div>
 <img id="previa-publicacao" width="140" height="140" alt="Prévia da foto do produto" hidden>
 <label>Nome do produto
 <input name="nomeProduto" autocomplete="off" placeholder="Ex. Ovos caipiras" maxlength="120" required></label>

@@ -54,7 +54,7 @@ function diaDeBrasilia(instante) {
 }
 
 function lerFoto(foto) {
-    if (!foto || foto.size > 4000000) return Promise.reject(new Error('imagem'));
+    if (!foto || foto.size < 1 || foto.size > 4000000) return Promise.reject(new Error('imagem'));
     return new Promise((resolve,reject) => {
         const leitor = new FileReader();
         leitor.onload = () => resolve(leitor.result.split(',')[1]);
@@ -64,15 +64,20 @@ function lerFoto(foto) {
 }
 
 entrar.addEventListener('click', () => sessionStorage.setItem('agrobanc-retorno',location.href));
-campos.foto.addEventListener('change', () => {
-    if (fotoURL) URL.revokeObjectURL(fotoURL);
-    const foto = campos.foto.files[0];
-    previa.hidden = !foto || foto.size > 4000000;
-    if (!previa.hidden) {
-        fotoURL = URL.createObjectURL(foto);
-        previa.src = fotoURL;
-    }
-});
+for (const entrada of [campos.camera,campos.foto]) {
+    entrada.addEventListener('change', () => {
+        const foto = entrada.files[0];
+        if (!foto) return;
+        const outra = entrada === campos.camera ? campos.foto : campos.camera;
+        outra.value = '';
+        if (fotoURL) URL.revokeObjectURL(fotoURL);
+        previa.hidden = foto.size > 4000000;
+        if (!previa.hidden) {
+            fotoURL = URL.createObjectURL(foto);
+            previa.src = fotoURL;
+        }
+    });
+}
 
 formulario.addEventListener('submit', async evento => {
     evento.preventDefault();
@@ -80,8 +85,8 @@ formulario.addEventListener('submit', async evento => {
     enviar.disabled = true;
     estado.textContent = 'Publicando…';
     try {
-        const {foto,venda,...dados} = Object.fromEntries(new FormData(formulario));
-        const base64 = await lerFoto(foto);
+        const {foto,camera,venda,...dados} = Object.fromEntries(new FormData(formulario));
+        const base64 = await lerFoto(camera.size ? camera : foto);
         const texto = JSON.stringify([dados,venda]);
         if (texto !== conteudoAnterior || base64 !== arquivo) chave = crypto.randomUUID().replaceAll('-','');
         conteudoAnterior = texto;
