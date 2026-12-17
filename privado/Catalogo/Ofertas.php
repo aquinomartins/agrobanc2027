@@ -31,7 +31,7 @@ trait Ofertas
         $embalagem = $this->campo($dados, 'embalagem', 80);
         $recado = ($dados['recado'] ?? '') === '' ? '' : $this->campo($dados, 'recado', 240);
         $acucar = $this->campo($dados, 'acucar');
-        $this->exigir(in_array($acucar, $produto['exige_acucar'] ? ['sem', 'com'] : ['nao_aplicavel'], true), 422, 'campos');
+        $this->exigir(in_array($acucar, $produto['exige_acucar'] ? ['sem', 'com', 'nao_informado'] : ['nao_aplicavel'], true), 422, 'campos');
         $modalidade = $this->campo($dados, 'modalidade');
         $this->exigir(in_array($modalidade, ['retirada', 'entrega_a_combinar'], true), 422, 'campos');
         $direta = $dados['compraDireta'] ?? '0';
@@ -44,10 +44,12 @@ trait Ofertas
             'modalidade', 'ponto', 'capa', 'foto', 'recado', 'direta');
     }
 
-    private function produtoOferta(string $produto): array
+    private function produtoOferta(string $produto, string $banca): array
     {
         $valor = $this->sql('SELECT c.exige_acucar FROM agb_produto_referencia p
-            JOIN agb_categoria c ON c.id=p.categoria WHERE p.produto=UNHEX(?) FOR SHARE', [$produto])->fetch();
+            LEFT JOIN agb_classificacao_banca cb ON cb.produto=p.produto AND cb.banca=UNHEX(?)
+            JOIN agb_categoria c ON c.id=COALESCE(cb.categoria,p.categoria)
+            WHERE p.produto=UNHEX(?) FOR SHARE', [$banca,$produto])->fetch();
         $this->exigir((bool)$valor, 422, 'campos');
         return $valor;
     }
@@ -145,7 +147,7 @@ trait Ofertas
         }
         $lote = $this->loteOferta($banca, $o['lote']);
         if ($acao === 'ofertaRevisar') {
-            $t = $this->termosOferta($banca, $dados, $this->produtoOferta($lote['produto']));
+            $t = $this->termosOferta($banca, $dados, $this->produtoOferta($lote['produto'],$banca));
             $this->novaRevisao($id, $banca, ++$revisao, $t);
         } else {
             $this->exigir(!$this->loteComOcorrencia($o['lote']),409,'loteBloqueado');
@@ -163,7 +165,7 @@ trait Ofertas
         $existente = !empty($dados['lote']);
         $lote = $existente ? $this->idCatalogo($dados, 'lote') : strtoupper(bin2hex(random_bytes(16)));
         $produto = $existente ? $this->loteOferta($banca, $lote)['produto'] : $this->idCatalogo($dados, 'produto');
-        $t = $this->termosOferta($banca, $dados, $this->produtoOferta($produto));
+        $t = $this->termosOferta($banca, $dados, $this->produtoOferta($produto,$banca));
         $this->decidirCatalogo('rascunho');
         if (!$existente) {
             $conteudo = $this->inteiroCatalogo($dados, 'conteudo', 1, 1000000);

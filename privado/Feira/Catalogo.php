@@ -11,7 +11,7 @@ final readonly class Catalogo
     private const CONSULTA = <<<'SQL'
         SELECT HEX(o.id) AS id, HEX(b.id) AS banca, HEX(p.id) AS produto, b.nome AS vendedor,
                p.nome, p.unidade, HEX(l.id) AS lote, l.conteudo, r.preco_centavos AS preco, u.revisao,
-               HEX(z.id) AS regiao_id, z.nome AS regiao, t.variedade, t.embalagem, t.acucar, t.ponto, t.modalidade,
+               HEX(z.id) AS regiao_id, z.nome AS regiao, HEX(cat.id) AS categoria_id, cat.nome AS categoria, t.variedade, t.embalagem, t.acucar, t.ponto, t.modalidade,
                LOWER(TRIM(REGEXP_REPLACE(t.variedade, '[[:space:]]+', ' '))) COLLATE utf8mb4_bin AS variedade_grupo,
                UNIX_TIMESTAMP(t.ate) AS ate, CAST(UNIX_TIMESTAMP(r.fim_utc) AS UNSIGNED) AS limite,
                UNIX_TIMESTAMP(u.retirada_utc) AS retirada, (s.saldo-s.comprometido) AS saldo, (vd.oferta IS NOT NULL) AS compra_direta,
@@ -22,6 +22,9 @@ final readonly class Catalogo
         JOIN agb_lote l ON l.id=o.lote_id AND l.banca_id=o.banca_id
         JOIN agb_produto p ON p.id=l.produto_id
         JOIN agb_banca b ON b.id=o.banca_id
+        LEFT JOIN agb_produto_referencia pr ON pr.produto=p.id
+        LEFT JOIN agb_classificacao_banca cb ON cb.produto=p.id AND cb.banca=b.id
+        LEFT JOIN agb_categoria cat ON cat.id=COALESCE(cb.categoria,pr.categoria)
         JOIN agb_banca_perfil bp ON bp.banca=b.id
         JOIN agb_regiao z ON z.id=bp.regiao
         JOIN agb_oferta_termos t ON t.oferta=o.id AND t.revisao=u.revisao AND t.banca=b.id
@@ -57,10 +60,17 @@ final readonly class Catalogo
         return $this->db->query('SELECT HEX(id) AS id, nome FROM agb_regiao WHERE ativa=1 ORDER BY nome, id LIMIT 100')->fetchAll();
     }
 
+    public function categorias(): array
+    {
+        $sql = self::CONSULTA . self::DISPONIVEL . ' AND cat.id IS NOT NULL';
+        return $this->db->query("SELECT DISTINCT categoria_id AS id,categoria AS nome FROM ($sql) disponiveis
+            ORDER BY nome,id LIMIT 30")->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function grupos(array $filtros): array
     {
         // Paginação por família, antes de calcular os pares. SQL limita o recorte e D03 decide dentro dele.
-        $sql = self::CONSULTA . " AND p.nome LIKE ? ESCAPE '!' AND (?='' OR z.id=UNHEX(?))";
+        $sql = self::CONSULTA . " AND p.nome LIKE ? ESCAPE '!' AND (?='' OR z.id=UNHEX(?)) AND (?='' OR cat.id=UNHEX(?))";
         $consulta = "WITH aptas AS ($sql), paginas AS (
             SELECT DISTINCT produto, regiao_id, nome, variedade_grupo FROM aptas
             ORDER BY nome, produto, regiao_id, variedade_grupo LIMIT 7 OFFSET ?
@@ -70,7 +80,9 @@ final readonly class Catalogo
         $q->bindValue(1, '%' . strtr($filtros['q'], ['!' => '!!', '%' => '!%', '_' => '!_']) . '%');
         $q->bindValue(2, $filtros['regiao']);
         $q->bindValue(3, $filtros['regiao']);
-        $q->bindValue(4, 6 * ($filtros['pagina'] - 1), PDO::PARAM_INT);
+        $q->bindValue(4, $filtros['categoria'] ?? '');
+        $q->bindValue(5, $filtros['categoria'] ?? '');
+        $q->bindValue(6, 6 * ($filtros['pagina'] - 1), PDO::PARAM_INT);
         $q->execute();
         $grupos = [];
         $total = 0;

@@ -18,7 +18,7 @@ try {
     driver("$sessao/cookie", null, 'DELETE');
     $pera = e05DemoId('oferta-pera-rita');
     abrirE06('loja.php?id=' . $ritaE07 . '&oferta=' . $pera . '#oferta-' . $pera);
-    js("document.querySelector(':target .acoes-loja .cta').click()");
+    js("Array.from(document.querySelectorAll(':target .acoes-loja a')).find(a=>a.href.includes('atendimento.php?oferta=')).click()");
     aguardar(fn() => js("return document.querySelector('#entrar-atendimento') && !document.querySelector('#entrar-atendimento').hidden"),
         'autenticação pedida para mensagem privada');
     js("document.querySelector('#entrar-atendimento').click()");

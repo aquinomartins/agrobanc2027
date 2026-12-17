@@ -89,6 +89,15 @@ try {
     require __DIR__ . '/navegador-troca.php';
     require __DIR__ . '/navegador-atendimento.php';
     require __DIR__ . '/navegador-pedidos.php';
+    // A feira direta publica dois produtos adicionais em um ensaio independente.
+    $pdo->exec('DELETE FROM agb_limite');
+    require __DIR__ . '/feira-direta.php';
+    configEnsaio('Feira', ['dominio'=>$cfgConta['dominio']] + $leitura);
+    try {
+        require __DIR__ . '/navegador-feira-direta.php';
+    } finally {
+        configEnsaio('Feira', $leitura);
+    }
 } finally {
     driver($sessao, null, 'DELETE');
 }

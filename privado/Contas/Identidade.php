@@ -11,21 +11,33 @@ trait Identidade
 
     private function identificar(string $acao): void
     {
-        if (!isset($_SESSION['conta'])) {
-            return;
+        $anterior = isset($_SESSION['conta']);
+        if ($anterior) {
+            $p = $this->sql('SELECT c.*,(d.lembranca IS NULL) AS iniciar_lembranca FROM agb_conta c JOIN agb_dispositivo d ON c.id=d.conta
+                WHERE c.ativa=1 AND c.id=? AND d.id=? AND d.resumo=? AND c.geracao=d.geracao
+                AND d.revogado IS NULL AND d.visto>UTC_TIMESTAMP()-INTERVAL 30 MINUTE
+                AND d.criado>UTC_TIMESTAMP()-INTERVAL 12 HOUR FOR UPDATE',
+                [$_SESSION['conta'], $_SESSION['dispositivo'], hash('sha256',session_id(),true)])->fetch();
+            if ($p) {
+                $dispositivo = $_SESSION['dispositivo'];
+                $this->sql('UPDATE agb_dispositivo SET visto=UTC_TIMESTAMP() WHERE id=?',[$dispositivo]);
+                if ($p['iniciar_lembranca']) {
+                    $this->lembrarDispositivo($dispositivo);
+                } else {
+                    $this->atualizarLembranca($dispositivo);
+                }
+                unset($p['iniciar_lembranca']);
+                $this->pessoa = $p;
+                return;
+            }
         }
-        $p = $this->sql('SELECT c.* FROM agb_conta c JOIN agb_dispositivo d ON c.id=d.conta
-            WHERE c.ativa=1 AND c.id=? AND d.id=? AND d.resumo=? AND c.geracao=d.geracao
-            AND d.revogado IS NULL AND d.visto>UTC_TIMESTAMP()-INTERVAL 30 MINUTE
-            AND d.criado>UTC_TIMESTAMP()-INTERVAL 12 HOUR FOR UPDATE',
-            [$_SESSION['conta'], $_SESSION['dispositivo'], hash('sha256', session_id(), true)])->fetch();
-        if (!$p) {
+        if (!in_array($acao,['entrar','cadastro','confirmar','recuperar','redefinir'],true)) {
+            $this->pessoa = $this->restaurarDispositivo();
+        }
+        if ($anterior && !$this->pessoa) {
             $this->limparSessao();
-            $this->exigir(in_array($acao, ['estado','estadoAtendimento'], true), 401, 'sessao');
-            return;
+            $this->exigir(in_array($acao,['estado','estadoAtendimento','colecao'],true),401,'sessao');
         }
-        $this->pessoa = $p;
-        $this->sql('UPDATE agb_dispositivo SET visto=UTC_TIMESTAMP() WHERE id=?', [$_SESSION['dispositivo']]);
     }
 
     private function limparSessao(): void
@@ -45,6 +57,7 @@ trait Identidade
         $this->pessoa = $p;
         $this->papel = 'comprador';
         $this->recurso = 'dispositivo:' . $id;
+        $this->lembrarDispositivo($id);
         return ['metodo' => $metodo];
     }
 
@@ -101,6 +114,12 @@ trait Identidade
         }
         $this->recurso = "conta:$id";
         $this->sql('DELETE FROM agb_codigo WHERE email=?', [$email]);
+        if ($novo) {
+            $pessoa = $this->sql('SELECT * FROM agb_conta WHERE id=?',[$id])->fetch();
+            $this->bancaPropria($pessoa);
+            return $this->iniciar($pessoa,'cadastro');
+        }
+        $this->cookieDispositivo = ['',time()-3600];
         $this->limparSessao();
         return [];
     }
@@ -128,6 +147,7 @@ trait Identidade
     private function sair(): array
     {
         $this->sql('UPDATE agb_dispositivo SET revogado=UTC_TIMESTAMP() WHERE id=?', [$_SESSION['dispositivo']]);
+        $this->cookieDispositivo = ['',time()-3600];
         $this->limparSessao();
         return [];
     }
@@ -149,6 +169,7 @@ trait Identidade
             return $base;
         }
         $id = $this->pessoa['id'];
+        $propria = $this->bancaPropria($this->pessoa);
         $bancas = $this->sql('SELECT HEX(b.id) AS id, b.nome, m.papel FROM agb_membro m JOIN agb_banca b ON b.id=m.banca
             WHERE m.conta=? AND m.ativo=1 ORDER BY b.nome', [$id])->fetchAll();
         $operador = $this->operador();
@@ -160,12 +181,13 @@ trait Identidade
         }
         return $base + [
             'nome' => $this->pessoa['nome'], 'email' => $this->pessoa['email'], 'espaco' => $espaco,
-            'bancas' => $bancas, 'regioes' => $this->sql('SELECT HEX(id) AS id, nome FROM agb_regiao WHERE ativa=1
+            'bancas' => $bancas, 'bancaPropria' => $propria, 'regioes' => $this->sql('SELECT HEX(id) AS id, nome FROM agb_regiao WHERE ativa=1
                 ORDER BY nome LIMIT 100')->fetchAll(), 'banca' => $_SESSION['banca'] ?? null, 'operador' => (bool)$operador,
             'funcao' => $espaco === 'administracao' ? $operador['papel'] : null,
             'dispositivos' => $this->sql('SELECT id, criado, visto, id=? AS atual FROM agb_dispositivo WHERE conta=?
-                AND revogado IS NULL AND criado>UTC_TIMESTAMP()-INTERVAL 12 HOUR
-                AND visto>UTC_TIMESTAMP()-INTERVAL 30 MINUTE ORDER BY visto DESC', [$_SESSION['dispositivo'], $id])->fetchAll(),
+                AND revogado IS NULL AND geracao=? AND (lembrar_ate>UTC_TIMESTAMP()
+                OR (criado>UTC_TIMESTAMP()-INTERVAL 12 HOUR AND visto>UTC_TIMESTAMP()-INTERVAL 30 MINUTE))
+                ORDER BY visto DESC', [$_SESSION['dispositivo'], $id, $this->pessoa['geracao']])->fetchAll(),
             'chaves' => $this->sql('SELECT id,nome,uso FROM agb_chave WHERE conta=? AND revogada IS NULL', [$id])->fetchAll(),
             'direitos' => $this->sql('SELECT id,tipo,criado,resposta FROM agb_direito WHERE conta=? ORDER BY criado DESC LIMIT 20',
                 [$id])->fetchAll(),

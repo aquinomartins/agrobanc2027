@@ -121,8 +121,10 @@ try {
                 }
             });
             obs.observe(grade,{childList:true});
+            const rotulo = botao.textContent;
             botao.click();
-            const retorno = botao.textContent === 'Trocando…' ? performance.now()-inicio : null;
+            const retorno = botao.textContent !== rotulo && botao.closest('article').ariaBusy === 'true'
+                ? performance.now()-inicio : null;
             JS]);
         conferir(is_array($tempo) && is_numeric($tempo[0]) && $tempo[1] >= $tempo[0], 'medição da troca');
         $retornos[] = $tempo[0];

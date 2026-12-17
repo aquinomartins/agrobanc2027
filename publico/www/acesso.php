@@ -68,11 +68,12 @@ try {
         }
         $dados = json_decode($corpo, true, 6);
     }
-    if (!is_string($dados['acao'] ?? null) || ($post && (isset($_GET['foto']) !== ($dados['acao'] === 'foto')))) {
+    if (!is_string($dados['acao'] ?? null) || ($post && (isset($_GET['foto']) !== in_array($dados['acao'], ['foto','publicarProduto'], true)))) {
         throw new Falha(400, 'formato', '');
     }
     $servico = new Servico(Conexao::abrir($cfg), $cfg, $ref);
     $saida = ['dados' => $servico->executar($dados['acao'], $dados)];
+    $servico->enviarCookieDispositivo();
 } catch (Agrobanc\Pedidos\RevisaoPedido $e) {
     http_response_code(409);
     $saida = ['erro'=>'alterado','dados'=>['cotacao'=>$e->cotacao]];

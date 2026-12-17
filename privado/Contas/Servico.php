@@ -11,6 +11,7 @@ use PDOStatement;
 use Throwable;
 
 require_once __DIR__ . '/Identidade.php';
+require_once __DIR__ . '/Dispositivo.php';
 require_once __DIR__ . '/Colecao.php';
 require_once __DIR__ . '/Chaves.php';
 require_once __DIR__ . '/Permissoes.php';
@@ -22,7 +23,7 @@ require_once __DIR__ . '/../Avisos/Modulo.php';
 
 final class Servico
 {
-    use Colecao, Identidade, Chaves, Permissoes, \Agrobanc\Catalogo\Modulo, \Agrobanc\Atendimento\Modulo, \Agrobanc\Pedidos\Modulo, \Agrobanc\Suporte\Modulo, \Agrobanc\Avisos\Modulo;
+    use Colecao, Identidade, Dispositivo, Chaves, Permissoes, \Agrobanc\Catalogo\Modulo, \Agrobanc\Atendimento\Modulo, \Agrobanc\Pedidos\Modulo, \Agrobanc\Suporte\Modulo, \Agrobanc\Avisos\Modulo;
 
     private ?array $pessoa = null;
     private string $papel = 'visitante';
@@ -87,7 +88,7 @@ final class Servico
             try {
                 return $this->executarAcao($acao,$dados);
             } catch (\PDOException $erro) {
-                if (!in_array($acao,['pedidoConfirmar','pedidoTransicao','casoAbrir','casoRegistrar','loteConferir','estoque','avisoLer','alertaSalvar','alertaEstado','regiaoPreferida','avisosProcessar'],true) || $tentativa >= 1 || !in_array($erro->errorInfo[1] ?? 0, [1205,1213], true)) {
+                if (!in_array($acao,['pedidoConfirmar','pedidoTransicao','casoAbrir','casoRegistrar','loteConferir','estoque','avisoLer','alertaSalvar','alertaEstado','regiaoPreferida','avisosProcessar','publicarProduto'],true) || $tentativa >= 1 || !in_array($erro->errorInfo[1] ?? 0, [1205,1213], true)) {
                     throw $erro;
                 }
                 usleep(random_int(15000,45000));
@@ -122,7 +123,7 @@ final class Servico
                     $this->limitar('reauth|' . $_SESSION['conta'], 20);
                 }
             }
-            if ($acao === 'foto') {
+            if (in_array($acao,['foto','publicarProduto'],true)) {
                 $this->limitar('foto|' . ($_SESSION['conta'] ?? $ip), 20);
             }
             $this->db->beginTransaction();
@@ -156,7 +157,7 @@ final class Servico
                     default => $this->espacos($acao,$dados),
                 },
             };
-            if (!in_array($acao, ['estado','estadoAtendimento','colecao','mensagens','conversas','cotacaoCalcular','pedidoConsultar','pedidosListar','casosListar','avisosListar','alertasListar','agendaBanca'], true)) {
+            if (!in_array($acao, ['estado','estadoAtendimento','colecao','mensagens','conversas','cotacaoCalcular','pedidoConsultar','pedidosListar','casosListar','avisosListar','alertasListar','agendaBanca','dadosPublicacao'], true)) {
                 $this->auditar($acao, 'ok');
             }
             $this->db->commit();

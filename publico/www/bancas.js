@@ -52,15 +52,6 @@ function formCatalogo(titulo, campos, callback) {
     return form;
 }
 
-function solicitarMinhaBanca() {
-    const bloco = secao('Solicitar Minha banca');
-    bloco.append(formCatalogo('Enviar para aprovação', [
-        controle('Nome da banca', 'nome', {max: 80}),
-        controle('Região', 'regiao', {lista: lt(conta.regioes)}),
-        controle('Ponto público de retirada', 'ponto', {max: 200})
-    ], d => salvarCatalogo('bancaSolicitar', d, 'Solicitação registrada. Acompanhe em Minha banca.')));
-}
-
 function fotoPreview(banca, select) {
     const img = elemento('img', '', 'mini-foto');
     img.alt = 'Prévia da foto selecionada';
@@ -199,7 +190,7 @@ async function painelMinhaBanca(b) {
                 controle('Nome da banca', 'nome', {max: 80, valor: b.nome}),
                 controle('Região', 'regiao', {lista: lt(conta.regioes)}),
                 controle('Ponto público de retirada', 'ponto', {max: 200})
-            ], d => salvarCatalogo('bancaPerfil', {...d, banca: b.id}, 'Perfil enviado para aprovação.')));
+            ], d => salvarCatalogo('bancaPerfil', {...d, banca: b.id}, 'Perfil da banca salvo.')));
         }
         return;
     }
@@ -232,6 +223,18 @@ async function painelMinhaBanca(b) {
             o.liberada ? 'ofertaPausar' : 'ofertaPublicar', {banca: b.id, oferta: o.id, revisao: o.revisao},
             o.liberada ? 'Oferta pausada.' : 'Oferta publicada.')));
         d.append(formularioOferta(b.id, p, o));
+    }
+    const produtosDaBanca = new Map(p.lotes.map(lote => [lote.produto,lote]));
+    if (produtosDaBanca.size) {
+        const categorias = secao('Categorias dos meus produtos');
+        for (const lote of produtosDaBanca.values()) {
+            const opcoes = p.categorias.filter(c => c.unidade === lote.unidade);
+            if (!opcoes.length) continue;
+            categorias.append(formCatalogo('Confirmar categoria',[
+                controle(lote.nome + (lote.classificacao === 'sugerida' ? ' · Categoria sugerida' : ''),
+                    'categoria',{lista:lt(opcoes),valor:lote.categoria})
+            ],d => salvarCatalogo('classificarProduto',{...d,banca:b.id,produto:lote.produto},'Categoria atualizada.')));
+        }
     }
     for (const l of p.lotes) {
         const estoque = secao('Estoque · ' + l.nome + ' · ' + l.saldo + ' pacotes');

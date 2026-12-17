@@ -176,6 +176,8 @@ CONF);
         $pdo->exec('DELETE FROM agb_limite');
         $pdo->exec('DELETE FROM ensaio_ficticio.agb_limite');
         require __DIR__ . '/navegador.php';
+    } else {
+        require __DIR__ . '/feira-direta.php';
     }
     conferir((int)$pdo->query('SELECT COUNT(*) FROM agb_e01_verificacao')->fetchColumn() === 1, 'sem resíduo');
     conferir(!str_contains(file_get_contents("$lab/api.log"), $senha)

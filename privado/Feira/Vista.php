@@ -53,18 +53,18 @@ function mostrarPar(array $grupo): void
 <section class="produto" data-par="<?= $grupo['id'] ?>" data-contexto="<?= $grupo['contexto'] ?>"
  data-revisao="<?= $grupo['revisao'] ?>" data-token="<?= $grupo['token'] ?>">
 <h2><?= $dupla ? '<a href="' . $link . '">' . $titulo . '</a>' : $titulo ?></h2>
-<small class="produto-contexto"><?= h($itens[0]['variedade'] . ' · ' . $itens[0]['regiao']) ?></small>
+<small class="produto-contexto"><?= h(implode(' · ',array_filter([$itens[0]['categoria'] ?? '',$itens[0]['regiao']]))) ?></small>
 <p class="estado-par" role="status"></p>
 <?php foreach ($itens as $i => $o): ?>
 <div class="fala pos<?= $i ?>"><b aria-hidden="true"><?= inicialBanca($o) ?></b>
 <p><strong><?= h($o['vendedor']) ?></strong><?= h($o['recado']) ?></p></div>
 <article data-posicao="<?= $i + 1 ?>" data-oferta="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" data-preco="<?= $o['preco'] ?>">
 <div class="miniatura"><img width="96" height="96" alt="<?= $titulo ?>" src="foto.php?uso=capa&amp;id=<?= $o['id'] ?>" loading="lazy"></div>
-<div class="dados"><strong><?= $titulo ?></strong><span><i aria-hidden="true"><?= inicialBanca($o) ?></i> <?= h($o['vendedor']) ?></span>
+<div class="dados"><strong><?= $titulo ?></strong><span><i aria-hidden="true"><?= inicialBanca($o) ?></i> <a data-banca-abrir href="<?= urlOferta($o, $grupo['id']) ?>"><?= h($o['vendedor']) ?></a></span>
 <small><?= h(implode(' · ', array_filter([$o['embalagem'], composicao($o)]))) ?></small><small>Retirada · <?= retirada($o['retirada']) ?></small></div>
 <div class="preco"><?= dinheiro($o['preco']) ?><small><?= medida($o) ?></small></div>
-<div class="acoes"><button type="button" data-salvar="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" aria-pressed="false" aria-label="Salvar oferta de <?= h($o['vendedor']) ?>">Salvar</button>
-<?php if ($dupla): ?><button type="button" data-trocar aria-label="Trocar oferta de <?= h($o['vendedor']) ?>">Trocar</button><?php endif ?>
+<div class="acoes"><button type="button" data-salvar="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" aria-pressed="false" aria-label="Salvar oferta de <?= h($o['vendedor']) ?>"><span aria-hidden="true" class="acao-favorito"></span></button>
+<?php if ($dupla): ?><button type="button" data-trocar aria-label="Trocar oferta de <?= h($o['vendedor']) ?>">↻</button><?php endif ?>
 <a class="cta" data-abrir href="<?= urlOferta($o, $grupo['id']) ?>">Ver oferta</a></div>
 </article>
 <?php endforeach ?>

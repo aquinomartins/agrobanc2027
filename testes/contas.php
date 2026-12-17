@@ -20,9 +20,10 @@ $permissoesConta = [
     'direito' => 'SELECT,INSERT,UPDATE',
     'regiao' => 'SELECT,INSERT,UPDATE(ativa)',
     'categoria' => 'SELECT,INSERT',
+    'classificacao_banca' => 'SELECT,INSERT,UPDATE(categoria,origem)',
     'produto' => 'SELECT,INSERT',
     'produto_referencia' => 'SELECT,INSERT',
-    'banca_perfil' => 'SELECT,INSERT,UPDATE(retirada,avatar,estado)',
+    'banca_perfil' => 'SELECT,INSERT,UPDATE(retirada,avatar,estado,regiao)',
     'imagem' => 'SELECT,INSERT,DELETE',
     'lote' => 'SELECT,INSERT',
     'estoque' => 'SELECT,INSERT,UPDATE(saldo,comprometido)',
@@ -69,19 +70,26 @@ function contaHttp(array &$cliente, string $acao, array $campos = [], int $statu
     $post = $acao !== 'estado';
     $headers = ['Content-Type: application/json', 'Origin: ' . ($opcoes['origem'] ?? $origemConta),
         'X-CSRF-Token: ' . ($opcoes['csrf'] ?? $cliente['csrf'] ?? '')];
-    if (isset($cliente['cookie'])) {
-        $headers[] = 'Cookie: ' . $cliente['cookie'] . (isset($opcoes['cookieFeira']) ? '; ' . $opcoes['cookieFeira'] : '');
+    $cookies = array_filter([$cliente['cookie'] ?? null,$opcoes['cookieFeira'] ?? null,
+        ($opcoes['lembrar'] ?? false) ? ($cliente['lembranca'] ?? null) : null]);
+    if ($cookies) {
+        $headers[] = 'Cookie: ' . implode('; ',$cookies);
     }
     $ctx = stream_context_create(['ssl' => ['cafile' => "$lab/ca.crt"], 'http' => [
         'method' => $post ? 'POST' : 'GET', 'ignore_errors' => true, 'header' => $headers,
         'content' => $post ? json_encode(['acao' => $acao] + $campos, JSON_THROW_ON_ERROR) : '',
     ]]);
-    $url = "$origemConta/feira/acesso.php" . ($acao === 'foto' ? '?foto=1' : '');
+    $url = "$origemConta/feira/acesso.php" . (in_array($acao,['foto','publicarProduto'],true) ? '?foto=1' : '');
     $corpo = file_get_contents($url, false, $ctx);
     $h = function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : $http_response_header;
     $resp = json_decode($corpo, true, 12, JSON_THROW_ON_ERROR);
     conferir(str_contains($h[0], " $status "), "conta $acao esperava $status, $h[0] " . ($resp['erro'] ?? ''));
     foreach ($h as $linha) {
+        if (preg_match('/^Set-Cookie: (__Host-agrobanc-dispositivo=[^;]+);/i',$linha,$lembrado)) {
+            conferir(stripos($linha,'secure') && stripos($linha,'httponly') && stripos($linha,'samesite=lax')
+                && !stripos($linha,'domain='),'cookie de dispositivo restrito');
+            $cliente['lembranca'] = $lembrado[1];
+        }
         if (preg_match('/^Set-Cookie: (__Host-agrobanc=[^;]+)/i', $linha, $partes)) {
             conferir(stripos($linha, 'secure') && stripos($linha, 'httponly') && stripos($linha, 'samesite=lax')
                 && !stripos($linha, 'domain='), 'cookie restrito');
@@ -112,15 +120,20 @@ contaHttp($um, 'confirmar', compact('codigo') + $cad, 410);
 contaHttp($um, 'cadastro', compact('email'));
 $codigo = codigoCaixa();
 contaHttp($um, 'confirmar', compact('codigo') + $cad);
-contaHttp($um, 'confirmar', compact('codigo') + $cad, 410);
-contaHttp($um, 'cadastro', compact('email'));
-contaHttp($um, 'cadastro', compact('email'), 429);
+$primeiroEstado = contaHttp($um,'estado');
+conferir($primeiroEstado['email']===$email && $primeiroEstado['bancaPropria'],'cadastro entra e cria uma banca própria');
+$repetirCadastro = [];
+contaHttp($repetirCadastro,'estado');
+contaHttp($repetirCadastro,'confirmar',compact('codigo')+$cad,410);
+contaHttp($repetirCadastro,'cadastro',compact('email'));
+contaHttp($repetirCadastro,'cadastro',compact('email'),429);
+contaHttp($um,'sair');
 $antes = $um['cookie'];
-contaHttp($um, 'entrar', ['senha' => bin2hex(random_bytes(12))] + $login, 401);
-contaHttp($um, 'entrar', $login);
-conferir($antes !== $um['cookie'], 'renovação no login');
+contaHttp($um,'entrar',['senha'=>bin2hex(random_bytes(12))]+$login,401);
+contaHttp($um,'entrar',$login);
+conferir($antes!==$um['cookie'],'renovação no login');
 $estado = contaHttp($um, 'estado');
-conferir($estado['email'] === $email && !$estado['operador'] && !$estado['bancas'], 'cadastro sem elevação');
+conferir($estado['email'] === $email && !$estado['operador'] && count($estado['bancas'])===1, 'banca própria sem elevação administrativa');
 contaHttp($um, 'perfil', ['espaco' => 'administracao'], 403);
 contaHttp($um, 'auditoria', [], 403);
 $uid = $pdo->query('SELECT id FROM agb_conta WHERE email=' . $pdo->quote($email))->fetchColumn();
@@ -131,7 +144,7 @@ $perfil = ['espaco' => 'vendedor', 'banca' => $propria];
 contaHttp($um, 'perfil', $perfil);
 contaHttp($um, 'renomear', $perfil + $cad);
 conferir(contaHttp($um, 'banca', $perfil)['nome'] === $cad['nome'], 'titular edita própria banca');
-conferir($pdo->query('SELECT estado FROM agb_banca_perfil WHERE banca=@b1')->fetchColumn() === 'pendente', 'nome exige revisão');
+conferir($pdo->query('SELECT estado FROM agb_banca_perfil WHERE banca=@b1')->fetchColumn() === 'habilitada', 'nome mantém banca habilitada');
 $pdo->exec("UPDATE agb_banca_perfil SET estado='habilitada' WHERE banca=@b1");
 $pdo->exec('UPDATE agb_publicacao SET liberada=1 WHERE oferta_id=@o');
 foreach (['perfil', 'banca', 'renomear'] as $operacao) {
@@ -173,7 +186,6 @@ $outraConta = ['email' => 'compradora@example.invalid', 'senha' => bin2hex(rando
 contaHttp($terceiro, 'estado');
 contaHttp($terceiro, 'cadastro', ['email' => $outraConta['email']]);
 contaHttp($terceiro, 'confirmar', ['codigo' => codigoCaixa(), 'nome' => 'Compradora'] + $outraConta);
-contaHttp($terceiro, 'entrar', $outraConta);
 $pedidoPrivacidade = contaHttp($terceiro, 'solicitar', ['tipo' => 'correcao'] + $outraConta)['protocolo'];
 $direitos = contaHttp($terceiro, 'estado')['direitos'];
 conferir(count($direitos) === 1 && $direitos[0]['id'] === $pedidoPrivacidade, 'escopo de privacidade');

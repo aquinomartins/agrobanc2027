@@ -10,8 +10,14 @@ final class Filtros
 {
     public static function ler(array $entrada): array
     {
+        if (!array_key_exists('categoria',$entrada) && array_key_exists('categoriaBase',$entrada)) {
+            $entrada['categoria'] = $entrada['categoriaBase'];
+        }
+        if (!array_key_exists('ordem',$entrada) && array_key_exists('ordemBase',$entrada)) {
+            $entrada['ordem'] = $entrada['ordemBase'];
+        }
         $p = [
-            'q' => '', 'ordem' => 'antecipar', 'dia' => '0', 'pagina' => '1', 'regiao' => '',
+            'q' => '', 'ordem' => 'antecipar', 'dia' => '0', 'pagina' => '1', 'regiao' => '', 'categoria' => '',
             'variedade' => '', 'unidade' => '', 'quantidade' => '', 'precoMax' => '',
             'semAcucar' => '0', 'modalidade' => 'retirada', 'preferencia' => 'antecipar',
         ];
@@ -29,6 +35,7 @@ final class Filtros
             || !in_array($p['unidade'], ['', 'g', 'ml', 'un'], true)
             || !in_array($p['semAcucar'], ['0', '1'], true)
             || !preg_match('/^(?:[a-fA-F0-9]{32})?$/D', $p['regiao'])
+            || !preg_match('/^(?:[a-fA-F0-9]{32})?$/D', $p['categoria'])
             || !preg_match('/^[0-7]$/D', $p['dia'])
             || !preg_match('/^[1-9][0-9]{0,3}$/D', $p['pagina'])) {
             self::invalido();
@@ -49,7 +56,7 @@ final class Filtros
         return [
             'pagina' => (int)$p['pagina'], 'busca' => $p, 'modo' => $p['ordem'] === 'preco' ? 'preco' : $p['preferencia'],
             'demanda' => $p['quantidade'] === '' ? 1 : (int)$p['quantidade'],
-            'q' => $p['q'], 'regiao' => strtoupper($p['regiao']), 'variedade' => Elegibilidade::variedade($p['variedade']),
+            'q' => $p['q'], 'regiao' => strtoupper($p['regiao']), 'categoria'=>strtoupper($p['categoria']), 'variedade' => Elegibilidade::variedade($p['variedade']),
             'dia' => (int)$p['dia'], 'unidade' => $p['unidade'], 'semAcucar' => $p['semAcucar'] === '1',
             'modalidade' => $p['modalidade'], 'precoMax' => $centavos,
         ];

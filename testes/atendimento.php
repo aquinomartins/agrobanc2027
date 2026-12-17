@@ -8,8 +8,9 @@ function entrarAtendimento(array $credenciais, ?string $nome = null): array
     if ($nome) {
         contaHttp($sessaoAtendimento, 'cadastro', ['email' => $credenciais['email']]);
         contaHttp($sessaoAtendimento, 'confirmar', ['nome' => $nome, 'senha' => $credenciais['senha'], 'codigo' => codigoCaixa()]);
+    } else {
+        contaHttp($sessaoAtendimento, 'entrar', $credenciais);
     }
-    contaHttp($sessaoAtendimento, 'entrar', $credenciais);
     return $sessaoAtendimento;
 }
 

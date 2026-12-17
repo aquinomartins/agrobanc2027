@@ -9,13 +9,14 @@ use PDO;
 
 require_once __DIR__ . '/Imagem.php';
 require_once __DIR__ . '/Ofertas.php';
+require_once __DIR__ . '/Publicacao.php';
 
 trait Modulo
 {
-    use Ofertas;
+    use Ofertas, Publicacao;
 
     private const LOJA = ['bancaSolicitar', 'bancaPerfil', 'bancaPainel', 'foto', 'fotoVer', 'fotoExcluir', 'loteConferir', 'ofertaNova', 'ofertaRevisar',
-        'ofertaPublicar', 'ofertaPausar', 'estoque'];
+        'ofertaPublicar', 'ofertaPausar', 'estoque', 'dadosPublicacao', 'publicarProduto', 'classificarProduto'];
     private const MODERACAO = ['catalogoAdmin', 'regiao', 'regiaoEstado', 'categoria', 'referencia', 'bancaEstado'];
 
     private function idCatalogo(array $dados, string $chave): string
@@ -55,23 +56,28 @@ trait Modulo
             JOIN agb_oferta_termos t ON t.oferta=o.id AND t.revisao=u.revisao
             LEFT JOIN agb_venda_direta vd ON vd.oferta=t.oferta AND vd.revisao=t.revisao
             WHERE o.banca_id=UNHEX(?) ORDER BY r.inicio_utc DESC, o.id LIMIT 100', [$banca])->fetchAll();
-        $lotes = $this->sql('SELECT HEX(l.id) AS id, p.nome, p.unidade, l.conteudo, s.saldo, s.comprometido, HEX(e.id) AS ocorrencia, e.contado
+        $lotes = $this->sql('SELECT HEX(l.id) AS id,HEX(p.id) AS produto,p.nome,p.unidade,l.conteudo,
+            HEX(COALESCE(cb.categoria,pr.categoria)) AS categoria, cb.origem AS classificacao, s.saldo, s.comprometido, HEX(e.id) AS ocorrencia, e.contado
             FROM agb_lote l JOIN agb_estoque s ON s.lote=l.id JOIN agb_produto p ON p.id=l.produto_id
             LEFT JOIN agb_ocorrencia_estoque e ON e.lote=l.id AND e.ativa=1
+            LEFT JOIN agb_classificacao_banca cb ON cb.banca=l.banca_id AND cb.produto=l.produto_id
+            LEFT JOIN agb_produto_referencia pr ON pr.produto=l.produto_id
             WHERE l.banca_id=UNHEX(?) ORDER BY l.id LIMIT 100', [$banca])->fetchAll();
         $movimentos = $this->sql('SELECT HEX(m.lote) AS lote, p.nome, m.tipo, m.quantidade, m.motivo, m.instante
             FROM agb_movimento m JOIN agb_lote l ON l.id=m.lote JOIN agb_produto p ON p.id=l.produto_id
             WHERE l.banca_id=UNHEX(?) ORDER BY m.instante DESC, m.id LIMIT 30', [$banca])->fetchAll();
         $imagens = $this->sql('SELECT HEX(id) AS id FROM agb_imagem WHERE banca=UNHEX(?) ORDER BY criada DESC LIMIT 40',
             [$banca])->fetchAll(PDO::FETCH_COLUMN);
-        return compact('perfil', 'ofertas', 'lotes', 'movimentos', 'imagens') + ['produtos' => $this->referenciasCatalogo()];
+        return compact('perfil', 'ofertas', 'lotes', 'movimentos', 'imagens') + ['produtos'=>$this->referenciasCatalogo($banca),
+            'categorias'=>$this->sql('SELECT HEX(id) AS id,nome,unidade FROM agb_categoria ORDER BY nome,id LIMIT 300')->fetchAll()];
     }
 
-    private function referenciasCatalogo(): array
+    private function referenciasCatalogo(?string $banca = null): array
     {
         return $this->sql('SELECT HEX(p.id) AS id, p.nome, p.unidade, c.nome AS categoria, c.exige_acucar
-            FROM agb_produto p JOIN agb_produto_referencia r ON r.produto=p.id JOIN agb_categoria c ON c.id=r.categoria
-            ORDER BY p.nome, p.id LIMIT 300')->fetchAll();
+            FROM agb_produto p JOIN agb_produto_referencia r ON r.produto=p.id
+            LEFT JOIN agb_classificacao_banca cb ON cb.produto=p.id AND cb.banca=UNHEX(?)
+            JOIN agb_categoria c ON c.id=COALESCE(cb.categoria,r.categoria) ORDER BY p.nome,p.id LIMIT 300',[$banca])->fetchAll();
     }
 
     private function midiaCatalogo(array $dados, string $campo, string $banca): ?string
@@ -95,8 +101,14 @@ trait Modulo
             if ($acao === 'catalogoAdmin') {
                 return $this->catalogoAdmin();
             }
-        } elseif ($acao === 'bancaSolicitar') {
-            $this->permitir('perfil', 'comprador', "conta:$ator");
+        } elseif (in_array($acao,['bancaSolicitar','dadosPublicacao','publicarProduto'],true)) {
+            $banca = $this->bancaPropria($this->pessoa);
+            $membro = $this->sql('SELECT papel FROM agb_membro WHERE conta=? AND banca=UNHEX(?) AND ativo=1 FOR SHARE',
+                [$ator,$banca])->fetchColumn();
+            $this->permitir('editar',$membro ?: '',"banca:$banca",$membro ? $banca : '');
+            if ($acao === 'dadosPublicacao') {
+                return $this->dadosPublicacao($banca);
+            }
         } else {
             $banca = $this->idCatalogo($dados, 'banca');
             $membro = $this->sql('SELECT papel FROM agb_membro WHERE conta=? AND banca=UNHEX(?) AND ativo=1 FOR SHARE',
@@ -122,7 +134,9 @@ trait Modulo
             return json_decode($anterior['resposta'], true, 8, JSON_THROW_ON_ERROR);
         }
         $resposta = match ($acao) {
-            'bancaSolicitar' => $this->solicitarBanca($dados),
+            'bancaSolicitar' => $this->editarBanca($banca,$dados) + ['id'=>$banca],
+            'publicarProduto' => $this->publicarProduto($banca,$dados),
+            'classificarProduto' => $this->classificarProduto($banca,$dados),
             'bancaPerfil' => $this->editarBanca($banca, $dados),
             'foto' => $this->salvarImagem($banca, $dados),
             'fotoExcluir' => $this->excluirImagem($banca, $dados),
@@ -134,54 +148,25 @@ trait Modulo
         return $resposta;
     }
 
-    private function solicitarBanca(array $dados): array
-    {
-        $ator = $this->pessoa['id'];
-        $this->exigir(!$this->sql('SELECT 1 FROM agb_banca_perfil WHERE solicitante=?', [$ator])->fetchColumn(), 409, 'alterado');
-        $regiao = $this->idCatalogo($dados, 'regiao');
-        $this->exigir((bool)$this->sql('SELECT 1 FROM agb_regiao WHERE id=UNHEX(?) AND ativa=1 FOR SHARE',
-            [$regiao])->fetchColumn(), 422, 'campos');
-        $nome = $this->campo($dados, 'nome', 80);
-        $retirada = $this->campo($dados, 'ponto', 200);
-        $this->decidirCatalogo('solicitar');
-        $id = strtoupper(bin2hex(random_bytes(16)));
-        $this->sql('INSERT INTO agb_banca (id, nome) VALUES (UNHEX(?), ?)', [$id, $nome]);
-        $this->sql('INSERT INTO agb_banca_perfil (banca, regiao, retirada, solicitante) VALUES (UNHEX(?), UNHEX(?), ?, ?)',
-            [$id, $regiao, $retirada, $ator]);
-        $this->sql("INSERT INTO agb_membro (conta, banca, papel) VALUES (?, UNHEX(?), 'titular')", [$ator, $id]);
-        $this->recurso = "banca:$id";
-        return compact('id');
-    }
-
     private function editarBanca(string $banca, array $dados): array
     {
         $nome = $this->campo($dados, 'nome', 80);
         $ponto = $this->campo($dados, 'ponto', 200);
         $avatar = $this->midiaCatalogo($dados, 'avatar', $banca);
-        $existe = (bool)$this->sql('SELECT 1 FROM agb_banca_perfil WHERE banca=UNHEX(?) FOR UPDATE', [$banca])->fetchColumn();
         $this->decidirCatalogo('banca');
-        $mudouNome = $this->sql('UPDATE agb_banca SET nome=? WHERE id=UNHEX(?)', [$nome, $banca])->rowCount() > 0;
-        if ($existe) {
-            $mudouPerfil = $this->sql('UPDATE agb_banca_perfil SET retirada=?, avatar=UNHEX(?) WHERE banca=UNHEX(?)',
-                [$ponto, $avatar, $banca])->rowCount() > 0;
-            if ($mudouNome || $mudouPerfil) {
-                $this->revisarPerfil($banca);
-            }
-        } else {
-            $regiao = $this->idCatalogo($dados, 'regiao');
-            $this->exigir((bool)$this->sql('SELECT 1 FROM agb_regiao WHERE id=UNHEX(?) AND ativa=1 FOR SHARE',
-                [$regiao])->fetchColumn(), 422, 'campos');
-            $this->sql('INSERT INTO agb_banca_perfil (banca,regiao,retirada,solicitante,avatar)
-                VALUES (UNHEX(?),UNHEX(?),?,?,UNHEX(?))', [$banca, $regiao, $ponto, $this->pessoa['id'], $avatar]);
+        $this->sql('UPDATE agb_banca SET nome=? WHERE id=UNHEX(?)',[$nome,$banca]);
+        $regiao = ($dados['regiao'] ?? '') === '' ? null : $this->idCatalogo($dados,'regiao');
+        if ($regiao !== null) {
+            $this->exigir((bool)$this->sql('SELECT 1 FROM agb_regiao WHERE id=UNHEX(?) AND ativa=1 FOR SHARE',[$regiao])->fetchColumn(),422,'campos');
+        }
+        $atualizado = $this->sql('UPDATE agb_banca_perfil SET retirada=?,avatar=COALESCE(UNHEX(?),avatar),
+            regiao=COALESCE(UNHEX(?),regiao) WHERE banca=UNHEX(?)',[$ponto,$avatar,$regiao,$banca])->rowCount();
+        if (!$atualizado && !$this->sql('SELECT 1 FROM agb_banca_perfil WHERE banca=UNHEX(?)',[$banca])->fetchColumn()) {
+            $this->exigir($regiao !== null,422,'campos');
+            $this->sql("INSERT INTO agb_banca_perfil (banca,regiao,retirada,solicitante,avatar,estado)
+                VALUES (UNHEX(?),UNHEX(?),?,?,UNHEX(?),'habilitada')",[$banca,$regiao,$ponto,$this->pessoa['id'],$avatar]);
         }
         return [];
-    }
-
-    private function revisarPerfil(string $banca): void
-    {
-        $this->sql("UPDATE agb_banca_perfil SET estado='pendente' WHERE banca=UNHEX(?) AND estado='habilitada'", [$banca]);
-        $this->sql('UPDATE agb_publicacao u JOIN agb_oferta o ON o.id=u.oferta_id
-            SET u.liberada=0 WHERE o.banca_id=UNHEX(?)', [$banca]);
     }
 
     private function salvarImagem(string $banca, array $dados): array
@@ -220,7 +205,8 @@ trait Modulo
         $bancas = $this->sql('SELECT HEX(p.banca) AS id, b.nome, r.nome AS regiao, p.estado, p.retirada
             FROM agb_banca_perfil p JOIN agb_banca b ON b.id=p.banca JOIN agb_regiao r ON r.id=p.regiao
             ORDER BY p.estado, b.nome LIMIT 100')->fetchAll();
-        return compact('regioes', 'categorias', 'bancas') + ['produtos' => $this->referenciasCatalogo()];
+        return compact('regioes', 'categorias', 'bancas') + ['produtos'=>$this->referenciasCatalogo($banca),
+            'categorias'=>$this->sql('SELECT HEX(id) AS id,nome,unidade FROM agb_categoria ORDER BY nome,id LIMIT 300')->fetchAll()];
     }
 
     private function moderar(string $acao, array $dados): array
