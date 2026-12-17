@@ -4,6 +4,7 @@ declare(strict_types=1);
 driver("$sessao/cookie",null,'DELETE');
 cdpConta('Emulation.setDeviceMetricsOverride',['width'=>390,'height'=>840,'deviceScaleFactor'=>1,'mobile'=>true]);
 abrirE06('index.php');
+conferir(js("return !!document.querySelector('form.busca')"),'feira e conta no mesmo domínio');
 js("document.querySelector('a.camera').click()");
 aguardar(fn()=>js("return !document.querySelector('#entrar-publicacao').hidden"),'atalho da câmera pede a entrada inicial');
 js("document.querySelector('#entrar-publicacao').click()");
