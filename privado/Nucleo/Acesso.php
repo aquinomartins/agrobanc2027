@@ -25,7 +25,7 @@ final class Acesso
         return ($f['segundoFator'] ?? false) === true && $c->recurso === 'administracao'
             && in_array($acao, match ($papel) {
                 'privacidade' => ['painel', 'solicitacoes', 'responder'],
-                'auditoria' => ['painel', 'auditoria', 'comparacaoAuditar', 'pedidoAuditar', 'pedidoIndicadores'],
+                'auditoria' => ['painel', 'auditoria', 'comparacaoAuditar', 'pedidoAuditar', 'pedidoIndicadores', 'resultadosOperacao'],
                 'acessos' => ['painel', 'operadores', 'retirar'],
                 'moderacao' => ['painel', 'moderar_catalogo'],
                 'suporte' => ['painel','casosSuporte','operarAvisos'],

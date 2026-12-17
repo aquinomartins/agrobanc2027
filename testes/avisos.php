@@ -106,6 +106,43 @@ try {
         && $acaiAviso['estornados']===2 && $acaiAviso['cumpridos']===0,'banca vê exposição, perda e resultados de seus pedidos: ' . json_encode(array_diff_key($acaiAviso,['nome'=>true,'produto'=>true])));
     $meus = contaHttp($contaA,'resultadosComprador',$periodoAviso)['resultado'];
     conferir($meus['confirmados']>=1 && $meus['cancelados']>=1,'comprador recebe só seu resumo');
+
+    $nomeProduto = $pdo->prepare('SELECT nome FROM agb_produto WHERE id=UNHEX(?)');
+    $nomeProduto->execute([$escolha['produto']]);
+    $buscaOperacao = '?'.http_build_query(['regiao'=>$escolha['regiao'],'q'=>$nomeProduto->fetchColumn()]);
+    apiFeira($navegacao,$buscaOperacao);
+    $saldosBusca = $pdo->prepare('SELECT e.lote,e.saldo,e.comprometido FROM agb_estoque e
+        JOIN agb_lote l ON l.id=e.lote WHERE l.produto_id=UNHEX(?)');
+    $saldosBusca->execute([$escolha['produto']]);
+    $estoqueBusca = $saldosBusca->fetchAll(PDO::FETCH_ASSOC);
+    $mudarSaldoBusca = $pdo->prepare('UPDATE agb_estoque SET saldo=? WHERE lote=?');
+    try {
+        foreach ($estoqueBusca as $estoque) $mudarSaldoBusca->execute([$estoque['comprometido'],$estoque['lote']]);
+        apiFeira($navegacao,$buscaOperacao);
+    } finally {
+        foreach ($estoqueBusca as $estoque) $mudarSaldoBusca->execute([$estoque['saldo'],$estoque['lote']]);
+    }
+    $ofertasAtivas = $pdo->query('SELECT oferta_id FROM agb_publicacao WHERE liberada=1')->fetchAll(PDO::FETCH_COLUMN);
+    $pdo->exec('UPDATE agb_publicacao SET liberada=0');
+    try {
+        apiFeira($navegacao,$buscaOperacao);
+    } finally {
+        $liberar = $pdo->prepare('UPDATE agb_publicacao SET liberada=1 WHERE oferta_id=?');
+        foreach ($ofertasAtivas as $idLiberado) $liberar->execute([$idLiberado]);
+    }
+    contaHttp($contaA,'resultadosOperacao',$periodoAviso,403);
+    contaHttp($apoio,'resultadosOperacao',$periodoAviso,403);
+    $relatorio = contaHttp($auditoriaE081,'resultadosOperacao',$periodoAviso+['custos'=>[
+        'hospedagem'=>1000,'arquivos'=>200,'avisos'=>0,'suporte'=>50,'teto'=>1200,
+    ]]);
+    $lacuna = $relatorio['abastecimento'][0];
+    conferir((int)$lacuna['zero']>=2 && (int)$lacuna['uma']+(int)$lacuna['varias']>=1 && (int)$lacuna['semEstoque']===1,
+        'consultas regionalizadas separam falta de estoque, ausência de anúncio e opções disponíveis');
+    conferir($relatorio['participacao']['elegiveis']>0 && $relatorio['resultado']['estornados']>=2
+        && array_sum(array_column($relatorio['recortes'],'perdas'))>=20,'participação, estornos e perdas por recorte');
+    conferir($relatorio['custos']['total']===1250 && $relatorio['custos']['acimaDoTeto']
+        && ($relatorio['custos']['porCompra']===null)===($relatorio['resultado']['cumpridos']===0),'custo e teto com denominador válido');
+    conferir(!str_contains(json_encode($relatorio,JSON_THROW_ON_ERROR),'@example.invalid'),'relatório contém agregados públicos e nenhum e-mail');
     processo([PHP_BINARY,'-d',"pdo_mysql.default_socket=$lab/m.sock","$lab/publico-privado/Avisos/executar.php"]);
     conferir($pdo->query('SELECT COUNT(*) FROM agb_evento_pedido WHERE processado IS NULL')->fetchColumn()===0,'executor privado pelo CLI conclui a fila');
     echo "OK · E08.2 HTTPS · alertas, fila concorrente, atraso, rollback, reprocessamento, agenda e indicadores próprios.\n";

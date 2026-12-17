@@ -1,6 +1,6 @@
 # Agrobanc · Feira em www.agrobanc.com.br
 
-O domínio principal usa o catálogo PHP com banco MySQL. O primeiro recorte permite consultar ofertas liberadas, pesquisar produtos, filtrar dias, ordenar preços e comparar bancas. A feira usa uma conexão própria para ler o catálogo e registrar comparações. A E03 acrescenta [contas e segurança](CONTAS.md) por outra conexão. A E04 acrescenta [bancas e publicação de ofertas](CATALOGO.md). A E05 acrescenta [busca, comparação por região e auditoria](COMPARACOES.md). A E06 integra a [feira interativa, os favoritos e a troca de ofertas](FEIRA.md). A primeira entrega da E07 acrescenta [conversa privada e cotação](ATENDIMENTO.md). A segunda entrega habilita [revisão, aceite e compromisso de estoque](PEDIDOS.md). A terceira entrega conclui [preparo, retirada e acompanhamento de compras](RETIRADAS.md). A E08.1 acrescenta [protocolos e conciliação de estoque](SUPORTE.md). A E08.2 acrescenta [avisos, agenda e resultados](AVISOS.md). A [feira direta](FEIRA-DIRETA.md) simplifica o acesso, a publicação e a compra. A E01 é um diagnóstico separado, exclusivo de homologação.
+O domínio principal usa o catálogo PHP com banco MySQL. O primeiro recorte permite consultar ofertas liberadas, pesquisar produtos, filtrar dias, ordenar preços e comparar bancas. A feira usa uma conexão própria para ler o catálogo e registrar comparações. A E03 acrescenta [contas e segurança](CONTAS.md) por outra conexão. A E04 acrescenta [bancas e publicação de ofertas](CATALOGO.md). A E05 acrescenta [busca, comparação por região e auditoria](COMPARACOES.md). A E06 integra a [feira interativa, os favoritos e a troca de ofertas](FEIRA.md). A primeira entrega da E07 acrescenta [conversa privada e cotação](ATENDIMENTO.md). A segunda entrega habilita [revisão, aceite e compromisso de estoque](PEDIDOS.md). A terceira entrega conclui [preparo, retirada e acompanhamento de compras](RETIRADAS.md). A E08.1 acrescenta [protocolos e conciliação de estoque](SUPORTE.md). A E08.2 acrescenta [avisos, agenda e resultados](AVISOS.md). A E08.3 acrescenta [resultados da operação e abastecimento](OPERACAO.md). A [feira direta](FEIRA-DIRETA.md) simplifica o acesso, a publicação e a compra. A E01 é um diagnóstico separado, exclusivo de homologação.
 
 ## 1. Fechar a listagem de arquivos antes de instalar
 
@@ -11,14 +11,14 @@ O domínio principal usa o catálogo PHP com banco MySQL. O primeiro recorte per
 
 ## 2. Obter a entrega no GitHub
 
-Após o merge, abra **Actions → Agrobanc E01 a E08**. Selecione a execução verde da `main` correspondente ao commit integrado. Em **Artifacts**, baixe **agrobanc-www** e extraia no computador. O arquivo de orientações fica em `docs/`. Os dois ZIPs, o manifesto SHA256.txt e os treze SQL ficam em `entrega/www/`. Confira as somas antes de personalizar. O ZIP inteiro do repositório não deve ser enviado ao cPanel.
+Após o merge, abra **Actions → Agrobanc E01 a E08**. Selecione a execução verde da `main` correspondente ao commit integrado. Em **Artifacts**, baixe **agrobanc-www** e extraia no computador. O arquivo de orientações fica em `docs/`. Os dois ZIPs, o manifesto SHA256.txt e os quatorze SQL ficam em `entrega/www/`. Confira as somas antes de personalizar. O ZIP inteiro do repositório não deve ser enviado ao cPanel.
 
 ## 3. Banco pelo phpMyAdmin
 
 Use uma base exclusiva do domínio principal. Não reutilize a base da sonda. Confirme a base na aba **Estrutura**. Faça a importação com o operador de migrações, um arquivo por vez em UTF-8. Pare na primeira falha.
 
-- Base nova e vazia — `001_fundacao.sql`, `002_revisoes.sql`, `003_publicacao.sql`, `004_contas.sql`, `005_catalogo.sql`, `006_comparacoes.sql`, `007_feira.sql`, `008_atendimento.sql`, `009_pedidos.sql`, `010_retiradas.sql`, `011_suporte.sql`, `012_avisos.sql` e `013_feira_direta.sql`, nessa ordem.
-- Base existente — confira os registros e as somas de `agb_migracao`, o esquema e os backups. Aplique em ordem somente as migrações faltantes. Se 001 a 012 já estiverem aplicadas e conferidas, importe só 013. Se houver divergência, não prossiga.
+- Base nova e vazia — `001_fundacao.sql`, `002_revisoes.sql`, `003_publicacao.sql`, `004_contas.sql`, `005_catalogo.sql`, `006_comparacoes.sql`, `007_feira.sql`, `008_atendimento.sql`, `009_pedidos.sql`, `010_retiradas.sql`, `011_suporte.sql`, `012_avisos.sql`, `013_feira_direta.sql` e `014_resultados_operacao.sql`, nessa ordem.
+- Base existente — confira os registros e as somas de `agb_migracao`, o esquema e os backups. Aplique em ordem somente as migrações faltantes. Se 001 a 013 já estiverem aplicadas e conferidas, importe só 014. Se houver divergência, não prossiga.
 - Não importe scripts da sonda ou cargas fictícias. A versão 003 não libera ofertas existentes.
 
 ```sql
@@ -26,9 +26,9 @@ SELECT id, LOWER(HEX(sha256)), aplicada_utc FROM agb_migracao ORDER BY id;
 SELECT COUNT(*) AS liberadas FROM agb_publicacao WHERE liberada = 1;
 ```
 
-Confira os treze IDs e compare cada hash com o valor de UNHEX no fim do SQL correspondente. O hash interno cobre o corpo anterior a `-- REGISTRO`. Na primeira instalação deve haver zero liberações.
+Confira os quatorze IDs e compare cada hash com o valor de UNHEX no fim do SQL correspondente. O hash interno cobre o corpo anterior a `-- REGISTRO`. Na primeira instalação deve haver zero liberações.
 
-Crie um usuário de aplicação exclusivo com SELECT em `agb_publicacao`, `agb_oferta_revisao`, `agb_oferta`, `agb_lote`, `agb_produto` e `agb_banca`. Sem permissão de escrita ou acesso à memória de cálculos. Se o painel não oferecer essa granularidade, peça ao provedor o ajuste. Acrescente as leituras da E04 indicadas em CATALOGO.md e conceda escrita somente para as tabelas analíticas indicadas em COMPARACOES.md e FEIRA.md. Configure também a coleção pessoal conforme FEIRA.md e os privilégios de contas em ATENDIMENTO.md, PEDIDOS.md, RETIRADAS.md, SUPORTE.md, AVISOS.md e FEIRA-DIRETA.md. A feira precisa também da leitura do bloqueio de lote conforme SUPORTE.md. Nunca use o operador de migrações no site.
+Crie um usuário de aplicação exclusivo com SELECT em `agb_publicacao`, `agb_oferta_revisao`, `agb_oferta`, `agb_lote`, `agb_produto` e `agb_banca`. Sem permissão de escrita ou acesso à memória de cálculos. Se o painel não oferecer essa granularidade, peça ao provedor o ajuste. Acrescente as leituras da E04 indicadas em CATALOGO.md e conceda escrita somente para as tabelas analíticas indicadas em COMPARACOES.md e FEIRA.md. Configure também a coleção pessoal conforme FEIRA.md e os privilégios de contas em ATENDIMENTO.md, PEDIDOS.md, RETIRADAS.md, SUPORTE.md, AVISOS.md, FEIRA-DIRETA.md e OPERACAO.md. A feira precisa também da leitura do bloqueio de lote conforme SUPORTE.md. Nunca use o operador de migrações no site.
 
 ## 4. Separar os dois destinos
 
