@@ -24,7 +24,7 @@ if (!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) {
 <title>Publicar produto · Agrobanc</title>
 <link rel="stylesheet" href="feira.css">
 <link rel="stylesheet" href="atendimento.css">
-<script defer src="publicar.js"></script>
+<script defer src="publicar.js?v=2"></script>
 </head>
 <body>
 <header><div class="linha"><a class="marca" href="index.php">Agrobanc</a><a href="conta.php">Minha conta</a></div></header>
