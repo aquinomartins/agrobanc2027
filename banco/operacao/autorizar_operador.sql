@@ -8,7 +8,8 @@ INSERT INTO agb_operador (conta, chave, papel, valido_ate, versao)
 SELECT c.id, k.id, @papel, UTC_TIMESTAMP() + INTERVAL 30 MINUTE, RANDOM_BYTES(16)
 FROM agb_conta c JOIN agb_chave k ON k.conta=c.id
 WHERE c.id=@conta AND k.id=@chave AND c.ativa=1 AND k.revogada IS NULL
-    AND @papel IN ('acessos','auditoria','privacidade','moderacao','suporte')
+    AND @papel IN ('acessos','auditoria','privacidade','moderacao','suporte',
+        'mecanismo_autor','mecanismo_analista','mecanismo_aprovador','mecanismo_operador')
     AND @protocolo REGEXP '^[a-f0-9]{24}$'
 ON DUPLICATE KEY UPDATE chave=@chave, papel=@papel, valido_ate=UTC_TIMESTAMP()+INTERVAL 30 MINUTE,
     versao=RANDOM_BYTES(16), revogado=NULL;

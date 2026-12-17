@@ -20,10 +20,11 @@ require_once __DIR__ . '/../Atendimento/Modulo.php';
 require_once __DIR__ . '/../Pedidos/Modulo.php';
 require_once __DIR__ . '/../Suporte/Modulo.php';
 require_once __DIR__ . '/../Avisos/Modulo.php';
+require_once __DIR__ . '/../Mecanismos/Modulo.php';
 
 final class Servico
 {
-    use Colecao, Identidade, Dispositivo, Chaves, Permissoes, \Agrobanc\Catalogo\Modulo, \Agrobanc\Atendimento\Modulo, \Agrobanc\Pedidos\Modulo, \Agrobanc\Suporte\Modulo, \Agrobanc\Avisos\Modulo;
+    use Colecao, Identidade, Dispositivo, Chaves, Permissoes, \Agrobanc\Catalogo\Modulo, \Agrobanc\Atendimento\Modulo, \Agrobanc\Pedidos\Modulo, \Agrobanc\Suporte\Modulo, \Agrobanc\Avisos\Modulo, \Agrobanc\Mecanismos\Modulo;
 
     private ?array $pessoa = null;
     private string $papel = 'visitante';
@@ -100,7 +101,7 @@ final class Servico
     {
         $operacoes = ['estadoAtendimento', 'colecao', 'favorito', 'seguir', 'estatistica', 'estado', 'cadastro', 'recuperar', 'confirmar', 'redefinir', 'entrar', 'sair',
             'revogar', 'perfil', 'banca', 'renomear', 'solicitar', 'operadores', 'retirar', 'auditoria',
-            'solicitacoes', 'responder', 'comparacaoAuditar', 'opcoes', 'provar', 'remover', 'nome', ...self::LOJA, ...self::MODERACAO, ...self::ATENDIMENTO, ...self::PEDIDOS, ...self::SUPORTE, ...self::AVISOS];
+            'solicitacoes', 'responder', 'comparacaoAuditar', 'opcoes', 'provar', 'remover', 'nome', ...self::LOJA, ...self::MODERACAO, ...self::ATENDIMENTO, ...self::PEDIDOS, ...self::SUPORTE, ...self::AVISOS, ...self::MECANISMOS];
         $this->exigir(in_array($acao, $operacoes, true), 400, 'acao');
         try {
             // Contadores independentes da transação de negócio, inclusive em recusas.
@@ -154,6 +155,7 @@ final class Servico
                     in_array($acao, self::PEDIDOS, true) => $this->operarPedidos($acao,$dados),
                     in_array($acao, self::SUPORTE, true) => $this->operarSuporte($acao,$dados),
                     in_array($acao, self::AVISOS, true) => $this->operarAvisos($acao,$dados),
+                    in_array($acao, self::MECANISMOS, true) => $this->operarMecanismo($acao,$dados),
                     default => $this->espacos($acao,$dados),
                 },
             };

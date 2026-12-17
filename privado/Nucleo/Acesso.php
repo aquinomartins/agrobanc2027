@@ -25,10 +25,15 @@ final class Acesso
         return ($f['segundoFator'] ?? false) === true && $c->recurso === 'administracao'
             && in_array($acao, match ($papel) {
                 'privacidade' => ['painel', 'solicitacoes', 'responder'],
-                'auditoria' => ['painel', 'auditoria', 'comparacaoAuditar', 'pedidoAuditar', 'pedidoIndicadores', 'resultadosOperacao'],
+                'auditoria' => ['painel', 'auditoria', 'comparacaoAuditar', 'pedidoAuditar', 'pedidoIndicadores', 'resultadosOperacao',
+                    'mecanismoPainel', 'mecanismoSimularVigente', 'mecanismoVerEnsaio', 'mecanismoAuditar'],
                 'acessos' => ['painel', 'operadores', 'retirar'],
                 'moderacao' => ['painel', 'moderar_catalogo'],
                 'suporte' => ['painel','casosSuporte','operarAvisos'],
+                'mecanismo_autor' => ['painel','mecanismoPainel','mecanismoCriar','mecanismoSimularVigente','mecanismoVerEnsaio'],
+                'mecanismo_analista' => ['painel','mecanismoPainel','mecanismoEnsaiar','mecanismoSimularVigente','mecanismoVerEnsaio'],
+                'mecanismo_aprovador' => ['painel','mecanismoPainel','mecanismoAprovar','mecanismoSimularVigente','mecanismoVerEnsaio'],
+                'mecanismo_operador' => ['painel','mecanismoPainel','mecanismoAtivar','mecanismoPausar','mecanismoReverter','mecanismoSimularVigente','mecanismoVerEnsaio'],
                 default => [],
             }, true);
     }
