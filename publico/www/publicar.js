@@ -14,15 +14,21 @@ let chave;
 
 const erros = {
     sessao:'Entre para publicar na sua banca.',
+    csrf:'Sua sessão mudou. Entre novamente para publicar.',
     negado:'A publicação está indisponível para esta conta.',
     condicoes:'Confira o estoque, o prazo e a situação da banca.',
     datas:'Confira a janela de retirada e escolha um horário futuro.',
     imagem:'Escolha uma foto JPEG, PNG ou WebP de até 4 MB.',
     imagemIndisponivel:'O servidor precisa do recurso de imagem WebP.',
     limiteImagens:'Sua banca atingiu o limite de fotos.',
+    formato:'O servidor não aceitou o formato do envio. Tente novamente com os mesmos dados.',
     campos:'Confira os campos da oferta.',
     alterado:'A oferta mudou. Atualize a página para continuar.',
-    limite:'Aguarde alguns minutos para publicar novamente.'
+    limite:'Aguarde alguns minutos para publicar novamente.',
+    publicacaoPermissoes:'A publicação está bloqueada pelas permissões do banco de dados. Informe a referência ao responsável pela instalação.',
+    publicacaoBanco:'A estrutura do banco de dados precisa ser conferida. Informe a referência ao responsável pela instalação.',
+    indisponivel:'A publicação está indisponível no servidor. Tente novamente com os mesmos dados.',
+    TimeoutError:'O servidor demorou para responder. Tente novamente com os mesmos dados.'
 };
 
 async function api(acao, dados = {}) {
@@ -31,14 +37,24 @@ async function api(acao, dados = {}) {
         method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
         body:JSON.stringify({acao,...dados}),signal:AbortSignal.timeout(20000)
     } : {cache:'no-store',signal:AbortSignal.timeout(12000)});
-    const json = await resposta.json();
-    csrf = json.csrf || csrf;
-    if (!resposta.ok) throw new Error(json.erro);
+    const json = await resposta.json().catch(() => null);
+    csrf = json?.csrf || csrf;
+    if (!resposta.ok || !json?.dados) {
+        const erro = new Error(json?.erro || 'resposta');
+        erro.status = resposta.status;
+        erro.ref = json?.ref || resposta.headers.get('X-Request-Id');
+        throw erro;
+    }
     return json.dados;
 }
 
 function informar(erro) {
-    estado.textContent = erros[erro.message] || 'Resposta indisponível. Tente novamente com os mesmos dados.';
+    const mensagem = Object.hasOwn(erros,erro.message) ? erros[erro.message]
+        : erro.status === 413 ? 'A hospedagem recusou o tamanho do envio. Escolha uma foto menor.'
+        : erro.status >= 400 ? `O servidor recusou o envio (HTTP ${erro.status}). Tente novamente com os mesmos dados.`
+        : 'Resposta indisponível. Tente novamente com os mesmos dados.';
+    const referencia = erro.status >= 500 && /^[a-f0-9]{24}$/.test(erro.ref) ? ` Referência ${erro.ref}.` : '';
+    estado.textContent = mensagem + referencia;
     entrar.hidden = !['sessao','csrf'].includes(erro.message);
 }
 

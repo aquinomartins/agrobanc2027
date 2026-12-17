@@ -84,6 +84,10 @@ function contaHttp(array &$cliente, string $acao, array $campos = [], int $statu
     $h = function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : $http_response_header;
     $resp = json_decode($corpo, true, 12, JSON_THROW_ON_ERROR);
     conferir(str_contains($h[0], " $status "), "conta $acao esperava $status, $h[0] " . ($resp['erro'] ?? ''));
+    if (isset($opcoes['erro'])) {
+        conferir(($resp['erro'] ?? null) === $opcoes['erro'] && preg_match('/^[a-f0-9]{24}$/D', $resp['ref'] ?? ''),
+            'código e referência do erro de ' . $acao);
+    }
     foreach ($h as $linha) {
         if (preg_match('/^Set-Cookie: (__Host-agrobanc-dispositivo=[^;]+);/i',$linha,$lembrado)) {
             conferir(stripos($linha,'secure') && stripos($linha,'httponly') && stripos($linha,'samesite=lax')

@@ -22,9 +22,24 @@ conferir(js("return !!document.querySelector('#publicacao input[name=foto]:not([
 $fotoDireta = driver("$sessao/element",['using'=>'css selector','value'=>'#publicacao input[name=camera][capture]']);
 $seletorDireta = array_values($fotoDireta)[0];
 driver("$sessao/element/$seletorDireta/value",['text'=>realpath(__DIR__ . '/recursos/ovos.webp')]);
-js("const f=document.querySelector('#publicacao');f.elements.nomeProduto.value='Ovos da feira direta';
+js("const original=window.fetch.bind(window);
+    window.fetch=async(url,opcoes)=>{
+        if(url==='acesso.php?foto=1'){
+            if(!window.envioRecusado){
+                window.envioRecusado=opcoes.body;
+                return new Response('<h1>Limite de envio</h1>',{status:413});
+            }
+            window.repetiuEnvio=window.envioRecusado===opcoes.body;
+        }
+        return original(url,opcoes);
+    };
+    const f=document.querySelector('#publicacao');f.elements.nomeProduto.value='Ovos da feira direta';
     f.elements.preco.value='12,50';f.elements.conteudo.value='12';f.requestSubmit()");
+aguardar(fn()=>js("return document.querySelector('#estado-publicacao').textContent.includes('tamanho do envio')"),
+    'recusa HTML da hospedagem informa o limite da foto');
+js("document.querySelector('#publicacao').requestSubmit()");
 aguardar(fn()=>js("return document.querySelector('#estado-publicacao').textContent==='Oferta publicada.'"),'publicação completa pelo navegador');
+conferir(js('return window.repetiuEnvio'),'reenvio preserva os dados e a chave da publicação');
 js("document.querySelector('#resultado-publicacao a').click()");
 aguardar(fn()=>js("return !!document.querySelector('article:target') &&
     Array.from(document.querySelectorAll('article:target a')).some(a=>a.textContent==='Comprar para retirada')"),

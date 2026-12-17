@@ -81,9 +81,20 @@ try {
     http_response_code($e->status);
     $saida = ['erro' => $e->codigo];
 } catch (Throwable $e) {
-    error_log("Agrobanc contas $ref " . get_class($e));
+    $erro = 'indisponivel';
+    $diagnostico = get_class($e);
+    if (($dados['acao'] ?? null) === 'publicarProduto' && $e instanceof PDOException) {
+        $codigoMysql = (int)($e->errorInfo[1] ?? 0);
+        $erro = match ($codigoMysql) {
+            1044, 1142, 1143 => 'publicacaoPermissoes',
+            1054, 1146 => 'publicacaoBanco',
+            default => $erro,
+        };
+        $diagnostico .= " publicarProduto mysql=$codigoMysql";
+    }
+    error_log("Agrobanc contas $ref $diagnostico");
     http_response_code(503);
-    $saida = ['erro' => 'indisponivel'];
+    $saida = ['erro' => $erro];
 }
 if (session_status() === PHP_SESSION_ACTIVE) {
     session_write_close();

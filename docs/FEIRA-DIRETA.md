@@ -29,3 +29,10 @@ A publicação grava a foto reprocessada, o produto, o estoque e a oferta na mes
 | Contas | agb_banca_perfil | UPDATE de regiao |
 
 A conta de Contas precisa manter INSERT em agb_banca, agb_membro, agb_banca_perfil, agb_regiao, agb_produto e agb_produto_referencia, além de SELECT, INSERT e UPDATE em agb_dispositivo. Para uma concessão por coluna em agb_dispositivo, o fluxo usa UPDATE de resumo, criado, visto, revogado, lembranca e lembrar_ate.
+
+## Quando o formulário abre, mas a publicação falha
+
+- Se a mensagem indica permissões do banco, confira as concessões acima no usuário MySQL de **Contas**. Carregar a banca e as categorias confirma a leitura. Gravar exige os privilégios de catálogo e, ao informar a cidade, UPDATE de `agb_banca_perfil.regiao`. Se a cidade ainda não existe, exige também INSERT em `agb_regiao`.
+- Se a mensagem indica a estrutura do banco, confira a `013` em `agb_migracao` e a existência da tabela `agb_classificacao_banca` no banco usado por **Contas**. Confira também as migrações anteriores e os valores de `SHA256.txt` da versão instalada.
+- Se a hospedagem recusa o tamanho do envio (HTTP 413), escolha uma foto menor. Um arquivo de 4 MB pode chegar a aproximadamente 5,34 MB no corpo JSON. O guia do [catálogo](CATALOGO.md) lista os requisitos da hospedagem.
+- Em caso de erro no servidor, copie a **Referência** da tela e procure a mesma referência no `error_log` do PHP. Se estiver usando uma versão que mostra apenas “Resposta indisponível”, localize a chamada `acesso.php?foto=1` na aba **Rede** do navegador. Para pedir suporte, informe o horário, o status HTTP e, quando a resposta for JSON, apenas os campos `erro` e `ref`. Se a tentativa ficou sem confirmação, reenvie com os mesmos dados na aba aberta para manter a mesma chave de publicação.

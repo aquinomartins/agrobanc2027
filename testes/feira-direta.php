@@ -39,6 +39,16 @@ contaHttp($reabertaDireta,'publicarProduto',$publicarDireta,403,['csrf'=>'invál
 contaHttp($reabertaDireta,'publicarProduto',['nomeProduto'=>'Publicação revertida','saldo'=>0]+$publicarDireta,422);
 conferir($pdo->query("SELECT COUNT(*) FROM agb_produto WHERE nome='Publicação revertida'")->fetchColumn()===0,
     'falha da publicação reverte o produto novo');
+$pdo->exec('REVOKE UPDATE (regiao) ON ensaio.agb_banca_perfil FROM contas@localhost');
+try {
+    contaHttp($reabertaDireta,'publicarProduto',$publicarDireta,503,['erro'=>'publicacaoPermissoes']);
+    conferir($pdo->query("SELECT COUNT(*) FROM agb_produto WHERE nome='Alface do ensaio direto'")->fetchColumn()===0,
+        'falta de privilégio reverte a publicação');
+    conferir((bool)preg_match('/Agrobanc contas [a-f0-9]{24} PDOException publicarProduto mysql=1143/',file_get_contents("$lab/api.log")),
+        'referência do erro de privilégio no log do PHP');
+} finally {
+    $pdo->exec('GRANT UPDATE (regiao) ON ensaio.agb_banca_perfil TO contas@localhost');
+}
 $anuncioDireta = contaHttp($reabertaDireta,'publicarProduto',$publicarDireta);
 conferir($anuncioDireta['banca']===$bancaDireta && $anuncioDireta==contaHttp($reabertaDireta,'publicarProduto',$publicarDireta),
     'foto, produto, lote e anúncio idempotentes em uma requisição');
