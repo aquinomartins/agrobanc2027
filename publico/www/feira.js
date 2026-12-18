@@ -168,12 +168,12 @@ async function filtrar(url, historico = true) {
         if (!nova || !nova.querySelector('form.busca')) throw Error();
         pararObservacao(main);
         main.replaceWith(nova);
+        organizarConversa(nova.querySelector('.grade-feira'));
         if (historico) {
             history.pushState({feira:true},'',url);
             irParaOfertasRecentes(nova);
         }
         document.querySelector('.marca small').textContent = tela.querySelector('.marca small').textContent;
-        organizarConversa(nova.querySelector('.grade-feira'));
         observar(nova);
         pessoal.pintar();
         const busca = document.querySelector('.busca-fixa input');

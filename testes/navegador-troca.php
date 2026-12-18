@@ -216,7 +216,7 @@ try {
         aguardar(fn() => js("return location.search.includes('q=ovos') &&
             Math.abs(document.documentElement.scrollHeight-innerHeight-scrollY)<2"), 'busca abre no fim do recorte');
         abrirE06('index.php#favoritos');
-        conferir(js("return !!location.hash && document.querySelector('.barra-conversa')"), 'abertura por âncora mantém rota');
+        conferir(js("return location.hash === '#favoritos' && !!document.querySelector('.barra-conversa')"), 'abertura por âncora mantém rota');
         abrirE06('index.php?preferencia=sabado');
         js("window.scrollTo(0,550)");
         aguardar(fn() => js("return Math.abs(scrollY-550)<2"), 'rolar conversa');
