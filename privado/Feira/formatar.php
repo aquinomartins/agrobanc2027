@@ -29,3 +29,26 @@ function retirada(int $tempo): string
     $dia = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][$local->format('w')];
     return $dia . ', ' . $local->format('d/m · H:i');
 }
+
+function dataDaFeira(string $publicada): DateTimeImmutable
+{
+    return (new DateTimeImmutable($publicada, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('America/Sao_Paulo'));
+}
+
+function diaDaConversa(DateTimeImmutable $publicada): string
+{
+    $hoje = new DateTimeImmutable('today', $publicada->getTimezone());
+    $dias = (int)$publicada->setTime(0, 0)->diff($hoje)->format('%r%a');
+    if ($dias === 0) {
+        return 'Hoje';
+    }
+    if ($dias === 1) {
+        return 'Ontem';
+    }
+    if ($dias > 1 && $dias < 7) {
+        return ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'][(int)$publicada->format('w')];
+    }
+    $meses = [1=>'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    $ano = $publicada->format('Y') === $hoje->format('Y') ? '' : ' de ' . $publicada->format('Y');
+    return $publicada->format('j') . ' de ' . $meses[(int)$publicada->format('n')] . $ano;
+}

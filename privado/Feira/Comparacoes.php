@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Agrobanc\Feira;
 
 use Agrobanc\Http\Falha;
-use Agrobanc\Nucleo\{Decisao, Motor, Politica, Tipo};
+use Agrobanc\Nucleo\{Decisao, Motor, Politica, Precos, Tipo};
 use DateTimeImmutable;
 use PDO;
 use PDOException;
@@ -37,7 +37,7 @@ final readonly class Comparacoes
     {
         return array_intersect_key($linha, array_flip(['id', 'banca', 'produto', 'vendedor', 'nome', 'unidade',
             'conteudo', 'preco', 'revisao', 'regiao_id', 'regiao', 'categoria_id', 'categoria', 'variedade', 'embalagem', 'acucar', 'ponto',
-            'modalidade', 'ate', 'limite', 'retirada', 'minimo', 'recado', 'capa', 'segunda'])) + $calculo;
+            'modalidade', 'ate', 'limite', 'retirada', 'minimo', 'recado', 'capa', 'segunda', 'publicada'])) + $calculo;
     }
 
     public function categorias(): array
@@ -136,13 +136,23 @@ final readonly class Comparacoes
         }
     }
 
-    private static function projetar(Decisao $d, array $linhas, ?string $contexto, ?int $posicao = null, ?string $fixa = null): array
+    private static function projetar(Decisao $d, array $linhas, ?string $contexto, array $fatos = []): array
     {
         $v = $d->valores;
         $itens = array_map(static fn($id) => self::item($linhas[$id], $v['calculos'][$id]), $v['ordem']);
-        return ['id' => $d->id, 'contexto' => $contexto, 'revisao' => $d->contexto->revisao,
-            'posicaoTrocada' => $posicao, 'token' => hash_hmac('sha256', $d->id, $d->contexto->semente), 'politica' => $d->contexto->politica, 'instante' => $d->contexto->instante->format(DATE_ATOM),
-            'itens' => $itens, 'criterio' => $v['criterio'], 'analise' => $v['analise']] + ($fixa ? ['fixa'=>$fixa] : []);
+        $fixa = $fatos['fixa'] ?? null;
+        $trocas = [];
+        if (count($itens) === 2) {
+            $par = array_map(static fn(string $id) => $linhas[$id], $v['ordem']);
+            foreach ($itens as $lado => $oferta) {
+                if ($fixa !== $oferta['id'] && Precos::alternativas($fatos['ofertas'], $par, $lado)) {
+                    $trocas[] = $lado + 1;
+                }
+            }
+        }
+        return ['id' => $d->id, 'contexto' => $contexto, 'revisao' => $d->contexto->revisao, 'trocas'=>$trocas,
+            'posicaoTrocada' => $fatos['posicao'] ?? null, 'token' => hash_hmac('sha256', $d->id, $d->contexto->semente), 'politica' => $d->contexto->politica, 'instante' => $d->contexto->instante->format(DATE_ATOM),
+            'itens' => $itens, 'publicada' => $itens ? max(array_column($itens, 'publicada')) : null, 'criterio' => $v['criterio'], 'analise' => $v['analise']] + ($fixa ? ['fixa'=>$fixa] : []);
     }
 
     public function consultar(string $id, string $sessao): array
@@ -176,7 +186,7 @@ final readonly class Comparacoes
                 throw new Falha(409, 'atualizar', 'As condições mudaram. Atualize para comparar.');
             }
         }
-        return self::projetar($d, $atuais, $contexto, $memoria['fatos']['posicao'] ?? null, $memoria['fatos']['fixa'] ?? null);
+        return self::projetar($d, $atuais, $contexto, $memoria['fatos']);
     }
 
     public function registrar(string $id, string $sessao, int $posicao, string $evento): void

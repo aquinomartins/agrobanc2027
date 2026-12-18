@@ -194,7 +194,6 @@ h4 { margin: 4px 0; font-size: 1rem }
 .pagina-feira .nota-ordenacao { margin-block: .5rem; }
 .avatar-loja, .avatar-conta { display: inline-grid; place-items: center; border-radius: 50%; background: #d6ebcd; color: var(--verde); }
 .avatar-loja { width: 64px; height: 64px; font-size: 1.75rem; font-weight: 750; }
-.pagina-feira .busca .campo { grid-column: 1/-1; padding: 0 .6rem 0 .25rem; gap: .3rem; }
 .buscar-feira { display: grid; place-items: center; flex: none; min-width: 44px; padding: 0; color: var(--verde); background: transparent; }
 .buscar-feira:hover { background: #e4f1e7; }
 .pagina-feira .rapidos button::after {
@@ -206,3 +205,16 @@ h4 { margin: 4px 0; font-size: 1rem }
     clip-path: polygon(0 0,100% 0,100% 100%,50% 74%,0 100%,0 0,13% 12%,13% 78%,50% 59%,87% 78%,87% 12%,13% 12%);
 }
 [data-salvar][aria-pressed=true] .acao-favorito { clip-path: polygon(0 0,100% 0,100% 100%,50% 74%,0 100%); }
+
+.pagina-feira { background: linear-gradient(#faf7efb3,#faf7efb3), #f8f4ed url(feira-fundo.webp) repeat center top / 580px auto; }
+.pagina-feira .topo-feira { position: sticky; top: 0; z-index: 5; }
+.pagina-feira .busca-fixa { width: min(720px, 93%); margin: 0 auto 10px; padding: 0 .65rem 0 .25rem; gap: .3rem; }
+.pagina-feira .busca { margin-top: 0; }
+.pagina-feira .grade-feira article { margin-inline: clamp(9px, 2.8vw, 22px); }
+.pagina-feira .dia-feira { display: table; margin: 0 auto 16px; color: #44463f; background: #fffcf5;
+    border: 1px solid #e3dfd3; border-radius: 8px; padding: .25rem .75rem; font-size: .81rem; font-weight: 650; }
+.pagina-feira .dia-feira[hidden], .acoes [data-trocar][hidden] { display: none; }
+.hora-oferta { display: block; text-align: right; font-size: .75rem; color: #435b4f; }
+.estado-par.sucesso:not(:empty) { color: #155438; background: #e2f2e7; }
+.pagina-feira .grade-feira { overflow-anchor: none; }
+.pagina-feira .oferta-entrega { background: white; border: 1px solid var(--borda); border-radius: 12px; padding: .65rem .8rem; margin: .5rem 1rem; }

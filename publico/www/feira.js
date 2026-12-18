@@ -20,13 +20,33 @@ function desatualizada(secao) {
     const link = document.createElement('a');
     link.href = location.href;
     link.textContent = 'Atualizar a feira';
+    secao.querySelector('.estado-par').classList.remove('sucesso');
     secao.querySelector('.estado-par').replaceChildren('As condições desta comparação mudaram. ', link);
+}
+
+function organizarConversa(grade, novo = null) {
+    if (!grade?.matches('.grade-feira')) return;
+    if (novo) {
+        const adiante = [...grade.children].find(p => p !== novo && p.dataset.publicada > novo.dataset.publicada);
+        const anterior = novo.previousElementSibling;
+        const seguinte = novo.nextElementSibling;
+        if ((anterior && anterior.dataset.publicada > novo.dataset.publicada)
+            || (seguinte && seguinte.dataset.publicada < novo.dataset.publicada)) {
+            grade.insertBefore(novo, adiante ?? null);
+        }
+    }
+    let anterior;
+    for (const data of grade.querySelectorAll('.dia-feira')) {
+        data.hidden = data.dateTime === anterior;
+        anterior = data.dateTime;
+    }
 }
 
 async function trocar(secao, lado) {
     if (filtrando || secao.dataset.vencida) return;
-    const cards = [...secao.querySelectorAll('[data-posicao]')];
+    const cards = [secao.querySelector('[data-posicao="1"]'), secao.querySelector('[data-posicao="2"]')];
     const botao = cards[lado-1].querySelector('[data-trocar]');
+    if (!botao || botao.disabled) return;
     const estado = secao.querySelector('.estado-par');
     const pendente = pendencias.get(secao);
     if (pendente?.ocupada) {
@@ -55,8 +75,8 @@ async function trocar(secao, lado) {
         if (!valido()) return;
         if (retorno.resultado === 'sem_alternativa') {
             pendencias.delete(secao);
-            acionador.disabled = true;
-            estado.textContent = 'Não há outras ofertas para estes filtros.';
+            acionador.hidden = true;
+            estado.textContent = '';
             return;
         }
         const fragmento = document.createElement('template');
@@ -69,23 +89,28 @@ async function trocar(secao, lado) {
         const manterRolagem = topo >= 0 && topo < innerHeight;
         pararObservacao(secao);
         secao.replaceWith(novo);
+        organizarConversa(novo.parentElement, novo);
         const tocado = novo.querySelector('[data-posicao="' + dados.posicao + '"]');
         tocado.classList.add('renovada');
-        novo.querySelector('.estado-par').textContent = 'Oferta atualizada.';
+        const retornoTroca = novo.querySelector('.estado-par');
+        retornoTroca.classList.add('sucesso');
+        retornoTroca.textContent = 'Oferta atualizada.';
         pessoal.pintar();
         observar(novo);
-        const foco = tocado.querySelector('[data-trocar]');
+        const foco = tocado.querySelector('[data-trocar]') ?? tocado.querySelector('[data-abrir]');
         if (temFoco) foco.focus({preventScroll:true});
         if (manterRolagem) window.scrollBy(0, foco.getBoundingClientRect().top-topo);
         if (operacao.fila && novo.querySelector('[data-posicao="' + (3-operacao.fila.lado) + '"]').dataset.oferta === operacao.fila.mantida) {
             trocar(novo, operacao.fila.lado);
         }
     } catch {
-        if (valido()) estado.textContent = 'Resposta indisponível. Toque em Trocar para conferir a mesma solicitação.';
+        if (valido()) {
+            estado.classList.remove('sucesso');
+            estado.textContent = 'Resposta indisponível. Toque em Trocar para conferir a mesma solicitação.';
+        }
     } finally {
         operacao.ocupada = false;
         alvo.removeAttribute('aria-busy');
-        botao.textContent = rotulo;
         acionador.textContent = rotulo;
     }
 }
@@ -139,9 +164,12 @@ async function filtrar(url, historico = true) {
         main.replaceWith(nova);
         if (historico) history.pushState({feira:true},'',url);
         document.querySelector('.marca small').textContent = tela.querySelector('.marca small').textContent;
+        organizarConversa(nova.querySelector('.grade-feira'));
         observar(nova);
         pessoal.pintar();
-        const busca = nova.querySelector('[type=search]');
+        const busca = document.querySelector('.busca-fixa input');
+        busca.value = tela.querySelector('.busca-fixa input').value;
+        document.querySelector('.buscar-feira').value = tela.querySelector('.buscar-feira').value;
         busca.focus({preventScroll:true});
     } catch {
         if (minha !== geracao) return;
@@ -205,3 +233,4 @@ document.addEventListener('visibilitychange', () => {
     if (!document.hidden) observar(document);
 });
 observar(document);
+organizarConversa(document.querySelector('.grade-feira'));

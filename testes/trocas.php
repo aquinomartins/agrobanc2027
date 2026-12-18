@@ -76,8 +76,11 @@ try {
     apiFeira($sessaoDescoberta, '', 409, ['mantida' => $ana['id']] + $pedido);
     apiFeira($sessaoDescoberta, '?id=' . $par['id'], 409);
     conferir(apiFeira($sessaoDescoberta, $q)['dados']['pares'][0] === $troca, 'retorno conserva a revisão e os filtros');
-    $fim = apiFeira($sessaoDescoberta, '', 200, intencaoTroca($troca,1))['dados'];
-    conferir($fim['resultado'] === 'sem_alternativa' && $fim['par'] === $troca, 'T10 fim sem repetir Ana');
+    $volta = apiFeira($sessaoDescoberta, '', 200, intencaoTroca($troca,2))['dados'];
+    conferir($volta['resultado'] === 'trocada' && $volta['par']['itens'] === $par['itens']
+        && $volta['par']['revisao'] === 3, 'T10 volta à Ana com Rita mantida');
+    $proxima = apiFeira($sessaoDescoberta, '', 200, intencaoTroca($volta['par'],2))['dados']['par'];
+    conferir($proxima['itens'] === $troca['itens'] && $proxima['revisao'] === 4, 'T10 o ciclo continua na revisão seguinte');
     $outra = [];
     $par1 = apiFeira($outra, $q)['dados']['pares'][0];
     $lado1 = apiFeira($outra, '', 200, intencaoTroca($par1,1))['dados']['par'];
@@ -92,7 +95,7 @@ try {
     conferir(!contaHttp($compradora,'favorito',['ativo' => false]+$salvar)['favoritos']
         && !contaHttp($compradora,'seguir',['ativo' => false]+$seguir)['bancas'], 'desfazer relações pessoais');
     conferir($saldoAntes === $pdo->query('SELECT SUM(saldo) FROM agb_estoque')->fetchColumn(), 'saldo preservado');
-    echo "OK · E06 HTTPS · duas posições, revisão, repetição, esgotamento, favoritos, seguimento, acesso e saldo.\n";
+    echo "OK · E06 HTTPS · duas posições, revisão, repetição, ciclo, favoritos, seguimento, acesso e saldo.\n";
 } finally {
     configEnsaio('Contas', $cfgConta);
 }
