@@ -38,7 +38,7 @@ SQL);
         'andamento_pedido', 'transicao_pedido', 'evento_pedido'];
     foreach ($tabelas as $nome) {
         $tabela = "agb_$nome";
-        $tipos = $pdo->query("SHOW COLUMNS FROM $tabela")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $tipos = array_column($pdo->query("SHOW COLUMNS FROM $tabela")->fetchAll(PDO::FETCH_ASSOC),'Type','Field');
         $colunas = implode(',', array_map(fn(string $coluna) => "`$coluna`", array_keys($tipos)));
         $filtro = match ($nome) {
             'regiao' => " WHERE id=UNHEX('" . e05DemoId('regiao') . "')",
