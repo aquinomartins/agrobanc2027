@@ -222,6 +222,25 @@ try {
         aguardar(fn() => js("return Math.abs(scrollY-550)<2"), 'rolar conversa');
         conferir(js("return document.querySelector('.topo-feira').getBoundingClientRect().top===0 &&
             document.querySelector('.busca-fixa input').form.id==='filtros-feira'"), 'cabeçalho e busca fixos');
+        $variedades = $pdo->query('SELECT oferta,revisao,variedade FROM agb_oferta_termos')->fetchAll(PDO::FETCH_NUM);
+        $salvarVariedade = $pdo->prepare('UPDATE agb_oferta_termos SET variedade=? WHERE oferta=? AND revisao=?');
+        try {
+            $pdo->exec("UPDATE agb_oferta_termos SET variedade=CONCAT('Tipo ', HEX(oferta))");
+            abrirE06('index.php');
+            conferir(js("const mais=document.querySelector('.navegacao-conversa a');
+                const primeira=document.querySelector('.grade-feira .produto');
+                return mais.textContent==='Ofertas mais antigas'
+                    && mais.getBoundingClientRect().bottom<primeira.getBoundingClientRect().top"),
+                'página de ofertas antigas acessível acima da conversa');
+            js("document.querySelector('.navegacao-conversa a').click()");
+            aguardar(fn() => js("return new URL(location.href).searchParams.get('pagina')==='2' &&
+                Array.from(document.querySelectorAll('.navegacao-conversa a')).some(a=>a.textContent==='Ofertas mais recentes')"),
+                'página mais antiga oferece retorno às recentes');
+        } finally {
+            foreach ($variedades as [$ofertaId, $versao, $variedade]) {
+                $salvarVariedade->execute([$variedade,$ofertaId,$versao]);
+            }
+        }
     } finally {
         foreach ($datas as [$ofertaId, $versao, $inicio]) {
             $salvarData->execute([$inicio,$ofertaId,$versao]);
