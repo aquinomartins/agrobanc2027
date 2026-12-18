@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 function urlOferta(array $o, ?string $par = null): string
 {
-    return 'loja.php?id=' . $o['banca'] . '&amp;oferta=' . $o['id'] . '&amp;rev=' . $o['revisao'] . ($par ? '&amp;par=' . $par : '') . '#oferta-' . $o['id'];
+    return 'loja.php?id=' . $o['banca'] . '&amp;oferta=' . $o['id'] . '&amp;detalhe=1&amp;rev=' . $o['revisao'] . ($par ? '&amp;par=' . $par : '') . '#oferta-' . $o['id'];
 }
 
 function inicialBanca(array $o): string
@@ -47,12 +47,13 @@ function mostrarPar(array $grupo): void
 {
     $itens = $grupo['itens'];
     $dupla = count($itens) === 2;
+    $fixa = $grupo['fixa'] ?? null;
     $titulo = h($itens[0]['nome']);
     $link = 'index.php?comparar=' . $grupo['id'];
 ?>
-<section class="produto" data-par="<?= $grupo['id'] ?>" data-contexto="<?= $grupo['contexto'] ?>"
+<section class="produto<?= $fixa && $dupla ? ' comparacao-oferta' : '' ?>" data-par="<?= $grupo['id'] ?>" data-contexto="<?= $grupo['contexto'] ?>"
  data-revisao="<?= $grupo['revisao'] ?>" data-token="<?= $grupo['token'] ?>">
-<h2><?= $dupla ? '<a href="' . $link . '">' . $titulo . '</a>' : $titulo ?></h2>
+<?php if (!$fixa): ?><h2><?= $dupla ? '<a href="' . $link . '">' . $titulo . '</a>' : $titulo ?></h2><?php endif ?>
 <small class="produto-contexto"><?= h(implode(' · ',array_filter([$itens[0]['categoria'] ?? '',$itens[0]['regiao']]))) ?></small>
 <p class="estado-par" role="status"></p>
 <?php foreach ($itens as $i => $o): ?>
@@ -60,17 +61,17 @@ function mostrarPar(array $grupo): void
 <p><strong><?= h($o['vendedor']) ?></strong><?= h($o['recado']) ?></p></div>
 <article data-posicao="<?= $i + 1 ?>" data-oferta="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" data-preco="<?= $o['preco'] ?>">
 <div class="miniatura"><img width="96" height="96" alt="<?= $titulo ?>" src="foto.php?uso=capa&amp;id=<?= $o['id'] ?>" loading="lazy"></div>
-<div class="dados"><strong><?= $titulo ?></strong><span><i aria-hidden="true"><?= inicialBanca($o) ?></i> <a data-banca-abrir href="<?= urlOferta($o, $grupo['id']) ?>"><?= h($o['vendedor']) ?></a></span>
+<div class="dados"><strong><?= $titulo ?></strong><span><i aria-hidden="true"><?= inicialBanca($o) ?></i> <a data-banca-abrir href="loja.php?id=<?= $o['banca'] ?>"><?= h($o['vendedor']) ?></a></span>
 <small><?= h(implode(' · ', array_filter([$o['embalagem'], composicao($o)]))) ?></small><small>Retirada · <?= retirada($o['retirada']) ?></small></div>
 <div class="preco"><?= dinheiro($o['preco']) ?><small><?= medida($o) ?></small></div>
 <div class="acoes"><button type="button" data-salvar="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" aria-pressed="false" aria-label="Salvar oferta de <?= h($o['vendedor']) ?>"><span aria-hidden="true" class="acao-favorito"></span></button>
-<?php if ($dupla): ?><button type="button" data-trocar aria-label="Trocar oferta de <?= h($o['vendedor']) ?>">↻</button><?php endif ?>
+<?php if ($dupla && $fixa !== $o['id']): ?><button type="button" data-trocar aria-label="Trocar oferta de <?= h($o['vendedor']) ?>"><?= $fixa ? 'Trocar oferta' : '↻' ?></button><?php endif ?>
 <a class="cta" data-abrir href="<?= urlOferta($o, $grupo['id']) ?>">Ver oferta</a></div>
 </article>
 <?php endforeach ?>
 <?php if ($dupla): ?>
-<aside><a class="analise-link" href="<?= $link ?>"><h3>Análise do Agrobanc</h3>
-<?php mostrarAnalise($grupo) ?></a>
+<aside><?php if (!$fixa): ?><a class="analise-link" href="<?= $link ?>"><?php endif ?><h3>Análise do Agrobanc</h3>
+<?php mostrarAnalise($grupo) ?><?php if (!$fixa): ?></a><?php endif ?>
 <small class="criterio"><?php
 $criterio = $grupo['criterio'];
 if (str_starts_with($criterio, 'troca_')) {

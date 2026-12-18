@@ -6,3 +6,23 @@
 .loja-oferta h2, .loja-oferta p { width: 100%; overflow-wrap: anywhere }
 .loja-fotos { display: grid; grid-template-columns: repeat(auto-fit,minmax(100px,1fr)); gap: 8px; width: 100% }
 .loja-fotos img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover }
+.loja-oferta { margin-bottom: 14px }
+.ofertas-semelhantes { margin-top: 28px }
+.ofertas-semelhantes > p { margin: 6px 0 12px }
+.ofertas-semelhantes .comparacao-oferta { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+.comparacao-oferta > .produto-contexto { grid-column: 1/-1 }
+.comparacao-oferta > aside { grid-column: 1/-1; grid-row: 5 }
+.comparacao-oferta .fala { grid-row: 3; margin: 0 }
+.comparacao-oferta .fala.pos1 { grid-column: 2; flex-direction: row }
+.comparacao-oferta article { grid-row: 4; grid-template-columns: minmax(0,1fr); gap: 8px; align-content: start }
+.comparacao-oferta article[data-posicao="2"] { grid-column: 2 }
+.comparacao-oferta .miniatura { grid-row: auto }
+.comparacao-oferta .preco { text-align: left; border: 0; padding: 0 }
+.comparacao-oferta .acoes { grid-column: 1; grid-template-columns: auto 1fr }
+.comparacao-oferta .acoes .cta { grid-column: 1/-1 }
+.comparacao-oferta [data-trocar] { justify-self: start; padding-inline: 4px }
+@media (max-width: 480px) {
+    .comparacao-oferta article { padding: 8px }
+    .comparacao-oferta .fala b { display: none }
+    .comparacao-oferta .fala p { max-width: 100%; padding: 8px }
+}

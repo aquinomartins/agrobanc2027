@@ -50,6 +50,24 @@ final readonly class Comparacoes
         return $this->catalogo->regioes();
     }
 
+    public function compararOferta(string $fixa, string $sessao): ?array
+    {
+        $instante = new DateTimeImmutable('@' . (intdiv(time(),30)*30));
+        $linhas = array_column($this->catalogo->semelhantes($fixa),null,'id');
+        if (!isset($linhas[$fixa]) || count($linhas)<2) {
+            return null;
+        }
+        $ofertas = array_values(array_map(static fn(array $o) => self::fatos($o,1,'retirada'),$linhas));
+        $contexto = hash_hmac('sha256','oferta:' . $fixa,$sessao);
+        $fatos = compact('fixa','contexto','ofertas') + ['modo'=>'preco','motivos'=>[]];
+        $d = $this->motor->pedir(Tipo::Ordenacao,'publico','feira',1,$instante,$fatos,false,$sessao);
+        if (count($d->valores['ordem']) !== 2) {
+            return null;
+        }
+        $this->guardar($d,$fatos,$sessao,[]);
+        return $this->iniciarPar($d,$fatos,$linhas,$sessao);
+    }
+
     public function buscar(array $filtros, string $sessao): array
     {
         $grupos = $this->catalogo->grupos($filtros);
@@ -118,13 +136,13 @@ final readonly class Comparacoes
         }
     }
 
-    private static function projetar(Decisao $d, array $linhas, ?string $contexto, ?int $posicao = null): array
+    private static function projetar(Decisao $d, array $linhas, ?string $contexto, ?int $posicao = null, ?string $fixa = null): array
     {
         $v = $d->valores;
         $itens = array_map(static fn($id) => self::item($linhas[$id], $v['calculos'][$id]), $v['ordem']);
         return ['id' => $d->id, 'contexto' => $contexto, 'revisao' => $d->contexto->revisao,
             'posicaoTrocada' => $posicao, 'token' => hash_hmac('sha256', $d->id, $d->contexto->semente), 'politica' => $d->contexto->politica, 'instante' => $d->contexto->instante->format(DATE_ATOM),
-            'itens' => $itens, 'criterio' => $v['criterio'], 'analise' => $v['analise']];
+            'itens' => $itens, 'criterio' => $v['criterio'], 'analise' => $v['analise']] + ($fixa ? ['fixa'=>$fixa] : []);
     }
 
     public function consultar(string $id, string $sessao): array
@@ -158,7 +176,7 @@ final readonly class Comparacoes
                 throw new Falha(409, 'atualizar', 'As condições mudaram. Atualize para comparar.');
             }
         }
-        return self::projetar($d, $atuais, $contexto, $memoria['fatos']['posicao'] ?? null);
+        return self::projetar($d, $atuais, $contexto, $memoria['fatos']['posicao'] ?? null, $memoria['fatos']['fixa'] ?? null);
     }
 
     public function registrar(string $id, string $sessao, int $posicao, string $evento): void

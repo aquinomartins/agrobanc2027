@@ -21,6 +21,8 @@ $par = $_GET['par'] ?? '';
 $parValido = is_string($par) && preg_match('/^[a-f0-9]{64}$/D', $par);
 $titulo = 'Banca indisponível';
 $loja = null;
+$detalhe = ($_GET['detalhe'] ?? '') === '1' && $selecionada !== '';
+$semelhantes = null;
 if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
     http_response_code(404);
 } else {
@@ -34,6 +36,16 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
         $loja = abrirFeira(__DIR__ . '/ligacao.php')->loja($id, $selecionada);
         if ($loja) {
             $titulo = h($loja['nome']);
+            if ($detalhe) {
+                $loja['ofertas'] = array_values(array_filter($loja['ofertas'],static fn(array $o) => $o['id'] === $selecionada));
+                if ($loja['ofertas'] && $_SERVER['REQUEST_METHOD'] === 'GET') {
+                    try {
+                        $semelhantes = abrirComparacoes(__DIR__ . '/ligacao.php')->compararOferta($selecionada,\Agrobanc\Feira\Entrada::sessao(true));
+                    } catch (Throwable $erro) {
+                        error_log('Agrobanc comparação da oferta ' . get_class($erro));
+                    }
+                }
+            }
         } else {
             http_response_code(404);
         }
@@ -54,6 +66,7 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <link rel="stylesheet" href="bancas.css">
 <script defer src="retorno.js"></script>
 <script defer src="pessoal.js"></script>
+<?php if ($detalhe): ?><script defer src="feira.js"></script><?php endif ?>
 </head>
 <body>
 <header><div class="linha"><a class="marca" href="index.php">Agrobanc</a><a href="index.php" data-retomar-feira>Voltar à feira</a></div></header>
@@ -67,7 +80,8 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <?php if ($loja): ?><p><?= h($loja['regiao']) ?></p><button type="button" data-seguir="<?= strtoupper($id) ?>" aria-pressed="false">Acompanhar banca</button><?php endif ?></div>
 </section>
 <?php if ($loja): ?>
-<?php if (!$loja['ofertas']): ?><p>Esta banca não tem ofertas disponíveis.</p><?php endif ?>
+<?php if ($detalhe): ?><p><a href="loja.php?id=<?= $id ?>">Ver todas as ofertas de <?= $titulo ?></a></p>
+<?php elseif (!$loja['ofertas']): ?><p>Esta banca não tem ofertas disponíveis.</p><?php endif ?>
 <?php if ($selecionada && !in_array($selecionada, array_column($loja['ofertas'], 'id'), true)): ?><p>Oferta selecionada indisponível.</p><?php endif ?>
 <div class="grade">
 <?php foreach (array_slice($loja['ofertas'], 0, 50) as $o): ?>
@@ -93,10 +107,20 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <div class="acoes-loja">
 <a <?= $o['compra_direta'] ? '' : 'class="cta"' ?> href="atendimento.php?oferta=<?= $o['id'] ?>">Conversar com <?= $titulo ?></a>
 <a <?= $o['compra_direta'] ? 'class="cta"' : '' ?> href="atendimento.php?cotacao=1&amp;oferta=<?= $o['id'] ?>&amp;rev=<?= $o['revisao'] ?>&amp;loja=<?= $o['banca'] ?><?= $parValido && $selecionada === $o['id'] ? '&amp;par=' . $par : '' ?>"><?= $o['compra_direta'] ? 'Comprar para retirada' : 'Calcular cotação' ?></a>
+<?php if ($detalhe): ?><a href="#titulo-semelhantes">Comparar ofertas semelhantes</a>
+<?php else: ?><a href="<?= urlOferta($o) ?>">Ver detalhes e comparar</a><?php endif ?>
 </div>
 </article>
 <?php endforeach ?>
 </div>
+<?php if ($detalhe && $loja['ofertas']): ?>
+<section class="ofertas-semelhantes" aria-labelledby="titulo-semelhantes">
+<h2 id="titulo-semelhantes">Ofertas semelhantes</h2>
+<?php if ($semelhantes): ?><p>Troque a outra oferta e mantenha este produto na comparação.</p><?php mostrarPar($semelhantes); ?>
+<?php else: ?><p>Consulte a feira para ver outras ofertas deste produto.</p>
+<a href="index.php?<?= h(http_build_query(['q'=>$loja['ofertas'][0]['nome'],'regiao'=>$loja['ofertas'][0]['regiao_id']])) ?>">Pesquisar na feira</a><?php endif ?>
+</section>
+<?php endif ?>
 <?php if (count($loja['ofertas']) > 50): ?><p>Use a busca da feira para consultar mais ofertas.</p><?php endif ?>
 <?php else: ?><p><a href="index.php">Consultar a feira</a></p><?php endif ?>
 </main>

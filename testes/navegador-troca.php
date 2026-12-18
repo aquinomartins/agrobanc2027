@@ -66,6 +66,23 @@ try {
     }
     cdpConta('Emulation.setDeviceMetricsOverride',['width'=>390,'height'=>844,'deviceScaleFactor'=>1,'mobile'=>true]);
     abrirE06('index.php?q=acai&preferencia=sabado');
+    js("document.querySelector('[data-banca-abrir]').click()");
+    aguardar(fn() => js("return document.querySelector('.loja-titulo h1')?.textContent === 'Rita'"), 'banca individual');
+    conferir(js("const ofertas = Array.from(document.querySelectorAll('.loja-oferta'));
+        return !location.search.includes('detalhe=') && ofertas.some(o=>o.querySelector('h2').textContent.includes('Polpa'))
+            && ofertas.some(o=>o.querySelector('h2').textContent.includes('Pera'))
+            && ofertas.every(o=>o.querySelector('.fala strong').textContent==='Rita')"), 'banca mostra seu próprio catálogo');
+    js("Array.from(document.querySelectorAll('.loja-oferta')).find(a => a.textContent.includes('Polpa')).querySelector('a[href*=detalhe]').click()");
+    aguardar(fn() => js("return document.querySelectorAll('.ofertas-semelhantes [data-trocar]').length === 1"), 'detalhe com oferta fixa');
+    conferir(js("return document.querySelectorAll('.loja-oferta').length === 1 && document.documentElement.scrollWidth <= innerWidth"),
+        'detalhe em 390 px');
+    js("const p=document.querySelector('.ofertas-semelhantes [data-par]');window.fixa=p.querySelector('[data-posicao=\"1\"]').dataset.oferta;
+        window.alternativa=p.querySelector('[data-posicao=\"2\"]').dataset.oferta;p.querySelector('[data-trocar]').click()");
+    aguardarTroca(2);
+    conferir(js("const p=document.querySelector('.ofertas-semelhantes [data-par]');return p.querySelector('[data-posicao=\"1\"]').dataset.oferta===fixa
+        && p.querySelector('[data-posicao=\"2\"]').dataset.oferta!==alternativa && p.querySelectorAll('[data-trocar]').length===1"),
+        'troca muda só a oferta semelhante');
+    abrirE06('index.php?q=acai&preferencia=sabado');
     js("document.querySelector('[data-posicao=\"2\"] [data-salvar]').click()");
     aguardar(fn() => js("return document.querySelector('[data-posicao=\"2\"] [data-salvar]').getAttribute('aria-pressed')==='true'"), 'Ana salva');
     js("window.realFetch=window.fetch.bind(window); window.chamadas=0;

@@ -66,6 +66,16 @@ final readonly class Catalogo
         return $this->db->query("SELECT DISTINCT banca FROM ($sql) disponiveis LIMIT 2001")->fetchAll(PDO::FETCH_COLUMN);
     }
 
+    public function semelhantes(string $oferta): array
+    {
+        $base = self::CONSULTA . self::DISPONIVEL;
+        $q = $this->db->prepare("WITH ofertas AS ($base), escolhida AS (SELECT * FROM ofertas WHERE id=?)
+            SELECT a.* FROM ofertas a JOIN escolhida e USING(produto,regiao_id,variedade_grupo)
+            ORDER BY (a.id=e.id) DESC,a.preco,a.id LIMIT 1000");
+        $q->execute([$oferta]);
+        return $q->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function contarBusca(array $filtros, string $dia): void
     {
         if ($filtros['q'] === '' || $filtros['regiao'] === '' || $filtros['pagina'] !== 1
