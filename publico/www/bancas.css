@@ -10,7 +10,8 @@
 .ofertas-semelhantes { margin-top: 28px }
 .ofertas-semelhantes > p { margin: 6px 0 12px }
 .ofertas-semelhantes .comparacao-oferta { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
-.comparacao-oferta > :is(.produto-contexto, aside) { grid-column: 1/-1; grid-row: auto }
+.comparacao-oferta > .produto-contexto { grid-column: 1/-1 }
+.comparacao-oferta > aside { grid-column: 1/-1; grid-row: 5 }
 .comparacao-oferta .fala { grid-row: 3; margin: 0 }
 .comparacao-oferta .fala.pos1 { grid-column: 2; flex-direction: row }
 .comparacao-oferta article { grid-row: 4; grid-template-columns: minmax(0,1fr); gap: 8px; align-content: start }
