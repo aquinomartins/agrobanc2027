@@ -68,8 +68,10 @@ try {
     abrirE06('index.php?q=acai&preferencia=sabado');
     js("document.querySelector('[data-banca-abrir]').click()");
     aguardar(fn() => js("return document.querySelector('.loja-titulo h1')?.textContent === 'Rita'"), 'banca individual');
-    conferir(js("return !location.search.includes('detalhe=') && document.querySelectorAll('.loja-oferta').length === 2"),
-        'banca mostra seu próprio catálogo');
+    conferir(js("const ofertas = Array.from(document.querySelectorAll('.loja-oferta'));
+        return !location.search.includes('detalhe=') && ofertas.some(o=>o.querySelector('h2').textContent.includes('Polpa'))
+            && ofertas.some(o=>o.querySelector('h2').textContent.includes('Pera'))
+            && ofertas.every(o=>o.querySelector('.fala strong').textContent==='Rita')"), 'banca mostra seu próprio catálogo');
     js("Array.from(document.querySelectorAll('.loja-oferta')).find(a => a.textContent.includes('Polpa')).querySelector('a[href*=detalhe]').click()");
     aguardar(fn() => js("return document.querySelectorAll('.ofertas-semelhantes [data-trocar]').length === 1"), 'detalhe com oferta fixa');
     conferir(js("return document.querySelectorAll('.loja-oferta').length === 1 && document.documentElement.scrollWidth <= innerWidth"),
