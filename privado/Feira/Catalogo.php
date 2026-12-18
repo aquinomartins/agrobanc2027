@@ -10,7 +10,7 @@ final readonly class Catalogo
     // A publicação fixa a revisão autorizada. Nenhuma versão futura, vencida ou sem saldo entra na feira.
     private const CONSULTA = <<<'SQL'
         SELECT HEX(o.id) AS id, HEX(b.id) AS banca, HEX(p.id) AS produto, b.nome AS vendedor,
-               p.nome, p.unidade, HEX(l.id) AS lote, l.conteudo, r.preco_centavos AS preco, u.revisao,
+               p.nome, p.unidade, HEX(l.id) AS lote, r.inicio_utc AS publicada, l.conteudo, r.preco_centavos AS preco, u.revisao,
                HEX(z.id) AS regiao_id, z.nome AS regiao, HEX(cat.id) AS categoria_id, cat.nome AS categoria, t.variedade, t.embalagem, t.acucar, t.ponto, t.modalidade,
                LOWER(TRIM(REGEXP_REPLACE(t.variedade, '[[:space:]]+', ' '))) COLLATE utf8mb4_bin AS variedade_grupo,
                UNIX_TIMESTAMP(t.ate) AS ate, CAST(UNIX_TIMESTAMP(r.fim_utc) AS UNSIGNED) AS limite,
@@ -118,8 +118,9 @@ final readonly class Catalogo
         // Paginação por família, antes de calcular os pares. SQL limita o recorte e D03 decide dentro dele.
         $sql = self::CONSULTA . " AND p.nome LIKE ? ESCAPE '!' AND (?='' OR z.id=UNHEX(?)) AND (?='' OR cat.id=UNHEX(?))";
         $consulta = "WITH aptas AS ($sql), paginas AS (
-            SELECT DISTINCT produto, regiao_id, nome, variedade_grupo FROM aptas
-            ORDER BY nome, produto, regiao_id, variedade_grupo LIMIT 7 OFFSET ?
+            SELECT produto, regiao_id, nome, variedade_grupo FROM aptas
+            GROUP BY produto, regiao_id, nome, variedade_grupo
+            ORDER BY MAX(publicada) DESC, nome, produto, regiao_id, variedade_grupo LIMIT 7 OFFSET ?
             ) SELECT a.* FROM aptas a JOIN paginas g USING(produto,regiao_id,variedade_grupo)
             ORDER BY a.nome, a.produto, a.regiao_id, a.variedade_grupo, a.id LIMIT 1001";
         $q = $this->db->prepare($consulta);

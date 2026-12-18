@@ -103,8 +103,12 @@ try {
         g.textContent.includes('8,7%') && location.search.includes('preferencia=sabado') && chamadas===1"), 'X11 troca atômica com foco e rolagem');
     js("window.fetch=realFetch; document.querySelector('[data-painel]').click()");
     aguardar(fn() => js("return document.querySelector('[data-colecao]').textContent.includes('Ana')"), 'favorito consultável após troca');
-    js("document.querySelector('#favoritos').open=false; document.querySelector('[data-trocar]').click()");
-    aguardar(fn() => js("return document.querySelector('.estado-par').textContent.includes('Não há outras')"), 'fim das alternativas');
+    js("document.querySelector('#favoritos').open=false; document.querySelector('[data-posicao=\"2\"] [data-trocar]').click()");
+    aguardarTroca(3);
+    conferir(js("return document.querySelector('[data-posicao=\"2\"]').textContent.includes('Ana')
+        && document.querySelector('.estado-par.sucesso').textContent==='Oferta atualizada.'
+        && getComputedStyle(document.querySelector('.estado-par.sucesso')).backgroundColor==='rgb(226, 242, 231)'"),
+        'ciclo volta à Ana com confirmação verde');
     abrirE06('index.php?q=acai&ordem=preco');
     js("const original=window.fetch.bind(window); let perder=true; window.fetch=async(...a)=>{const r=await original(...a);
         if(perder && a[1]?.body?.includes('\"trocar\"')){perder=false;throw Error()}return r};document.querySelector('[data-trocar]').click()");
@@ -146,6 +150,32 @@ try {
         conferir(is_array($tempo) && is_numeric($tempo[0]) && $tempo[1] >= $tempo[0], 'medição da troca');
         $retornos[] = $tempo[0];
         $atualizacoes[] = $tempo[1];
+    }
+    $datas = $pdo->query("SELECT oferta_id,revisao,inicio_utc FROM agb_oferta_revisao")->fetchAll(PDO::FETCH_NUM);
+    $salvarData = $pdo->prepare('UPDATE agb_oferta_revisao SET inicio_utc=? WHERE oferta_id=? AND revisao=?');
+    try {
+        $pdo->exec("UPDATE agb_oferta_revisao r JOIN agb_oferta o ON o.id=r.oferta_id
+            JOIN agb_lote l ON l.id=o.lote_id JOIN agb_produto p ON p.id=l.produto_id
+            SET r.inicio_utc=UTC_TIMESTAMP(6)-INTERVAL (CASE
+              WHEN p.nome LIKE 'Pera%' THEN 12 WHEN p.nome LIKE 'Ovos%' THEN 3 ELSE 0 END) DAY");
+        cdpConta('Emulation.setDeviceMetricsOverride',['width'=>390,'height'=>844,'deviceScaleFactor'=>1,'mobile'=>true]);
+        abrirE06('index.php?preferencia=sabado');
+        conferir(js("const p=[...document.querySelectorAll('.grade-feira .produto')];
+            return p[0].querySelector('h2').textContent.includes('Pera') &&
+                p.at(-1).querySelector('h2').textContent.includes('açaí') &&
+                p[0].querySelector('.dia-feira').textContent.includes(' de ') &&
+                p.at(-1).querySelector('.dia-feira').textContent==='Hoje' &&
+                p.every((e,i)=>i===0 || e.dataset.publicada>=p[i-1].dataset.publicada) &&
+                p[0].querySelector('article').getBoundingClientRect().left > p[0].getBoundingClientRect().left"),
+            'ordem de publicação, datas relativas e recuo dos cartões');
+        js("window.scrollTo(0,550)");
+        aguardar(fn() => js("return window.scrollY > 100"), 'rolar conversa');
+        conferir(js("return document.querySelector('.topo-feira').getBoundingClientRect().top===0 &&
+            document.querySelector('.busca-fixa input').form.id==='filtros-feira'"), 'cabeçalho e busca fixos');
+    } finally {
+        foreach ($datas as [$ofertaId, $versao, $inicio]) {
+            $salvarData->execute([$inicio,$ofertaId,$versao]);
+        }
     }
     sort($retornos);
     sort($atualizacoes);

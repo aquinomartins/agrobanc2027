@@ -65,13 +65,13 @@ function linkPagina(int $n, array $campos): string
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07543f">
 <title><?= isset($detalhe) ? 'Comparador de preços' : 'Feira de ofertas' ?> · Agrobanc</title>
-<link rel="stylesheet" href="feira.css">
+<link rel="stylesheet" href="feira.css?v=2">
 <script defer src="pessoal.js"></script>
 <script defer src="retorno.js"></script>
-<script defer src="feira.js"></script>
+<script defer src="feira.js?v=2"></script>
 </head>
 <body class="pagina-feira">
-<header><div class="linha">
+<header class="topo-feira"><div class="linha">
 <a class="marca" href="index.php" aria-label="Agrobanc, início">
 <svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true">
 <path stroke="#eda914" stroke-width="3" stroke-linecap="round" d="M32 3v6M21 6l2 5M11 13l4 4M5 24l6 1M43 6l-2 5M53 13l-4 4M59 24l-6 1"/>
@@ -82,7 +82,16 @@ function linkPagina(int $n, array $campos): string
 <nav class="atalhos" aria-label="Conta e favoritos">
 <a class="camera" href="publicar.php" aria-label="Publicar produto"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></a>
 <details class="menu"><summary aria-label="Menu da feira">⋮</summary><div><a href="conta.php">Minha conta</a><a href="index.php#favoritos" data-painel>Favoritos</a></div></details></nav>
-</div></header>
+</div>
+<?php if (isset($feira)): ?>
+<div class="campo busca-fixa">
+<button class="buscar-feira" type="submit" form="filtros-feira" name="ordem" value="<?= $campos['ordem'] ?>" aria-label="Buscar ofertas">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+</button>
+<input type="search" form="filtros-feira" name="q" aria-label="Pesquisar ofertas" placeholder="Pesquisar ofertas" value="<?= h($campos['q']) ?>" maxlength="80">
+</div>
+<?php endif ?>
+</header>
 <main>
 <p id="estado-feira" role="status"></p>
 <details id="favoritos" class="colecao"><summary>Meus favoritos e bancas</summary><div data-colecao></div></details>
@@ -95,13 +104,7 @@ function linkPagina(int $n, array $campos): string
 <?php elseif (isset($falhaFiltro)): ?>
 <section class="vazio"><h2><?= $desatualizada ? 'Comparação indisponível' : 'Confira os filtros' ?></h2><p><?= $desatualizada ? 'Volte à feira para consultar a dupla vigente.' : 'Informe a unidade junto da quantidade e confira os valores.' ?></p><a href="index.php">Voltar à feira</a></section>
 <?php else: ?>
-<form class="busca" action="index.php">
-<div class="campo">
-<button class="buscar-feira" type="submit" name="ordem" value="<?= $campos['ordem'] ?>" aria-label="Buscar ofertas">
-<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-</button>
-<input type="search" name="q" aria-label="Pesquisar ofertas" placeholder="Pesquisar ofertas" value="<?= h($campos['q']) ?>" maxlength="80">
-</div>
+<form id="filtros-feira" class="busca" action="index.php">
 <div class="rapidos" aria-label="Filtros rápidos"><button type="button" data-filtro="quantidade">Peso</button>
 <button type="button" data-filtro="dia">Retirada</button><button type="button" data-filtro="precoMax">Preço</button></div>
 <details class="filtros" <?= count(array_filter(array_intersect_key($campos, array_flip(['regiao','variedade','unidade','quantidade','precoMax','semAcucar'])))) ? 'open' : '' ?>>
@@ -174,18 +177,33 @@ function linkPagina(int $n, array $campos): string
 <?php if ($feira['pendentes']): ?>
 <section class="vazio"><h2>Ofertas com entrega a combinar</h2>
 <p>O valor do frete depende de cotação.</p>
-<?php foreach ($feira['pendentes'] as $item): ?>
-<p><a href="loja.php?id=<?= $item['banca'] ?>#oferta-<?= $item['id'] ?>"><?= h($item['vendedor'] . ' · ' . $item['nome']) ?></a>
-· <?= dinheiro($item['preco']) ?> por pacote · <?= $item['pacotes'] ?> pacote(s) · Frete a combinar</p>
+<?php
+usort($feira['pendentes'], static fn(array $a, array $b) => $a['publicada'] <=> $b['publicada']);
+$diaAnterior = '';
+foreach ($feira['pendentes'] as $item):
+    $publicada = dataDaFeira($item['publicada']);
+    $dia = $publicada->format('Y-m-d');
+    if ($dia !== $diaAnterior):
+        $diaAnterior = $dia;
+?>
+<time class="dia-feira" datetime="<?= $dia ?>"><?= h(diaDaConversa($publicada)) ?></time>
+<?php endif ?>
+<p class="oferta-entrega"><a href="loja.php?id=<?= $item['banca'] ?>#oferta-<?= $item['id'] ?>"><?= h($item['vendedor'] . ' · ' . $item['nome']) ?></a>
+· <?= dinheiro($item['preco']) ?> por pacote · <?= $item['pacotes'] ?> pacote(s) · Frete a combinar<time class="hora-oferta" datetime="<?= $publicada->format(DATE_ATOM) ?>"><?= $publicada->format('H:i') ?></time></p>
 <?php endforeach ?>
 </section>
 <?php endif ?>
 <div class="grade grade-feira">
-<?php foreach ($feira['pares'] as $grupo) { mostrarPar($grupo); } ?>
+<?php
+usort($feira['pares'], static fn(array $a, array $b) => $a['publicada'] <=> $b['publicada']);
+foreach ($feira['pares'] as $grupo) {
+    mostrarPar($grupo);
+}
+?>
 </div>
 <nav aria-label="Páginas">
-<?php if ($pagina > 1): ?><a href="<?= linkPagina($pagina - 1, $campos) ?>">Anterior</a><?php endif ?>
-<?php if ($feira['mais']): ?><a href="<?= linkPagina($pagina + 1, $campos) ?>">Próxima</a><?php endif ?>
+<?php if ($pagina > 1): ?><a href="<?= linkPagina($pagina - 1, $campos) ?>">Ofertas mais recentes</a><?php endif ?>
+<?php if ($feira['mais']): ?><a href="<?= linkPagina($pagina + 1, $campos) ?>">Ofertas mais antigas</a><?php endif ?>
 </nav>
 <?php endif; endif ?>
 </main>

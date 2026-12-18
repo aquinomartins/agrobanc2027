@@ -39,7 +39,7 @@ trait Descoberta
                     WHERE contexto=UNHEX(?)', [$assinatura,$d->id,$vistas,$expira,$contexto]);
                 $linha['atual'] = $d->id;
             }
-            $par = $linha['atual'] === $d->id ? self::projetar($d, $linhas, $contexto,null,$fatos['fixa'] ?? null) : $this->consultar($linha['atual'], $sessao);
+            $par = $linha['atual'] === $d->id ? self::projetar($d, $linhas, $contexto, $fatos) : $this->consultar($linha['atual'], $sessao);
             $this->db->commit();
             return $par;
         } catch (Throwable $e) {
@@ -108,16 +108,16 @@ trait Descoberta
                 }
             }
             $vistas = json_decode($c['vistas'], true, 4, JSON_THROW_ON_ERROR);
-            $fatos = compact('contexto','ofertas','vistas','anteriores','posicao') + ['modo' => $base['modo'], 'anterior' => $id]
+            $fatos = compact('contexto','ofertas','vistas','anteriores','posicao') + ['modo' => $base['modo'], 'anterior' => $id, 'circular'=>true]
                 + array_intersect_key($base,['fixa'=>true]);
             $d = $this->motor->pedir(Tipo::Troca, 'publico', 'feira', $revisao+1, new DateTimeImmutable(), $fatos, false, $sessao);
             $this->guardar($d, $fatos, $sessao, []);
             $resultado = $d->valores['criterio'] === 'sem_alternativa' ? 'sem_alternativa' : 'trocada';
             if ($resultado === 'trocada') {
-                $vistas[] = $d->valores['ordem'][$posicao-1];
+                $vistas = ($d->valores['reiniciarCiclo'] ?? false) ? $d->valores['ordem'] : [...$vistas, $d->valores['ordem'][$posicao-1]];
                 $this->sql('UPDATE agb_descoberta SET atual=UNHEX(?),vistas=? WHERE contexto=UNHEX(?)',
                     [$d->id,json_encode($vistas, JSON_THROW_ON_ERROR),$contexto]);
-                $par = self::projetar($d, $linhas, $contexto, $posicao, $base['fixa'] ?? null);
+                $par = self::projetar($d, $linhas, $contexto, $fatos);
             }
             $this->sql('INSERT INTO agb_troca VALUES (UNHEX(?),UNHEX(?),UNHEX(?),UNHEX(?),?,UNHEX(?))',
                 [$contexto,$chave,$pedido,$d->id,$resultado,$par['id']]);

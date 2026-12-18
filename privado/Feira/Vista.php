@@ -50,22 +50,32 @@ function mostrarPar(array $grupo): void
     $fixa = $grupo['fixa'] ?? null;
     $titulo = h($itens[0]['nome']);
     $link = 'index.php?comparar=' . $grupo['id'];
+    $dia = dataDaFeira($grupo['publicada']);
+    if (!$fixa) {
+        uasort($itens, static fn(array $a, array $b) => $a['publicada'] <=> $b['publicada']);
+    }
 ?>
-<section class="produto<?= $fixa && $dupla ? ' comparacao-oferta' : '' ?>" data-par="<?= $grupo['id'] ?>" data-contexto="<?= $grupo['contexto'] ?>"
+<section class="produto<?= $fixa && $dupla ? ' comparacao-oferta' : '' ?>" data-publicada="<?= h($grupo['publicada']) ?>" data-par="<?= $grupo['id'] ?>" data-contexto="<?= $grupo['contexto'] ?>"
  data-revisao="<?= $grupo['revisao'] ?>" data-token="<?= $grupo['token'] ?>">
-<?php if (!$fixa): ?><h2><?= $dupla ? '<a href="' . $link . '">' . $titulo . '</a>' : $titulo ?></h2><?php endif ?>
+<?php if (!$fixa): ?>
+<time class="dia-feira" datetime="<?= $dia->format('Y-m-d') ?>"><?= h(diaDaConversa($dia)) ?></time>
+<h2><?= $dupla ? '<a href="' . $link . '">' . $titulo . '</a>' : $titulo ?></h2><?php endif ?>
 <small class="produto-contexto"><?= h(implode(' · ',array_filter([$itens[0]['categoria'] ?? '',$itens[0]['regiao']]))) ?></small>
 <p class="estado-par" role="status"></p>
 <?php foreach ($itens as $i => $o): ?>
 <div class="fala pos<?= $i ?>"><b aria-hidden="true"><?= inicialBanca($o) ?></b>
-<p><strong><?= h($o['vendedor']) ?></strong><?= h($o['recado']) ?></p></div>
+<p><strong><?= h($o['vendedor']) ?></strong><?= h($o['recado']) ?>
+<?php if (!$fixa): $hora = dataDaFeira($o['publicada']); ?>
+<time class="hora-oferta" datetime="<?= $hora->format(DATE_ATOM) ?>"><?= $hora->format('Y-m-d') === $dia->format('Y-m-d')
+    ? $hora->format('H:i') : h(diaDaConversa($hora) . ' · ' . $hora->format('H:i')) ?></time>
+<?php endif ?></p></div>
 <article data-posicao="<?= $i + 1 ?>" data-oferta="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" data-preco="<?= $o['preco'] ?>">
 <div class="miniatura"><img width="96" height="96" alt="<?= $titulo ?>" src="foto.php?uso=capa&amp;id=<?= $o['id'] ?>" loading="lazy"></div>
 <div class="dados"><strong><?= $titulo ?></strong><span><i aria-hidden="true"><?= inicialBanca($o) ?></i> <a data-banca-abrir href="loja.php?id=<?= $o['banca'] ?>"><?= h($o['vendedor']) ?></a></span>
 <small><?= h(implode(' · ', array_filter([$o['embalagem'], composicao($o)]))) ?></small><small>Retirada · <?= retirada($o['retirada']) ?></small></div>
 <div class="preco"><?= dinheiro($o['preco']) ?><small><?= medida($o) ?></small></div>
 <div class="acoes"><button type="button" data-salvar="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" aria-pressed="false" aria-label="Salvar oferta de <?= h($o['vendedor']) ?>"><span aria-hidden="true" class="acao-favorito"></span></button>
-<?php if ($dupla && $fixa !== $o['id']): ?><button type="button" data-trocar aria-label="Trocar oferta de <?= h($o['vendedor']) ?>"><?= $fixa ? 'Trocar oferta' : '↻' ?></button><?php endif ?>
+<?php if (in_array($i + 1, $grupo['trocas'], true)): ?><button type="button" data-trocar aria-label="Trocar oferta de <?= h($o['vendedor']) ?>"><?= $fixa ? 'Trocar oferta' : '↻' ?></button><?php endif ?>
 <a class="cta" data-abrir href="<?= urlOferta($o, $grupo['id']) ?>">Ver oferta</a></div>
 </article>
 <?php endforeach ?>

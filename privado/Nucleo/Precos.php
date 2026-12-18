@@ -87,6 +87,14 @@ final class Precos
         return Exato::produto($a['preco'], $b['conteudo']) <=> Exato::produto($b['preco'], $a['conteudo']);
     }
 
+    public static function alternativas(array $ofertas, array $par, int $lado): array
+    {
+        $mantida = $par[1-$lado];
+        $atual = $par[$lado];
+        return array_filter($ofertas, static fn(array $o) => $o['banca'] !== $mantida['banca']
+            && $o['lote'] !== $mantida['lote'] && $o['id'] !== $atual['id'] && $o['lote'] !== $atual['lote']);
+    }
+
     public static function trocar(array $f, int $teto, ?string $semente): array
     {
         $ofertas = array_column($f['ofertas'], null, 'id');
@@ -94,10 +102,19 @@ final class Precos
         $par = array_map(static fn($id) => $ofertas[$id], $f['anteriores']);
         $mantida = $par[1 - $lado];
         $vistas = array_flip($f['vistas']);
-        $bancas = array_column($par, 'banca');
-        $lotesVistos = array_column(array_intersect_key($ofertas, $vistas), 'lote');
-        $novas = array_filter($ofertas, static fn($o) => !isset($vistas[$o['id']])
-            && !in_array($o['banca'], $bancas, true) && !in_array($o['lote'], $lotesVistos, true));
+        $reiniciar = false;
+        if ($f['circular'] ?? false) {
+            $possiveis = self::alternativas($ofertas, $par, $lado);
+            $novas = array_diff_key($possiveis, $vistas);
+            $reiniciar = !$novas && (bool)$possiveis;
+            $novas = $novas ?: $possiveis;
+        } else {
+            // Memórias anteriores conservam a regra vigente quando foram gravadas.
+            $bancas = array_column($par, 'banca');
+            $lotesVistos = array_column(array_intersect_key($ofertas, $vistas), 'lote');
+            $novas = array_filter($ofertas, static fn($o) => !isset($vistas[$o['id']])
+                && !in_array($o['banca'], $bancas, true) && !in_array($o['lote'], $lotesVistos, true));
+        }
         $criterio = 'sem_alternativa';
         if ($novas) {
             $escolha = self::selecionar(['modo' => $f['modo'], 'ofertas' => [$mantida, ...array_values($novas)]], $teto, $semente);
@@ -109,7 +126,7 @@ final class Precos
         $resultado = self::selecionar(['modo' => 'preco', 'ofertas' => $par], $teto, $semente);
         $resultado['ordem'] = array_column($par, 'id');
         $resultado['criterio'] = $criterio;
-        return $resultado;
+        return $resultado + ($reiniciar ? ['reiniciarCiclo'=>true] : []);
     }
 
     public static function selecionar(array $f, int $teto, ?string $semente = null): array

@@ -12,7 +12,7 @@ foreach ([320,360,390,637,768,1024,1440] as $largura) {
         "filtros em $largura px");
     js("document.querySelector('.abas [value=preco]').click()");
     aguardar(fn() => js("return document.querySelector('.abas [value=preco]')?.getAttribute('aria-pressed')==='true'"), 'ordenação');
-    js("document.querySelector('[type=search]').value='acai'; document.querySelector('.busca button[type=submit]').click()");
+    js("document.querySelector('[type=search]').value='acai'; document.querySelector('.buscar-feira').click()");
     aguardar(fn() => js("return location.search.includes('q=acai') && document.querySelectorAll('article').length === 2
         && location.search.includes('ordem=preco')"), 'filtro mantém a ordem');
 }
