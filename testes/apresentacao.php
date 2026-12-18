@@ -3,13 +3,14 @@ declare(strict_types=1);
 
 function migrarApresentacao(string $banco): void
 {
-    global $pdo;
+    global $pdo, $lab;
     $pdo->exec("CREATE DATABASE $banco CHARACTER SET utf8mb4");
     $pdo->exec("USE $banco");
-    foreach (['migracoes/001_fundacao', 'migracoes/002_revisoes', '003', '004', '005', '006', '007', '008',
-        '009', '010', '011', '012', '013', '014', '015'] as $arquivo) {
-        importar($arquivo);
-    }
+    $arquivos = [...glob('entrega/www/00[1-9]_*.sql'), ...glob('entrega/www/01[0-5]_*.sql')];
+    conferir(count($arquivos) === 15, 'migrações do pacote de demonstração');
+    $sql = implode("\n", array_map(file_get_contents(...), $arquivos));
+    file_put_contents("$lab/banco/instalar-apresentacao.sql", $sql);
+    importar('instalar-apresentacao');
 }
 
 function exportarApresentacao(PDO $pdo, string $arquivo): void
@@ -143,12 +144,27 @@ try {
             $pdo->exec("GRANT $privilegios ON ensaio_restaurado.agb_$tabela TO $usuario@localhost");
         }
     }
+    configEnsaio('Feira', ['banco'=>'ensaio_restaurado'] + $leitura);
+    $feiraDemo = [];
+    conferir(count(apiFeira($feiraDemo, '?ordem=preco')['dados']['pares']) === 3, 'feira restaurada por HTTPS');
+    $idFixo = e05DemoId('oferta-acai-rita');
+    $idRita = e05DemoId('banca-rita');
+    $ctx = stream_context_create(['ssl'=>['cafile'=>"$lab/ca.crt"], 'http'=>['header'=>'Cookie: ' . $feiraDemo['cookie']]]);
+    $detalheDemo = file_get_contents("$origem/feira/loja.php?id=$idRita&oferta=$idFixo&detalhe=1", false, $ctx);
+    conferir(is_string($detalheDemo) && preg_match('/data-par="([a-f0-9]{64})"/', $detalheDemo, $parDemo) === 1,
+        'detalhe com comparação das ofertas restauradas');
+    $parRestaurado = apiFeira($feiraDemo, '?id=' . $parDemo[1])['dados'];
+    apiFeira($feiraDemo, '', 409, intencaoTroca($parRestaurado,1));
+    $trocaDemo = apiFeira($feiraDemo, '', 200, intencaoTroca($parRestaurado,2))['dados']['par'];
+    conferir($trocaDemo['itens'][0]['id'] === $idFixo && $trocaDemo['itens'][1]['id'] === e05DemoId('oferta-acai-bia'),
+        'troca de oferta no detalhe preserva o produto aberto');
     copy('banco/operacao/autorizar_auditoria_demo.sql', "$lab/banco/operador-demo.sql");
     importar('operador-demo');
     conferir($pdo->query('SELECT @autorizacoes_demo')->fetchColumn() === 0, 'auditoria exige chave registrada');
     $validade = $pdo->query('SELECT MIN(fim_utc) FROM agb_oferta_revisao')->fetchColumn();
     if ($destino = getenv('AGROBANC_APRESENTACAO')) {
         conferir(is_dir($destino) && is_writable($destino), 'diretório privado de exportação');
+        conferir(copy("$lab/banco/instalar-apresentacao.sql", "$destino/01-instalar-migracoes.sql"), 'migrações reunidas');
         $arquivoSql = "$destino/dados-apresentacao.sql";
         $arquivoAcessos = "$destino/acessos-demonstracao.txt";
         conferir(copy("$lab/banco/apresentacao.sql", $arquivoSql), 'exportação de dados');
@@ -173,6 +189,7 @@ try {
     }
     echo "OK · apresentação · 6 bancas, 3 compradores, 1 conta administrativa, 9 ofertas, 4 pedidos e 2 mensagens. Ofertas válidas ao menos até $validade UTC.\n";
 } finally {
+    configEnsaio('Feira', $leitura);
     configEnsaio('Contas', $cfgConta);
     $pdo->exec('USE ensaio');
 }
