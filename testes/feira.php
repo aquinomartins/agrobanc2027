@@ -26,14 +26,17 @@ foreach (['004_contas', '005_catalogo', '006_comparacoes', '007_feira', '008_ate
 $leitura = ['dominio' => $host, 'servidor' => 'localhost', 'porta' => 3306,
     'banco' => 'ensaio', 'usuario' => 'feira', 'senha' => bin2hex(random_bytes(32))];
 $pdo->exec('CREATE USER feira@localhost IDENTIFIED BY ' . $pdo->quote($leitura['senha']));
-foreach (['agb_publicacao', 'agb_oferta_revisao', 'agb_oferta', 'agb_lote', 'agb_produto', 'agb_banca', 'agb_regiao', 'agb_banca_perfil', 'agb_oferta_termos', 'agb_estoque', 'agb_imagem', 'agb_venda_direta', 'agb_ocorrencia_estoque', 'agb_categoria','agb_produto_referencia','agb_classificacao_banca'] as $tabela) {
-    $pdo->exec("GRANT SELECT ON ensaio.$tabela TO feira@localhost");
-}
-$pdo->exec("GRANT SELECT, INSERT, UPDATE ON ensaio.agb_descoberta TO feira@localhost");
-$pdo->exec('GRANT SELECT, INSERT, UPDATE(zero,uma,varias,sem_estoque) ON ensaio.agb_busca_abastecimento TO feira@localhost');
-$pdo->exec("GRANT SELECT, INSERT ON ensaio.agb_troca TO feira@localhost");
-foreach (['agb_comparacao', 'agb_exposicao'] as $tabela) {
-    $pdo->exec("GRANT SELECT, INSERT ON ensaio.$tabela TO feira@localhost");
+$permissoesFeira = array_fill_keys(['publicacao', 'oferta_revisao', 'oferta', 'lote', 'produto', 'banca', 'regiao',
+    'banca_perfil', 'oferta_termos', 'estoque', 'imagem', 'venda_direta', 'ocorrencia_estoque', 'categoria',
+    'produto_referencia', 'classificacao_banca'], 'SELECT') + [
+    'descoberta'=>'SELECT, INSERT, UPDATE',
+    'busca_abastecimento'=>'SELECT, INSERT, UPDATE(zero,uma,varias,sem_estoque)',
+    'troca'=>'SELECT, INSERT',
+    'comparacao'=>'SELECT, INSERT',
+    'exposicao'=>'SELECT, INSERT',
+];
+foreach ($permissoesFeira as $nome => $permissoes) {
+    $pdo->exec("GRANT $permissoes ON ensaio.agb_$nome TO feira@localhost");
 }
 $leitor = new PDO("$dsn;dbname=ensaio", 'feira', $leitura['senha']);
 recusar(fn() => $leitor->exec('UPDATE agb_publicacao SET liberada=1'), PDOException::class);

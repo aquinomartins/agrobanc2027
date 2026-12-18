@@ -159,6 +159,16 @@ final class Precos
             $candidatas = array_merge(array_filter($candidatas, $sabado),
                 array_filter($candidatas, static fn($o) => !$sabado($o)));
         }
+        if (isset($f['fixa'])) {
+            // No detalhe, a oferta escolhida ocupa a primeira posição e o preço ordena as alternativas.
+            $fixa = array_search($f['fixa'],array_column($candidatas,'id'),true);
+            if ($fixa === false) {
+                throw new DomainException('Oferta de referência indisponível.');
+            }
+            $primeira = $candidatas[$fixa];
+            unset($candidatas[$fixa]);
+            array_unshift($candidatas,$primeira);
+        }
         $lotes = [];
         $candidatas = array_values(array_filter($candidatas, static function (array $o) use (&$lotes): bool {
             $lote = $o['lote'] ?? $o['id'];

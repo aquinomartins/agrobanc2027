@@ -98,6 +98,7 @@ try {
     } finally {
         configEnsaio('Feira', $leitura);
     }
+    require __DIR__ . '/navegador-apresentacao.php';
 } finally {
     driver($sessao, null, 'DELETE');
 }
