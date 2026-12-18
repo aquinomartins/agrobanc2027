@@ -47,7 +47,20 @@ try {
                     && antes.getBoundingClientRect().bottom<=esq.top && depois.getBoundingClientRect().top>=dir.bottom
                     && antes.querySelector('strong').textContent===cartoes[0].querySelector('[data-banca-abrir]').textContent
                     && depois.querySelector('strong').textContent===cartoes[1].querySelector('[data-banca-abrir]').textContent
-                    && g.querySelector('aside').getBoundingClientRect().top>=depois.getBoundingClientRect().bottom;
+                    && esq.left===g.getBoundingClientRect().left && dir.right===g.getBoundingClientRect().right
+                    && g.querySelector('aside').getBoundingClientRect().top>=depois.getBoundingClientRect().bottom
+                    && [...cartoes].every(c=>{
+                        const banca=c.querySelector('.dados > span').getBoundingClientRect();
+                        const foto=c.querySelector('.miniatura').getBoundingClientRect();
+                        const nome=c.querySelector('.dados > strong').getBoundingClientRect();
+                        const descricao=c.querySelector('.composicao-oferta').getBoundingClientRect();
+                        const trocar=c.querySelector('[data-trocar]')?.getBoundingClientRect();
+                        const ver=c.querySelector('.cta').getBoundingClientRect();
+                        const salvar=c.querySelector('[data-salvar]');
+                        return banca.bottom<=foto.top && foto.bottom<=nome.top && nome.bottom<=descricao.top
+                            && salvar.querySelector('.acao-favorito') && salvar.textContent.trim()===''
+                            && (!trocar || (trocar.top===ver.top && trocar.right<=ver.left));
+                    });
             })"), "duas colunas e recados correspondentes a $largura px");
         conferir(js("const ovos=[...document.querySelectorAll('.produto')].find(s=>s.querySelector('h2').textContent.includes('Ovos'));
             const m=[...ovos.querySelectorAll('[data-metrica=unitario] meter')];
@@ -66,7 +79,9 @@ try {
         js("document.querySelector('.comparador .cta').click()");
         aguardar(fn() => js("return !!document.querySelector('.loja-oferta:target')"), 'loja correta');
         conferir(js("return document.querySelector('.loja-titulo h1').textContent==='Rita' && document.querySelector(':target').textContent.includes('Sábado') &&
-            document.querySelectorAll(':target .loja-fotos img').length===2 && document.documentElement.scrollWidth<=innerWidth"), 'T03 fotos e retirada');
+            document.querySelectorAll(':target .loja-fotos img').length===2 && document.documentElement.scrollWidth<=innerWidth &&
+            document.querySelector(':target [data-salvar] .acao-favorito') &&
+            document.querySelector(':target [data-salvar]').getAttribute('aria-label').includes('Rita')"), 'T03 fotos, retirada e favorito por ícone');
         js("document.querySelectorAll('img').forEach(i=>i.loading='eager')");
         aguardar(fn() => js("return [...document.images].every(i=>i.complete && i.naturalWidth)"), 'fotos da loja');
         capturarE06('loja',$largura);
@@ -177,8 +192,8 @@ try {
                 p[0].querySelector('.dia-feira').textContent.includes(' de ') &&
                 p.at(-1).querySelector('.dia-feira').textContent==='Hoje' &&
                 p.every((e,i)=>i===0 || e.dataset.publicada>=p[i-1].dataset.publicada) &&
-                p[0].querySelector('article').getBoundingClientRect().left > p[0].getBoundingClientRect().left"),
-            'ordem de publicação, datas relativas e recuo dos cartões');
+                p[0].querySelector('article').getBoundingClientRect().left === p[0].getBoundingClientRect().left"),
+            'ordem de publicação, datas relativas e cartões sem recuo lateral');
         js("window.scrollTo(0,550)");
         aguardar(fn() => js("return window.scrollY > 100"), 'rolar conversa');
         conferir(js("return document.querySelector('.topo-feira').getBoundingClientRect().top===0 &&
