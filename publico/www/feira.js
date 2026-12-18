@@ -146,6 +146,12 @@ document.addEventListener('click', async e => {
     } catch { document.querySelector('#estado-feira').textContent = 'Conferência indisponível. Tente abrir a oferta novamente.'; }
 });
 
+function irParaOfertasRecentes(raiz) {
+    if (raiz.querySelector('.grade-feira [data-par], .oferta-entrega')) {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+    }
+}
+
 async function filtrar(url, historico = true) {
     const minha = ++geracao;
     leitura?.abort();
@@ -162,7 +168,10 @@ async function filtrar(url, historico = true) {
         if (!nova || !nova.querySelector('form.busca')) throw Error();
         pararObservacao(main);
         main.replaceWith(nova);
-        if (historico) history.pushState({feira:true},'',url);
+        if (historico) {
+            history.pushState({feira:true},'',url);
+            irParaOfertasRecentes(nova);
+        }
         document.querySelector('.marca small').textContent = tela.querySelector('.marca small').textContent;
         organizarConversa(nova.querySelector('.grade-feira'));
         observar(nova);
@@ -232,5 +241,8 @@ document.addEventListener('visibilitychange', () => {
     pararObservacao(document);
     if (!document.hidden) observar(document);
 });
-observar(document);
 organizarConversa(document.querySelector('.grade-feira'));
+if (!location.hash && performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+    irParaOfertasRecentes(document);
+}
+observar(document);

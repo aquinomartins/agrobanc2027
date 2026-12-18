@@ -7,15 +7,18 @@ function abrirE06(string $caminho): void
     driver("$sessao/url", ['url' => "$origemConta/feira/$caminho"]);
 }
 
-function capturarE06(string $tela, int $largura): void
+function capturarE06(string $tela, int $largura, bool $paginaInteira = true): void
 {
     $dir = getenv('AGROBANC_CAPTURAS');
     if ($dir === false || !is_dir($dir)) {
         return;
     }
-    $altura = js("return document.documentElement.scrollHeight");
-    $r = cdpConta('Page.captureScreenshot', ['format' => 'webp', 'quality' => 82, 'captureBeyondViewport' => true,
-        'clip' => ['x' => 0,'y' => 0,'width' => $largura,'height' => $altura,'scale' => 1]]);
+    $opcoes = ['format'=>'webp','quality'=>82];
+    if ($paginaInteira) {
+        $opcoes['captureBeyondViewport'] = true;
+        $opcoes['clip'] = ['x'=>0,'y'=>0,'width'=>$largura,'height'=>js("return document.documentElement.scrollHeight"),'scale'=>1];
+    }
+    $r = cdpConta('Page.captureScreenshot', $opcoes);
     conferir(file_put_contents("$dir/$tela-$largura.webp", base64_decode($r['data'], true)) > 100, 'captura');
 }
 
@@ -194,8 +197,29 @@ try {
                 p.every((e,i)=>i===0 || e.dataset.publicada>=p[i-1].dataset.publicada) &&
                 p[0].querySelector('article').getBoundingClientRect().left === p[0].getBoundingClientRect().left"),
             'ordem de publicação, datas relativas e cartões sem recuo lateral');
+        conferir(js("const recentes=document.querySelector('.grade-feira .produto:last-child').getBoundingClientRect();
+            const barra=document.querySelector('.barra-conversa');
+            return Math.abs(document.documentElement.scrollHeight - innerHeight - scrollY)<2
+                && recentes.bottom<=barra.getBoundingClientRect().top
+                && recentes.bottom>document.querySelector('.topo-feira').getBoundingClientRect().bottom
+                && barra.querySelectorAll(':disabled').length===5
+                && [...barra.querySelectorAll(':disabled')].map(e=>e.getAttribute('aria-label')).join()===
+                    'Emoji,Mensagem,Anexar arquivo,Câmera,Microfone'"),
+            'abertura nas ofertas recentes e barra com cinco controles inativos');
+        capturarE06('feira-inicio-no-fim',390,false);
+        js("window.inicioFeira=scrollY; window.scrollBy(0,-580)");
+        aguardar(fn() => js("return scrollY < inicioFeira"), 'rolar para as ofertas antigas');
+        conferir(js("return document.querySelector('.topo-feira').getBoundingClientRect().top===0 &&
+            document.querySelector('.barra-conversa').getBoundingClientRect().bottom===innerHeight"),
+            'cabeçalho e barra permanecem nas extremidades');
+        js("document.querySelector('[name=q]').value='ovos';document.querySelector('form.busca').requestSubmit()");
+        aguardar(fn() => js("return location.search.includes('q=ovos') &&
+            Math.abs(document.documentElement.scrollHeight-innerHeight-scrollY)<2"), 'busca abre no fim do recorte');
+        abrirE06('index.php#favoritos');
+        conferir(js("return !!location.hash && document.querySelector('.barra-conversa')"), 'abertura por âncora mantém rota');
+        abrirE06('index.php?preferencia=sabado');
         js("window.scrollTo(0,550)");
-        aguardar(fn() => js("return window.scrollY > 100"), 'rolar conversa');
+        aguardar(fn() => js("return Math.abs(scrollY-550)<2"), 'rolar conversa');
         conferir(js("return document.querySelector('.topo-feira').getBoundingClientRect().top===0 &&
             document.querySelector('.busca-fixa input').form.id==='filtros-feira'"), 'cabeçalho e busca fixos');
     } finally {
