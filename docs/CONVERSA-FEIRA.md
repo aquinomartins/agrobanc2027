@@ -11,4 +11,4 @@ A troca percorre as alternativas compatíveis com os filtros. Ao chegar ao fim, 
 3. Na pasta privada usada pelo `ligacao.php`, atualize `Feira/Catalogo.php`, `Feira/Comparacoes.php`, `Feira/Descoberta.php`, `Feira/Vista.php`, `Feira/formatar.php` e `Nucleo/Precos.php`.
 4. Abra o site no celular ou recarregue no navegador com **Ctrl + F5**. Role a conversa e confira o cabeçalho e a pesquisa. Escolha um produto com três ofertas compatíveis e use o botão de troca pelo menos três vezes. Confira as datas e o aviso verde.
 
-Esta atualização é só de arquivos. Os dois arquivos `config.php` e o `ligacao.php` existentes ficam onde estão. Para retornar, restaure os arquivos públicos e privados da mesma cópia.
+Esta atualização é só de arquivos. Os dois arquivos `config.php` e o `ligacao.php` existentes ficam onde estão. Para voltar à interface anterior, restaure os arquivos da cópia e conserve o `Nucleo/Precos.php` desta atualização. Ele mantém a reprodução das decisões de troca circular registradas durante o uso.
