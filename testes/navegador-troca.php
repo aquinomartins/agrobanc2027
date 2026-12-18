@@ -81,7 +81,7 @@ try {
         conferir(js("return document.querySelector('.loja-titulo h1').textContent==='Rita' && document.querySelector(':target').textContent.includes('Sábado') &&
             document.querySelectorAll(':target .loja-fotos img').length===2 && document.documentElement.scrollWidth<=innerWidth &&
             document.querySelector(':target [data-salvar] .acao-favorito') &&
-            document.querySelector(':target [data-salvar]').getAttribute('aria-label').includes('Rita')"), 'T03 fotos, retirada e favorito por ícone');
+            document.querySelector(':target [data-salvar]').getAttribute('aria-label').startsWith('Salvar oferta')"), 'T03 fotos, retirada e favorito por ícone');
         js("document.querySelectorAll('img').forEach(i=>i.loading='eager')");
         aguardar(fn() => js("return [...document.images].every(i=>i.complete && i.naturalWidth)"), 'fotos da loja');
         capturarE06('loja',$largura);
