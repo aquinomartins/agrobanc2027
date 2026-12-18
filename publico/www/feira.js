@@ -87,6 +87,8 @@ async function trocar(secao, lado) {
         const topo = acionador.getBoundingClientRect().top;
         const temFoco = secao.contains(document.activeElement);
         const manterRolagem = topo >= 0 && topo < innerHeight;
+        const analise = novo.querySelector('.analise-expansivel');
+        if (analise && secao.querySelector('.analise-expansivel[open]')) analise.open = true;
         pararObservacao(secao);
         secao.replaceWith(novo);
         organizarConversa(novo.parentElement, novo);
@@ -116,6 +118,14 @@ async function trocar(secao, lado) {
 }
 
 document.addEventListener('click', async e => {
+    const resumo = e.target.closest('.analise-expansivel > summary');
+    if (resumo) {
+        const analise = resumo.parentElement;
+        if (!analise.open) requestAnimationFrame(() => {
+            if (analise.open) analise.closest('aside').scrollIntoView({block:'nearest'});
+        });
+        return;
+    }
     const comparador = e.target.closest('.produto h2 a,.analise-link');
     if (comparador && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) navegacaoFeira.gravar(comparador.closest('[data-par]'));
     const b = e.target.closest('[data-trocar],[data-abrir],[data-banca-abrir],[data-detalhe-pos],[data-filtro]');

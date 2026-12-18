@@ -17,30 +17,65 @@ function composicao(array $o): string
         'nao_informado' => 'Açúcar não informado'][$o['acucar']] ?? '';
 }
 
-function mostrarAnalise(array $grupo): void
+function mostrarAnalise(array $grupo, ?string $link = null): void
 {
     $itens = $grupo['itens'];
     $a = $grupo['analise'];
-    [$barata, $cara] = $itens[0]['id'] === $a['menor'] ? $itens : array_reverse($itens);
+    $primeira = $itens[0]['id'] === $a['menor'];
+    [$barata, $cara] = $primeira ? $itens : array_reverse($itens);
     $ref = h($barata['referencia']);
+    $empate = !$a['razao'][0];
+    $subcentavo = $a['subcentavo'] ?? ($a['economia'] === 0);
+    $economia = dinheiro($a['economia']);
     $pct = $a['decimosPercentuais'];
 ?>
+<aside class="quadro-analise">
+<details class="analise-expansivel">
+<summary>
+<span>Análise Agrobanc:</span>
+<?php if ($empate): ?><span>Mesmo preço</span>
+<?php else: ?>
+<span class="analise-banca<?= $primeira ? '' : ' segunda-banca' ?>" title="<?= h($barata['vendedor']) ?>" aria-hidden="true"><?= inicialBanca($barata) ?></span>
+<span class="analise-sr"><?= h($barata['vendedor']) ?> em vantagem. Economia <?= $subcentavo ? 'menor que R$ 0,01' : 'de ' . $economia ?> por <?= $ref ?>.</span>
+<span class="analise-ganho" aria-hidden="true"><strong><?= $subcentavo ? '&lt; R$ 0,01' : '-' . $economia ?></strong> <small>/ <?= $ref ?></small></span>
+<?php endif ?>
+</summary>
+<div class="analise-conteudo">
 <div class="graficos">
 <?php foreach (['unitario' => "Preço por $ref", 'total' => 'Total pelos pacotes', 'retirada' => 'Próxima retirada'] as $campo => $titulo): ?>
 <div data-metrica="<?= $campo ?>" <?= $campo === 'unitario' ? '' : 'hidden' ?>>
 <h4><?= $titulo ?></h4>
 <?php foreach ($itens as $o): ?>
-<div class="barra"><span><?= h($o['vendedor']) ?></span>
+<div class="barra<?= $campo === 'unitario' && !$empate && $o['id'] === $a['menor'] ? ' em-vantagem' : '' ?>"><span><?= h($o['vendedor']) ?></span>
 <?php if ($campo === 'retirada'): ?><strong><?= retirada($o['retirada']) ?></strong>
 <?php elseif ($o[$campo] === null): ?><strong>Indisponível</strong>
 <?php else: ?><meter aria-label="<?= $titulo ?> · <?= h($o['vendedor']) ?>" min="0" max="<?= max(1, ...array_column($itens, $campo)) ?>" value="<?= $o[$campo] ?>"></meter>
 <strong><?= dinheiro($o[$campo]) ?></strong><?php endif ?></div>
 <?php endforeach ?></div><?php endforeach ?></div>
-<?php if (!$a['razao'][0]): ?><strong>Mesmo preço por <?= $ref ?>.</strong>
-<?php elseif ($a['subcentavo']): ?><strong>A diferença por <?= $ref ?> é menor que um centavo.</strong>
-<?php else: ?><strong><?= h($barata['vendedor']) ?> custa <?= dinheiro($a['economia']) ?> a menos por <?= $ref ?>.</strong>
+<?php if ($empate): ?><strong>Mesmo preço por <?= $ref ?>.</strong>
+<?php elseif ($subcentavo): ?><strong><?= h($barata['vendedor']) ?> tem o menor preço por <?= $ref ?>. A diferença é menor que um centavo.</strong>
+<?php else: ?><strong><?= h($barata['vendedor']) ?> custa <?= $economia ?> a menos por <?= $ref ?>.</strong>
 <small><?= $pct ? str_replace('.', ',', (string)($pct / 10)) . '%' : 'Menos de 0,1%' ?> abaixo da oferta de <?= h($cara['vendedor']) ?>.</small>
-<?php endif;
+<?php endif ?>
+<small class="criterio"><?php
+$criterio = $grupo['criterio'];
+if (str_starts_with($criterio, 'troca_')) {
+    $nova = $itens[$grupo['posicaoTrocada'] - 1];
+    echo h($nova['vendedor']) . ' permite retirada em ' . retirada($nova['retirada']) . '. A vantagem considera apenas esta dupla. ';
+    $criterio = substr($criterio, 6);
+}
+echo match ($criterio) {
+    'antecipacao_no_teto' => 'A seleção considera retirada antecipada com adicional de até 5%.',
+    'preferencia_sabado' => 'A seleção prioriza a retirada no sábado.',
+    default => 'A seleção considera o preço por ' . $ref . '.',
+};
+?></small>
+<?php if ($link !== null): ?><a class="analise-link" href="<?= $link ?>">Abrir comparador de preços</a><?php endif ?>
+<details class="referencia-par"><summary>Identificador da comparação</summary><?= $grupo['id'] ?></details>
+</div>
+</details>
+</aside>
+<?php
 }
 
 function mostrarRecado(array $o, int $posicao, ?DateTimeImmutable $dia): void
@@ -91,23 +126,7 @@ function mostrarPar(array $grupo): void
 <?php if ($colunas): ?>
 </div>
 <?php mostrarRecado($itens[1], 1, $dia); endif ?>
-<?php if ($dupla): ?>
-<aside><?php if (!$fixa): ?><a class="analise-link" href="<?= $link ?>"><?php endif ?><h3>Análise do Agrobanc</h3>
-<?php mostrarAnalise($grupo) ?><?php if (!$fixa): ?></a><?php endif ?>
-<small class="criterio"><?php
-$criterio = $grupo['criterio'];
-if (str_starts_with($criterio, 'troca_')) {
-    $nova = $itens[$grupo['posicaoTrocada'] - 1];
-    echo h($nova['vendedor']) . ' permite retirada em ' . retirada($nova['retirada']) . '. A vantagem considera apenas esta dupla. ';
-    $criterio = substr($criterio, 6);
-}
-echo match ($criterio) {
-    'antecipacao_no_teto' => 'A seleção considera retirada antecipada com adicional de até 5%.',
-    'preferencia_sabado' => 'A seleção prioriza a retirada no sábado.',
-    default => 'A seleção considera o preço por ' . h($itens[0]['referencia']) . '.',
-};
-?></small>
-<details class="referencia-par"><summary>Identificador da comparação</summary><?= $grupo['id'] ?></details></aside>
+<?php if ($dupla): mostrarAnalise($grupo, $fixa ? null : $link); ?>
 <?php else: ?><p class="nota">Uma banca disponível para este produto.</p><?php endif ?>
 </section>
 <?php
@@ -128,5 +147,5 @@ function mostrarDetalhe(array $par): void
 <?php foreach ($itens as $o): ?><p>Retirada · <?= retirada($o['retirada']) ?><br><?= h($o['ponto']) ?></p><?php endforeach ?>
 <?php foreach ($itens as $i => $o): ?><a class="cta" href="<?= urlOferta($o, $par['id']) ?>" data-detalhe-pos="<?= $i+1 ?>">Ver oferta</a><?php endforeach ?>
 </div>
-<?php if ($par['analise']): ?><aside><h3>Análise do Agrobanc</h3><?php mostrarAnalise($par) ?></aside><?php endif;
+<?php if ($par['analise']) mostrarAnalise($par);
 }
