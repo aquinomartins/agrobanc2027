@@ -218,3 +218,45 @@ h4 { margin: 4px 0; font-size: 1rem }
 .estado-par.sucesso:not(:empty) { color: #155438; background: #e2f2e7; }
 .pagina-feira .grade-feira { overflow-anchor: none; }
 .pagina-feira .oferta-entrega { background: white; border: 1px solid var(--borda); border-radius: 12px; padding: .65rem .8rem; margin: .5rem 1rem; }
+
+.grade-feira .dupla-feira {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-inline: clamp(9px, 2.8vw, 22px);
+}
+.pagina-feira .grade-feira .dupla-feira article {
+    grid-row: span 7;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto auto auto auto 1fr auto;
+    grid-template-rows: subgrid;
+    grid-template-areas:
+        "banca salvar trocar"
+        "nome nome nome"
+        "composicao composicao composicao"
+        "foto foto foto"
+        "preco preco preco"
+        "retirada retirada retirada"
+        "ver ver ver";
+    gap: 7px 3px;
+    margin: 0;
+    padding: clamp(7px, 1.5vw, 14px);
+    background: #fffdf8;
+}
+.grade-feira .dupla-feira article[data-posicao="2"] { background: #f6f7eb; }
+.grade-feira .dupla-feira .dados, .grade-feira .dupla-feira .acoes { display: contents; }
+.grade-feira .dupla-feira .dados > span { grid-area: banca; margin: 0; align-self: center; font-weight: 700; }
+.grade-feira .dupla-feira .dados > strong { grid-area: nome; color: #172920; line-height: 1.2; }
+.grade-feira .dupla-feira .composicao-oferta { grid-area: composicao; font-size: .8rem; }
+.grade-feira .dupla-feira .retirada-oferta { grid-area: retirada; font-size: .81rem; }
+.grade-feira .dupla-feira .miniatura { grid-area: foto; }
+.grade-feira .dupla-feira .preco { grid-area: preco; text-align: left; white-space: normal; border: 0; padding: 0; }
+.grade-feira .dupla-feira .preco small { display: inline-block; margin-inline-start: .35em; }
+.grade-feira .dupla-feira [data-salvar] { grid-area: salvar; }
+.grade-feira .dupla-feira [data-trocar] { grid-area: trocar; }
+.pagina-feira .grade-feira .dupla-feira button {
+    width: clamp(28px, 7vw, 42px); min-height: 34px; padding: 0;
+    background: #eaf0de; border-radius: 12px;
+}
+.pagina-feira .grade-feira .dupla-feira button:hover { background: #dcebd5; }
+.grade-feira .dupla-feira .cta { grid-area: ver; padding-inline: .2em; }
