@@ -65,16 +65,20 @@ try {
                             && (!trocar || (trocar.top===ver.top && trocar.right<=ver.left));
                     });
             })"), "duas colunas e recados correspondentes a $largura px");
-        conferir(js("const ovos=[...document.querySelectorAll('.produto')].find(s=>s.querySelector('h2').textContent.includes('Ovos'));
+        $resumoOvos = js("const ovos=[...document.querySelectorAll('.produto')].find(s=>s.querySelector('h2').textContent.includes('Ovos'));
             const m=[...ovos.querySelectorAll('[data-metrica=unitario] meter')];
             const analise=ovos.querySelector('.analise-expansivel'), resumo=analise.querySelector('summary');
             const vencedor=resumo.querySelector('.analise-banca');
-            return !analise.open && vencedor.title==='Lia' && vencedor.textContent==='L' &&
-                resumo.querySelector('.analise-ganho').textContent.includes('-R$ 4') &&
-                resumo.getBoundingClientRect().height<=48 &&
-                ovos.querySelector('.barra.em-vantagem').textContent.includes('Lia') &&
-                ovos.textContent.includes('R$ 4 a menos por dúzia') && ovos.textContent.includes('20% abaixo') &&
-                m.every(e=>e.min===0 && e.max===2000) && m.map(e=>e.value).sort().join() === '1600,2000'"), 'T02 no resumo e no gráfico');
+            return {
+                recolhida: !analise.open, banca: vencedor.title, inicial: vencedor.textContent,
+                economia: resumo.querySelector('.analise-ganho').textContent.trim(), altura: resumo.getBoundingClientRect().height,
+                destaque: ovos.querySelector('.barra.em-vantagem').textContent.includes('Lia'),
+                grafico: ovos.textContent.includes('R$ 4 a menos por dúzia') && ovos.textContent.includes('20% abaixo') &&
+                    m.every(e=>e.min===0 && e.max===2000) && m.map(e=>e.value).sort().join() === '1600,2000'
+            } ");
+        conferir($resumoOvos['recolhida'] && $resumoOvos['banca'] === 'Lia' && $resumoOvos['inicial'] === 'L' &&
+            $resumoOvos['economia'] === '-R$ 4 / dúzia' && $resumoOvos['altura'] <= 48 &&
+            $resumoOvos['destaque'] && $resumoOvos['grafico'], "T02 a $largura px · " . json_encode($resumoOvos));
         js("document.querySelectorAll('img').forEach(i=>i.loading='eager')");
         aguardar(fn() => js("return [...document.images].every(i=>i.complete && i.naturalWidth)"), 'fotos da feira');
         capturarE06('feira',$largura);
