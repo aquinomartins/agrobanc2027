@@ -65,12 +65,12 @@ function linkPagina(int $n, array $campos): string
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07543f">
 <title><?= isset($detalhe) ? 'Comparador de preços' : 'Feira de ofertas' ?> · Agrobanc</title>
-<link rel="stylesheet" href="feira.css?v=4">
+<link rel="stylesheet" href="feira.css?v=5">
 <script defer src="pessoal.js"></script>
 <script defer src="retorno.js"></script>
-<script defer src="feira.js?v=2"></script>
+<script defer src="feira.js?v=3"></script>
 </head>
-<body class="pagina-feira">
+<body class="pagina-feira<?= isset($feira) ? ' com-barra-conversa' : '' ?>">
 <header class="topo-feira"><div class="linha">
 <a class="marca" href="index.php" aria-label="Agrobanc, início">
 <svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true">
@@ -165,6 +165,9 @@ function linkPagina(int $n, array $campos): string
 <p class="nota nota-ordenacao"><?= $modo === 'preco' ? 'Menor preço por kg, litro ou dúzia em bancas diferentes.'
     : ($filtros['modo'] === 'sabado' ? 'Sábado tem prioridade. Outros dias continuam elegíveis.'
         : 'Primeiro o menor preço por unidade. A segunda opção prioriza retirada mais cedo por até 5% a mais.') ?></p>
+<?php if ($feira['mais']): ?>
+<nav class="navegacao-conversa" aria-label="Ofertas mais antigas"><a href="<?= linkPagina($pagina + 1, $campos) ?>">Ofertas mais antigas</a></nav>
+<?php endif ?>
 <?php if (!$feira['pares'] && !$feira['pendentes']): ?>
 <section class="vazio">
 <?php if ($pagina > 1 || $_GET): ?>
@@ -201,10 +204,30 @@ foreach ($feira['pares'] as $grupo) {
 }
 ?>
 </div>
-<nav aria-label="Páginas">
-<?php if ($pagina > 1): ?><a href="<?= linkPagina($pagina - 1, $campos) ?>">Ofertas mais recentes</a><?php endif ?>
-<?php if ($feira['mais']): ?><a href="<?= linkPagina($pagina + 1, $campos) ?>">Ofertas mais antigas</a><?php endif ?>
-</nav>
+<?php if ($pagina > 1): ?>
+<nav class="navegacao-conversa" aria-label="Ofertas mais recentes"><a href="<?= linkPagina($pagina - 1, $campos) ?>">Ofertas mais recentes</a></nav>
+<?php endif ?>
 <?php endif; endif ?>
 </main>
+<?php if (isset($feira)): ?>
+<footer class="barra-conversa" aria-label="Ferramentas da conversa">
+<div class="barra-conversa-linha">
+<div class="mensagem-previa">
+<button type="button" disabled aria-label="Emoji">
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 13.5q3.5 4 7 0M9 9.5h.1m5.8 0h.1"/></svg>
+</button>
+<input type="text" disabled aria-label="Mensagem" placeholder="Mensagem">
+<button type="button" disabled aria-label="Anexar arquivo">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 13.5l5.5-5.5a2 2 0 0 1 2.8 2.8l-7.5 7.5a3.5 3.5 0 0 1-5-5l7.7-7.7a5 5 0 0 1 7 7l-6.9 6.9"/></svg>
+</button>
+<button type="button" disabled aria-label="Câmera">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h3l2-3h4l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+</button>
+</div>
+<button type="button" class="audio-previa" disabled aria-label="Microfone">
+<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6"/></svg>
+</button>
+</div>
+</footer>
+<?php endif ?>
 </body></html>
