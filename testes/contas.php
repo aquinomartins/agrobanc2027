@@ -56,6 +56,9 @@ $permissoesConta = [
     'aviso' => 'SELECT,INSERT,UPDATE(lido)',
     'rotina_aviso' => 'SELECT,UPDATE(ultima,duracao_ms,tratados,falhas,alertas)',
     'busca_abastecimento' => 'SELECT',
+    'mecanismo_versao' => 'SELECT,INSERT,UPDATE(analista,ensaio,aprovador,assinatura,parecer)',
+    'mecanismo_vigente' => 'SELECT,UPDATE(ativa,anterior,revisao)',
+    'mecanismo_evento' => 'SELECT,INSERT',
 ];
 foreach ($permissoesConta as $nome => $permissoes) {
     $pdo->exec("GRANT $permissoes ON ensaio.agb_$nome TO contas@localhost");

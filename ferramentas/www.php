@@ -11,17 +11,17 @@ if (!is_dir($destino) && !mkdir($destino, 0750, true)) {
 }
 $grupos = [
     'publico/www' => ['index.php', 'feira.css', 'feira.js', 'pessoal.js', 'ligacao.php', 'conta.php', 'conta.css', 'conta.js', 'acesso.php',
-        'bancas.js', 'bancas.css', 'foto.php', 'loja.php', 'feira.php', 'atendimento.php', 'atendimento.js', 'atendimento.css', 'termos.js', 'pedido.php', 'pedido.js', 'retorno.js', 'suporte.php', 'suporte.js', 'avisos.php', 'avisos.js', 'publicar.php', 'publicar.js'],
+        'bancas.js', 'bancas.css', 'foto.php', 'loja.php', 'feira.php', 'atendimento.php', 'atendimento.js', 'atendimento.css', 'termos.js', 'pedido.php', 'pedido.js', 'retorno.js', 'suporte.php', 'suporte.js', 'avisos.php', 'avisos.js', 'publicar.php', 'publicar.js', 'mecanismos.php', 'mecanismos.js'],
     'privado' => ['Feira/Catalogo.php', 'Feira/config.exemplo.php', 'Persistencia/Conexao.php',
         'Nucleo/carregar.php', 'Nucleo/Contratos.php', 'Nucleo/Motor.php', 'Nucleo/Precos.php', 'Nucleo/Resultado.php',
-        'Nucleo/Acesso.php', 'Nucleo/Aceite.php', 'Nucleo/Conciliacao.php', 'Nucleo/ExcecaoPedido.php', 'Nucleo/Catalogo.php', 'Nucleo/Elegibilidade.php',
+        'Nucleo/Acesso.php', 'Nucleo/Aceite.php', 'Nucleo/Conciliacao.php', 'Nucleo/ExcecaoPedido.php', 'Nucleo/GestaoPolitica.php', 'Nucleo/Catalogo.php', 'Nucleo/Elegibilidade.php',
         'Feira/Filtros.php', 'Feira/Entrada.php', 'Feira/Comparacoes.php', 'Feira/Descoberta.php', 'Feira/Vista.php', 'Http/Falha.php', 'Feira/iniciar.php', 'Feira/formatar.php',
         'Catalogo/Imagem.php', 'Catalogo/Publicacao.php', 'Catalogo/Modulo.php', 'Catalogo/Ofertas.php',
         'Contas/Chaves.php', 'Contas/Colecao.php',
         'Contas/Identidade.php', 'Contas/Dispositivo.php',
         'Contas/Permissoes.php',
         'Contas/Servico.php', 'Atendimento/Modulo.php', 'Atendimento/Cotacao.php', 'Pedidos/Modulo.php', 'Pedidos/Retirada.php', 'Pedidos/Indicadores.php', 'Suporte/Modulo.php', 'Suporte/Ocorrencias.php',
-        'Avisos/Modulo.php', 'Avisos/ResultadosOperacao.php', 'Avisos/Processador.php', 'Avisos/executar.php',
+        'Avisos/Modulo.php', 'Avisos/ResultadosOperacao.php', 'Avisos/Processador.php', 'Avisos/executar.php', 'Mecanismos/Modulo.php', 'Mecanismos/Ensaio.php',
         'Contas/WebAuthn/Attestation/AttestationObject.php',
         'Contas/WebAuthn/Attestation/AuthenticatorData.php',
         'Contas/WebAuthn/Attestation/Format/FormatBase.php',
@@ -64,7 +64,7 @@ foreach ($grupos as $raiz => $lista) {
     $zip->close();
     $manifesto .= hash_file('sha256', "$destino/$nome") . "  $nome\n";
 }
-foreach (['001_fundacao', '002_revisoes', '003_publicacao', '004_contas', '005_catalogo', '006_comparacoes', '007_feira', '008_atendimento', '009_pedidos', '010_retiradas', '011_suporte', '012_avisos', '013_feira_direta', '014_resultados_operacao'] as $nome) {
+foreach (['001_fundacao', '002_revisoes', '003_publicacao', '004_contas', '005_catalogo', '006_comparacoes', '007_feira', '008_atendimento', '009_pedidos', '010_retiradas', '011_suporte', '012_avisos', '013_feira_direta', '014_resultados_operacao', '015_versoes_mecanismos'] as $nome) {
     $arquivo = "banco/migracoes/$nome.sql";
     [$corpo, $registro] = explode("-- REGISTRO\n", file_get_contents($arquivo));
     if (!str_contains($registro, hash('sha256', $corpo)) || !copy($arquivo, "$destino/$nome.sql")) {

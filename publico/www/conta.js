@@ -190,6 +190,13 @@ async function painel(funcao) {
         return;
     }
     if (funcao === 'moderacao') return administrarCatalogo();
+    if (funcao.startsWith('mecanismo_') || funcao === 'auditoria') {
+        const mecanismos = elemento('a','Mecanismos em homologação');
+        mecanismos.href = 'mecanismos.php';
+        tela.append(mecanismos);
+        if (funcao !== 'auditoria') return;
+        tela.append(' ');
+    }
     if (funcao === 'auditoria') {
         const operacao = elemento('a','Resultados da operação');
         operacao.href = 'avisos.php?resultados=1';

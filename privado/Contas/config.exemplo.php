@@ -12,4 +12,5 @@ return [
     'remetente' => '',
     'segredo' => '', // 64 caracteres hexadecimais aleatórios exclusivos deste ambiente
     'chaves' => false, // habilitar só após conferir origem, HTTPS e compatibilidade
+    'mecanismos_homologacao' => false, // somente em instalação dedicada de homologação
 ];

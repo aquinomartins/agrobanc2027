@@ -40,6 +40,10 @@ button:disabled { opacity: .68; cursor: wait }
 .form-operacao > label { max-width: 16rem; }
 .custos-operacao { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap: .65rem; min-inline-size: 0; border: 1px solid var(--borda); border-radius: 8px; }
 .custos-operacao p { grid-column: 1 / -1; margin: 0; }
+.mecanismos details { padding: .75rem; margin-block: .5rem; border: 1px solid var(--borda); border-radius: 8px; }
+.mecanismos details p, .mecanismos li { overflow-wrap: anywhere; }
+.mecanismos pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.mecanismos input { display: block; min-height: 44px; padding: .5rem; border: 1px solid var(--borda); border-radius: 8px; font: inherit; }
 .publicacao { max-width: 44rem; }
 .publicacao #nome-banca { margin: .4rem 0 1rem; color: var(--verde); font-weight: 650; }
 .publicacao form:not([hidden]), .publicacao details { display: grid; gap: .85rem; }

@@ -76,6 +76,20 @@ passoConta("const r = await api('comparacaoAuditar', {id:arguments[0]});
 passoConta("const d=await api('pedidoIndicadores',{inicio:arguments[0],fim:arguments[0]});
     if(d.resultado.atendidos!==1 || d.resultado.cumpridos!==1 || d.resultado.participacao!==null) throw Error('D11 compra observada')", [$dataIndicadorE073]);
 
+configEnsaio('Contas',$cfgConta+['mecanismos_homologacao'=>true]);
+cdpConta('Emulation.setDeviceMetricsOverride',['width'=>390,'height'=>840,'deviceScaleFactor'=>1,'mobile'=>true]);
+js("document.querySelector('a[href=\"mecanismos.php\"]').click()");
+aguardar(fn()=>js("return document.querySelector('#gestao-mecanismos')?.textContent.includes('Pacote vigente')"),
+    'auditoria abre o painel de mecanismos em largura móvel');
+js("Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Simular pacote vigente').click()");
+aguardar(fn()=>js("return document.querySelector('#gestao-mecanismos').textContent.includes('Benefício fictício')"),
+    'exibe resultado D05 e D08 na homologação');
+conferir(js("return document.documentElement.scrollWidth<=innerWidth && !document.querySelector('#gestao-mecanismos form')"),
+    'painel de auditoria móvel sem controles de alteração');
+configEnsaio('Contas',$cfgConta);
+driver("$sessao/url", ['url' => "$origemConta/feira/conta.php"]);
+aguardar(fn()=>js("return !!document.querySelector('a[href=\"avisos.php?resultados=1\"]')"),'retorno à auditoria após consultar mecanismos');
+
 cdpConta('Emulation.setDeviceMetricsOverride',['width'=>390,'height'=>840,'deviceScaleFactor'=>1,'mobile'=>true]);
 js("document.querySelector('a[href=\"avisos.php?resultados=1\"]').click()");
 aguardar(fn()=>js("return !!document.querySelector('#acompanhamento form')"),'painel de resultados da operação pela auditoria');
@@ -118,7 +132,7 @@ aguardar(fn()=>js("return document.querySelector('#suporte ol')?.textContent.inc
 driver("$sessao/url", ['url'=>"$origemConta/feira/conta.php"]);
 aguardar(fn()=>js("return !!document.querySelector('a[href*=gestao]')"),'volta do suporte à conta');
 echo "OK · E08.1 Chromium · suporte elevado, fila e atribuição do protocolo.\n";
-$pdo->exec('UPDATE agb_operador SET revogado=UTC_TIMESTAMP()');
+$pdo->prepare('UPDATE agb_operador SET revogado=UTC_TIMESTAMP() WHERE conta=?')->execute([$uid]);
 passoConta("await api('solicitacoes')", [], 'negado');
 passoConta("await api('auditoria')", [], 'negado');
 passoConta("await atualizar()");
@@ -138,7 +152,9 @@ passoConta("await salvar('sair', {}, '')");
 contaHttp($dois, 'recuperar', compact('email'));
 contaHttp($dois, 'redefinir', ['codigo' => codigoCaixa(), 'senha' => bin2hex(random_bytes(20))]);
 passoConta($provaJs . "await api('provar', provaLocal)", [], 'chave');
-conferir($pdo->query('SELECT COUNT(*) FROM agb_chave WHERE revogada IS NULL')->fetchColumn() === 0, 'recuperação revoga chaves');
+$chavesRecuperacao = $pdo->prepare('SELECT COUNT(*) FROM agb_chave WHERE conta=? AND revogada IS NULL');
+$chavesRecuperacao->execute([$uid]);
+conferir($chavesRecuperacao->fetchColumn() === 0, 'recuperação revoga chaves da conta');
 cdpConta('WebAuthn.removeVirtualAuthenticator', ['authenticatorId' => $segundo]);
 cdpConta('WebAuthn.disable', []);
 echo "OK · WebAuthn virtual · duas chaves, login, origem, titular, assinatura, repetição, segundo fator e revogações.\n";

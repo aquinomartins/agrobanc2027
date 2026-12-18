@@ -37,7 +37,8 @@ final readonly class Motor implements Avaliador
 {
     public const VERSAO = '2.0.0';
     private const ACOES = ['D01' => 'Autorizar', 'D02' => 'Gerir catálogo', 'D03' => 'Definir elegibilidade', 'D04' => 'Calcular preço', 'D05' => 'Ordenar ofertas',
-        'D06' => 'Trocar oferta', 'D07' => 'Interagir com a feira', 'D08' => 'Cotar incentivo', 'D09' => 'Aceitar pedido', 'D10' => 'Conciliar pedido', 'D11' => 'Comparar resultados', 'D12' => 'Tratar exceção do pedido'];
+        'D06' => 'Trocar oferta', 'D07' => 'Interagir com a feira', 'D08' => 'Cotar incentivo', 'D09' => 'Aceitar pedido', 'D10' => 'Conciliar pedido', 'D11' => 'Comparar resultados', 'D12' => 'Tratar exceção do pedido',
+        'D13' => 'Gerir versões'];
     private const DEPENDENCIAS = ['D05' => ['D04'], 'D06' => ['D03','D04','D05'], 'D09' => ['D04','D08'], 'D10' => ['D09'], 'D11' => ['D08','D10']];
 
     public function __construct(private array $politicas)
@@ -105,6 +106,7 @@ final readonly class Motor implements Avaliador
                 && (($fatos['campanhaAtiva'] ?? null) !== false || $p->bonus !== 0))) => 'somente_simulacao',
             $c->tipo === Tipo::Conciliacao => Conciliacao::motivo($c,$fatos),
             $c->tipo === Tipo::Intervencao => ExcecaoPedido::motivo($c,$fatos),
+            $c->tipo === Tipo::Politica => GestaoPolitica::motivo($c,$fatos),
             $c->tipo === Tipo::Resultado && ($fatos['modo'] ?? '') === 'cumprimento'
                 && ($c->recurso !== 'cumprimento' || ($fatos['responsavel'] ?? '') !== $c->ator) => 'escopo_invalido',
             $c->tipo === Tipo::Aceite => Aceite::motivo($c, $fatos),
@@ -127,6 +129,7 @@ final readonly class Motor implements Avaliador
                 'lote'=>$fatos['termos']['lote']],
             Tipo::Conciliacao => Conciliacao::efeito($fatos),
             Tipo::Intervencao => array_intersect_key($fatos,array_flip(['caso','operacao','desfecho','quantidade'])),
+            Tipo::Politica => array_intersect_key($fatos,array_flip(['operacao','versao','ativa','anterior','resumo','revisao','assinatura'])),
             Tipo::Resultado => ($fatos['modo'] ?? '') === 'cumprimento' ? Resultado::cumprimento($fatos) : Resultado::comparar($fatos, $p->bonus),
         };
         $expira = min($p->fim, $c->instante->getTimestamp() + 300);
