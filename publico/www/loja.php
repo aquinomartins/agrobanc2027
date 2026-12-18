@@ -62,7 +62,7 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $titulo ?> · Agrobanc</title>
-<link rel="stylesheet" href="feira.css?v=2">
+<link rel="stylesheet" href="feira.css?v=4">
 <link rel="stylesheet" href="bancas.css">
 <script defer src="retorno.js"></script>
 <script defer src="pessoal.js"></script>
@@ -100,7 +100,7 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <p><?= $o['acucar'] === 'sem' ? 'Sem açúcar adicionado' : 'Com açúcar adicionado' ?></p>
 <?php endif ?>
 <p>Mínimo de <?= $o['minimo'] ?> pacote(s).</p>
-<button type="button" data-salvar="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" aria-pressed="false">Salvar</button>
+<button type="button" data-salvar="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" aria-pressed="false" aria-label="Salvar oferta de <?= h($o['vendedor']) ?>"><span aria-hidden="true" class="acao-favorito"></span></button>
 <p><strong>Retirada</strong> <?= h($o['ponto']) ?> · <?= retirada($o['retirada']) ?> a <?= retirada($o['ate']) ?></p>
 <p><strong>Prazo do pedido</strong> <?= retirada($o['limite']) ?></p>
 <?php if ($o['modalidade'] === 'entrega_a_combinar'): ?><p>Entrega a combinar, com cotação pendente.</p><?php endif ?>
