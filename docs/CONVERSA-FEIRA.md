@@ -7,7 +7,7 @@ A troca percorre as alternativas compatíveis com os filtros. Ao chegar ao fim, 
 ## Instalar pelo cPanel
 
 1. Faça uma cópia dos arquivos atuais indicados abaixo. Use a pasta `agrobanc.com.br` como raiz pública.
-2. Faça o upload de `index.php`, `feira.css`, `feira.js` e `feira-fundo.webp` para a raiz pública.
+2. Faça o upload de `index.php`, `loja.php`, `feira.css`, `feira.js` e `feira-fundo.webp` para a raiz pública.
 3. Na pasta privada usada pelo `ligacao.php`, atualize `Feira/Catalogo.php`, `Feira/Comparacoes.php`, `Feira/Descoberta.php`, `Feira/Vista.php`, `Feira/formatar.php` e `Nucleo/Precos.php`.
 4. Abra o site no celular ou recarregue no navegador com **Ctrl + F5**. Role a conversa e confira o cabeçalho e a pesquisa. Escolha um produto com três ofertas compatíveis e use o botão de troca pelo menos três vezes. Confira as datas e o aviso verde.
 

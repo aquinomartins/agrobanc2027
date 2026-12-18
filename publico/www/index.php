@@ -65,10 +65,10 @@ function linkPagina(int $n, array $campos): string
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07543f">
 <title><?= isset($detalhe) ? 'Comparador de preços' : 'Feira de ofertas' ?> · Agrobanc</title>
-<link rel="stylesheet" href="feira.css">
+<link rel="stylesheet" href="feira.css?v=2">
 <script defer src="pessoal.js"></script>
 <script defer src="retorno.js"></script>
-<script defer src="feira.js"></script>
+<script defer src="feira.js?v=2"></script>
 </head>
 <body class="pagina-feira">
 <header class="topo-feira"><div class="linha">
