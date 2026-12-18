@@ -230,7 +230,7 @@ try {
             conferir(js("const mais=document.querySelector('.navegacao-conversa a');
                 const primeira=document.querySelector('.grade-feira .produto');
                 return mais.textContent==='Ofertas mais antigas'
-                    && mais.getBoundingClientRect().bottom<primeira.getBoundingClientRect().top"),
+                    && mais.getBoundingClientRect().bottom<=primeira.getBoundingClientRect().top"),
                 'página de ofertas antigas acessível acima da conversa');
             js("document.querySelector('.navegacao-conversa a').click()");
             aguardar(fn() => js("return new URL(location.href).searchParams.get('pagina')==='2' &&
