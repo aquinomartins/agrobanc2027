@@ -142,7 +142,9 @@ try {
     capturarE06('analise-expandida',390,false);
     conferir(js("const painel=document.querySelector('.analise-expansivel'); painel.querySelector('summary').click(); return !painel.open"),
         'segundo toque recolhe a análise');
-    js("document.querySelector('.analise-expansivel > summary').click()");
+    driver("$sessao/execute/async", ['args'=>[], 'script'=>
+        "const pronto = arguments[arguments.length-1]; document.querySelector('.analise-expansivel > summary').click();
+        requestAnimationFrame(() => requestAnimationFrame(pronto));"]);
     $bandeira = '[data-posicao="2"] [data-salvar]';
     js("const b=document.querySelector(arguments[0]); b.scrollIntoView({block:'center'}); window.yFavorito=scrollY", [$bandeira]);
     clicarFeira($bandeira);

@@ -6,7 +6,11 @@ function clicarFeira(string $seletor): void
     global $sessao;
     $elemento = driver("$sessao/element", ['using'=>'css selector', 'value'=>$seletor]);
     $id = $elemento['element-6066-11e4-a52e-4f735466cecf'];
-    driver("$sessao/element/$id/click", (object)[]);
+    try {
+        driver("$sessao/element/$id/click", (object)[]);
+    } catch (RuntimeException $erro) {
+        throw new RuntimeException("Clique em $seletor: " . $erro->getMessage(), 0, $erro);
+    }
 }
 
 function tocarOferta(string $seletor): string
