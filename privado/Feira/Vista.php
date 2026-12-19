@@ -112,7 +112,7 @@ function mostrarPar(array $grupo): void
 <?php endif ?>
 <?php foreach ($itens as $i => $o): ?>
 <?php if (!$colunas) mostrarRecado($o, $i, $fixa ? null : $dia); ?>
-<article data-posicao="<?= $i + 1 ?>" data-oferta="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" data-preco="<?= $o['preco'] ?>">
+<article<?= !$fixa ? ' id="oferta-' . $o['id'] . '"' : '' ?> data-posicao="<?= $i + 1 ?>" data-oferta="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" data-preco="<?= $o['preco'] ?>">
 <div class="miniatura"><img width="96" height="96" alt="<?= $titulo ?>" src="foto.php?uso=capa&amp;id=<?= $o['id'] ?>" loading="lazy"></div>
 <div class="dados"><strong><?= $titulo ?></strong><span><i aria-hidden="true"><?= inicialBanca($o) ?></i> <a data-banca-abrir href="loja.php?id=<?= $o['banca'] ?>"><?= h($o['vendedor']) ?></a></span>
 <small class="composicao-oferta"><?= h(implode(' · ', array_filter([$o['embalagem'], composicao($o)]))) ?></small>

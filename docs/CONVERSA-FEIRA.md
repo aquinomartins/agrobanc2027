@@ -10,6 +10,8 @@ O bloco **Análise Agrobanc** começa recolhido. A linha mostra a inicial da ban
 
 Os atalhos **Peso**, **Retirada** e **Preço** abrem o campo correspondente. Use **Aplicar filtros** no painel para confirmar a seleção. O menu abre **Favoritos** em uma área visível. O nome do vendedor abre a banca. **Ver oferta** navega diretamente ao anúncio. A página da oferta confere a disponibilidade e avisa quando a comparação anterior perdeu a validade.
 
+A bandeirinha confirma quando uma oferta foi salva ou removida dos favoritos. O aviso aparece sem movimentar a feira. Quando é preciso entrar, o atalho leva à conta e retorna à oferta correspondente.
+
 Na página principal, a barra inferior acompanha a rolagem. Ela mostra Emoji, Mensagem, Anexar arquivo, Câmera e Microfone. Os cinco controles estão desativados enquanto suas funções são definidas.
 
 Na banca, no comparador, na conta, na publicação e nas telas de atendimento, o cabeçalho continua visível. O rodapé dá acesso a Feira, Conversas, Publicar e Minha conta. Favoritos, Atendimento, Minha conta e Publicar produto mostram o resultado ou um aviso em caso de falha. O retorno após entrar usa o endereço da tela que pediu a conta, inclusive com armazenamento do navegador bloqueado.
@@ -17,6 +19,8 @@ Na banca, no comparador, na conta, na publicação e nas telas de atendimento, o
 ## Instalar pelo cPanel
 
 O ZIP contém os arquivos cumulativos. Consulte `SHA256.txt` para a lista completa de destinos.
+
+Se o PR #23 já estiver instalado, a correção da bandeirinha requer `Feira/Vista.php` na pasta privada e `index.php`, `loja.php`, `feira.css` e `pessoal.js` na raiz pública. Depois da instalação, confira a bandeirinha em uma oferta mais abaixo na conversa com a conta conectada.
 
 Se o PR #22 já estiver instalado, substitua `Feira/Vista.php` na pasta privada e `index.php`, `loja.php`, `feira.css` e `feira.js` na raiz pública. A atualização dá ao botão **Ver oferta** uma linha própria de ações e mantém o link disponível se o Chrome ainda estiver usando o JavaScript antigo. Toque nos dois cartões de uma comparação para conferir se cada um abre o anúncio correspondente.
 

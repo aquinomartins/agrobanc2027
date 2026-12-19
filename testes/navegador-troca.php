@@ -142,9 +142,28 @@ try {
     capturarE06('analise-expandida',390,false);
     conferir(js("const painel=document.querySelector('.analise-expansivel'); painel.querySelector('summary').click(); return !painel.open"),
         'segundo toque recolhe a análise');
-    js("document.querySelector('.analise-expansivel > summary').click()");
-    js("document.querySelector('[data-posicao=\"2\"] [data-salvar]').click()");
-    aguardar(fn() => js("return document.querySelector('[data-posicao=\"2\"] [data-salvar]').getAttribute('aria-pressed')==='true'"), 'Ana salva');
+    driver("$sessao/execute/async", ['args'=>[], 'script'=>
+        "const pronto = arguments[arguments.length-1]; document.querySelector('.analise-expansivel > summary').click();
+        requestAnimationFrame(() => requestAnimationFrame(pronto));"]);
+    $bandeira = '[data-posicao="2"] [data-salvar]';
+    js("const b=document.querySelector(arguments[0]); b.scrollIntoView({block:'center'}); window.yFavorito=scrollY", [$bandeira]);
+    clicarFeira($bandeira);
+    aguardar(fn() => js("return document.querySelector(arguments[0]).getAttribute('aria-pressed')==='true' &&
+        document.querySelector('.aviso-favorito').textContent.includes('Oferta salva.') && Math.abs(scrollY-yFavorito)<2", [$bandeira]),
+        'Ana salva sem movimentar a feira');
+    clicarFeira($bandeira);
+    aguardar(fn() => js("return document.querySelector(arguments[0]).getAttribute('aria-pressed')==='false' &&
+        document.querySelector('.aviso-favorito').textContent.includes('Oferta removida') && Math.abs(scrollY-yFavorito)<2", [$bandeira]),
+        'favorito removido sem movimentar a feira');
+    js("window.redeAntesDoFavorito=window.fetch; window.fetch=(url,opcoes)=>opcoes?.body?.includes('\"acao\":\"favorito\"')
+        ? Promise.resolve(new Response(JSON.stringify({erro:'indisponivel'}),{status:503})) : redeAntesDoFavorito(url,opcoes)");
+    clicarFeira($bandeira);
+    aguardar(fn() => js("return document.querySelector(arguments[0]).getAttribute('aria-pressed')==='false' &&
+        document.querySelector('.aviso-favorito').textContent.includes('indisponível') && Math.abs(scrollY-yFavorito)<2", [$bandeira]),
+        'falha ao salvar mantém a oferta e a bandeira desmarcada');
+    js("window.fetch=redeAntesDoFavorito");
+    clicarFeira($bandeira);
+    aguardar(fn() => js("return document.querySelector(arguments[0]).getAttribute('aria-pressed')==='true'", [$bandeira]), 'Ana salva novamente');
     js("window.realFetch=window.fetch.bind(window); window.chamadas=0;
         window.fetch=async (...args)=>{const r=await realFetch(...args);
         if(args[1]?.body?.includes('\"trocar\"')){chamadas++;await new Promise(resolve=>window.liberar=resolve)}return r};

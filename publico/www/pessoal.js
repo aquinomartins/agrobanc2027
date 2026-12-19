@@ -14,6 +14,14 @@ const pessoal = (() => {
     let consulta;
     let gravando = false;
     let falhaColecao;
+    let prazoAviso;
+    const avisoFavorito = document.createElement('div');
+    avisoFavorito.className = 'aviso-favorito';
+    avisoFavorito.hidden = true;
+    const mensagemFavorito = document.createElement('span');
+    mensagemFavorito.setAttribute('role','status');
+    avisoFavorito.append(mensagemFavorito);
+    document.body.append(avisoFavorito);
     function aviso(texto, visivel = false) {
         const estado = document.querySelector('#estado-feira');
         estado.textContent = texto;
@@ -87,6 +95,34 @@ const pessoal = (() => {
         link.focus({preventScroll:true});
         estado.scrollIntoView({block:'nearest'});
     }
+    function informarFavorito(texto, botao, {pedirLogin = false, temporario = false} = {}) {
+        clearTimeout(prazoAviso);
+        avisoFavorito.hidden = false;
+        mensagemFavorito.textContent = texto;
+        avisoFavorito.replaceChildren(mensagemFavorito);
+        const fechar = document.createElement('button');
+        fechar.type = 'button';
+        fechar.textContent = 'Fechar';
+        fechar.addEventListener('click', () => {
+            avisoFavorito.hidden = true;
+            if (botao?.isConnected) botao.focus({preventScroll:true});
+        });
+        avisoFavorito.append(fechar);
+        if (pedirLogin) {
+            const destino = new URL(location.href);
+            if (botao && botao.closest('article')?.id === 'oferta-' + botao.dataset.salvar) {
+                destino.hash = 'oferta-' + botao.dataset.salvar;
+            }
+            const link = document.createElement('a');
+            link.textContent = 'Entrar';
+            link.href = retornoContaAgrobanc.entrada(destino);
+            avisoFavorito.insertBefore(link, fechar);
+            link.focus({preventScroll:true});
+        }
+        if (temporario) prazoAviso = setTimeout(() => {
+            if (!avisoFavorito.contains(document.activeElement)) avisoFavorito.hidden = true;
+        }, 3500);
+    }
     async function consultarColecao() {
         try {
             const {resposta, json} = await jsonAgrobanc('acesso.php?feira=1', {cache:'no-store'});
@@ -104,9 +140,12 @@ const pessoal = (() => {
         if (!consulta) consulta = consultarColecao().finally(() => { consulta = null; });
         return consulta;
     }
-    async function alterar(acao,dados) {
+    async function alterar(acao,dados,botao = null) {
         if (gravando) return;
         gravando = true;
+        const favorito = acao === 'favorito';
+        const autenticar = () => favorito ? informarFavorito('Entre para salvar ofertas.', botao, {pedirLogin:true}) : pedirEntrada();
+        if (favorito) botao?.setAttribute('aria-busy','true');
         try {
             if (!colecao || consulta) await carregar();
             if (!colecao) throw falhaColecao;
@@ -117,25 +156,31 @@ const pessoal = (() => {
                     metrica(preferencia);
                     return;
                 }
-                pedirEntrada();
+                autenticar();
                 return;
             }
             const {resposta, json} = await jsonAgrobanc('acesso.php', {method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
                 body:JSON.stringify({acao,...dados})});
             if (!resposta.ok || !json?.dados) {
                 await carregar();
-                if (colecao?.autenticada === false) { pedirEntrada(); return; }
+                if (colecao?.autenticada === false) { autenticar(); return; }
                 throw erroAgrobanc(resposta,json);
             }
             colecao = json.dados;
             csrf = json.csrf;
             pintar();
-            aviso(acao === 'estatistica' ? 'Preferência salva.' : acao === 'seguir' ? 'Bancas acompanhadas atualizadas.' : 'Favoritos atualizados.');
+            if (favorito) informarFavorito(dados.ativo ? 'Oferta salva.' : 'Oferta removida dos favoritos.', botao, {temporario:true});
+            else aviso(acao === 'estatistica' ? 'Preferência salva.' : 'Bancas acompanhadas atualizadas.');
         } catch (e) {
             pintar();
-            aviso(e.message === 'alterado' ? 'A oferta mudou. Atualize a feira.' : e.message === 'colecaoCheia' ?
-                'Sua coleção chegou a 200 itens. Remova um para continuar.' : avisoRedeAgrobanc(e) || 'Confira sua conexão e tente novamente.', true);
-        } finally { gravando = false; }
+            const mensagem = e.message === 'alterado' ? 'A oferta mudou. Atualize a feira.' : e.message === 'colecaoCheia' ?
+                'Sua coleção chegou a 200 itens. Remova um para continuar.' : avisoRedeAgrobanc(e) || 'Confira sua conexão e tente novamente.';
+            if (favorito) informarFavorito(mensagem, botao);
+            else aviso(mensagem, true);
+        } finally {
+            if (favorito) botao?.removeAttribute('aria-busy');
+            gravando = false;
+        }
     }
     document.addEventListener('click', e => {
         const menu = document.querySelector('.topo-feira .menu[open]');
@@ -162,7 +207,7 @@ const pessoal = (() => {
         } else {
             const salvar = b.hasAttribute('data-salvar');
             alterar(salvar ? 'favorito' : 'seguir', {id:salvar ? b.dataset.salvar : b.dataset.seguir,
-                revisao:Number(b.dataset.versao) || null, ativo:b.getAttribute('aria-pressed') !== 'true'});
+                revisao:Number(b.dataset.versao) || null, ativo:b.getAttribute('aria-pressed') !== 'true'}, b);
         }
     });
     document.addEventListener('keydown', e => {
