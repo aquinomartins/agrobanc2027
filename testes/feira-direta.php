@@ -111,7 +111,7 @@ conferir($trocaPera['resultado']==='trocada' && array_column($trocaPera['par']['
     'troca entre produtos diferentes preserva a oferta mantida na categoria');
 $pedidoPera = confirmarE072($compradorDireta,revisarE072($compradorDireta,$peraDireta['id']));
 $editarPera = ['oferta'=>$peraDireta['id'],'revisao'=>1,'banca'=>$bancaDireta,'nomeProduto'=>'Pera renomeada',
-    'preco'=>'6,10','minimo'=>1,'embalagem'=>'Pacote','acucar'=>'nao_aplicavel','compraDireta'=>'1'];
+    'preco'=>'6,10','minimo'=>1,'variedade'=>'Williams','embalagem'=>'Pacote','acucar'=>'nao_aplicavel','compraDireta'=>'1'];
 $capaPera = $pdo->query("SELECT HEX(capa) FROM agb_oferta_termos WHERE oferta=UNHEX('{$peraDireta['id']}')")->fetchColumn();
 $editarPera += ['capa'=>$capaPera] + array_diff_key($publicarDireta,['chaveEnvio'=>true,'arquivo'=>true]);
 mudarCatalogo($compradorDireta,'produtoEditar',$editarPera,403);
