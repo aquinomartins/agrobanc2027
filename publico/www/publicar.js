@@ -3,7 +3,11 @@
 const formulario = document.querySelector('#publicacao');
 const estado = document.querySelector('#estado-publicacao');
 const entrar = document.querySelector('#entrar-publicacao');
-const repetirPublicacao = document.querySelector('#repetir-publicacao');
+const repetirPublicacao = document.querySelector('#repetir-publicacao') || link('Tentar novamente','');
+if (!repetirPublicacao.isConnected) {
+    repetirPublicacao.id = 'repetir-publicacao';
+    entrar.after(repetirPublicacao);
+}
 const previa = document.querySelector('#previa-publicacao');
 const enviar = formulario.querySelector('button');
 const campos = formulario.elements;
@@ -29,6 +33,7 @@ const erros = {
     limite:'Aguarde alguns minutos para publicar novamente.',
     publicacaoPermissoes:'A publicação está bloqueada pelas permissões do banco de dados. Informe a referência ao responsável pela instalação.',
     publicacaoBanco:'A estrutura do banco de dados precisa ser conferida. Informe a referência ao responsável pela instalação.',
+    arquivosPublicacao:'Falha ao carregar os arquivos de publicação. Tente novamente.',
     indisponivel:'A publicação está indisponível no servidor. Tente novamente com os mesmos dados.',
     TimeoutError:'O servidor demorou para responder. Tente novamente com os mesmos dados.'
 };
@@ -169,6 +174,20 @@ async function carregarPublicacao() {
     entrar.hidden = true;
     estado.textContent = 'Consultando sua banca…';
     try {
+        // Uma página anterior pode carregar publicar.js sem incluir rede.js.
+        if (typeof jsonAgrobanc !== 'function') {
+            await new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'rede.js?v=1';
+                script.onload = resolve;
+                script.onerror = () => {
+                    script.remove();
+                    reject(new Error('arquivosPublicacao'));
+                };
+                document.head.append(script);
+            });
+            if (typeof jsonAgrobanc !== 'function') throw new Error('arquivosPublicacao');
+        }
         if (!(await api()).autenticada) throw new Error('sessao');
         const dados = await api('dadosPublicacao');
         document.querySelector('#nome-banca').textContent = dados.perfil.nome;
