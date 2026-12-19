@@ -62,7 +62,7 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $titulo ?> · Agrobanc</title>
-<link rel="stylesheet" href="feira.css?v=7">
+<link rel="stylesheet" href="feira.css?v=8">
 <link rel="stylesheet" href="bancas.css">
 <script defer src="retorno.js"></script>
 <script defer src="pessoal.js?v=2"></script>
