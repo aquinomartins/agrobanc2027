@@ -288,7 +288,7 @@ h4 { margin: 4px 0; font-size: 1rem }
 }
 .pagina-feira .grade-feira .dupla-feira button:hover { background: #dcebd5; }
 .grade-feira .dupla-feira .cta { flex: 1; min-width: 0; padding-inline: .2em; }
-[data-abrir] { touch-action: manipulation; scroll-margin-block: 9rem 5rem; }
+:is([data-ver-oferta],[data-abrir]) { touch-action: manipulation; scroll-margin-block: 9rem 5rem; }
 
 .pagina-feira.com-barra-conversa { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px)); }
 .pagina-feira.com-barra-conversa main { padding-bottom: 12px; }

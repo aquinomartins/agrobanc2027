@@ -38,16 +38,16 @@ conferir(js("return document.querySelectorAll('#historico-pedido li').length===6
 $buscaE073 = 'index.php?q=pera&preferencia=sabado';
 abrirE06($buscaE073);
 $grupoNavegador = js("const s=document.querySelector('[data-par]');
-    s.querySelector('[data-abrir]').scrollIntoView({block:'center'});
+    s.querySelector('[data-ver-oferta]').scrollIntoView({block:'center'});
     const topo=s.getBoundingClientRect().top, id=s.dataset.par;
-    s.querySelector('[data-abrir]').click();return {id,topo}");
+    s.querySelector('[data-ver-oferta]').click();return {id,topo}");
 aguardar(fn()=>js("return Boolean(document.querySelector('.loja-oferta:target'))"),'loja a partir da feira filtrada');
 js("document.querySelector('[data-retomar-feira]').click()");
 aguardar(fn()=>js("return document.querySelector('[name=q]')?.value==='pera' &&
     document.querySelector('[data-par]')?.dataset.par===arguments[0]",[$grupoNavegador['id']]),'mesmo par e filtros na retomada');
 aguardar(fn()=>js("return Math.abs(document.querySelector('[data-par]').getBoundingClientRect().top-arguments[0])<5",[$grupoNavegador['topo']]),
     'posição da comparação recuperada');
-js("document.querySelector('[data-abrir]').click()");
+js("document.querySelector('[data-ver-oferta]').click()");
 aguardar(fn()=>js("return Boolean(document.querySelector('.loja-oferta:target'))"),'segunda ida à loja');
 $precoE073 = $pdo->prepare('UPDATE agb_oferta_revisao SET preco_centavos=? WHERE oferta_id=UNHEX(?)');
 $precoE073->execute([2350,$peraE072]);

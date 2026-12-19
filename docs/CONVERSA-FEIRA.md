@@ -18,7 +18,7 @@ Na banca, no comparador, na conta, na publicação e nas telas de atendimento, o
 
 O ZIP contém os arquivos cumulativos. Consulte `SHA256.txt` para a lista completa de destinos.
 
-Se o PR #22 já estiver instalado, a correção da área de toque de **Ver oferta** requer a substituição de `index.php`, `loja.php` e `feira.css` na raiz pública. Você pode tocar nos dois cartões de uma comparação para conferir se cada um abre o anúncio correspondente.
+Se o PR #22 já estiver instalado, substitua `Feira/Vista.php` na pasta privada e `index.php`, `loja.php`, `feira.css` e `feira.js` na raiz pública. A atualização dá ao botão **Ver oferta** uma linha própria de ações e mantém o link disponível se o Chrome ainda estiver usando o JavaScript antigo. Toque nos dois cartões de uma comparação para conferir se cada um abre o anúncio correspondente.
 
 1. Faça uma cópia protegida dos arquivos a substituir. Confirme em **Domínios** o diretório público do Agrobanc e consulte `ligacao.php` para identificar o diretório privado.
 2. Envie o conteúdo de `privado/` do ZIP para a pasta privada. Quem instalou o PR #21 precisa substituir apenas `Feira/Comparacoes.php` e `Feira/Vista.php` nesse destino.

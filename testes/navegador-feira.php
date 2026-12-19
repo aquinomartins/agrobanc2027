@@ -31,7 +31,7 @@ foreach ([320,360,390,637,768,1024,1440] as $largura) {
         'params' => ['width' => $largura, 'height' => 840, 'deviceScaleFactor' => 1, 'mobile' => $largura < 700]]);
     driver("$sessao/url", ['url' => "$origem/feira/index.php"]);
     conferir(js("return document.querySelectorAll('article').length === 2 &&
-        document.querySelectorAll('article [data-abrir]').length === 2 && document.querySelector('.analise-link') instanceof HTMLAnchorElement"),
+        document.querySelectorAll('article [data-ver-oferta]').length === 2 && document.querySelector('.analise-link') instanceof HTMLAnchorElement"),
         'dupla e acesso ao comparador');
     conferir(js("document.querySelector('.filtros').open=true; return document.documentElement.scrollWidth <= innerWidth"),
         "filtros em $largura px");
@@ -103,8 +103,14 @@ try {
         foreach ([1,2] as $lado) {
             driver("$sessao/url", ['url' => "$origem/feira/index.php"]);
             js("const normal=window.fetch; window.fetch=(url,opts)=>typeof url==='string' && url.startsWith('feira.php?id=')
-                ? new Promise(()=>{}) : normal(url,opts)");
-            $ofertaTocada = tocarOferta("article[data-posicao=\"$lado\"] [data-abrir]");
+                ? new Promise(()=>{}) : normal(url,opts);
+                document.addEventListener('click',e=>{
+                    const antigo=e.target.closest('[data-abrir]');
+                    if (!antigo) return;
+                    e.preventDefault();
+                    fetch('feira.php?id='+antigo.closest('[data-par]').dataset.par);
+                })");
+            $ofertaTocada = tocarOferta("article[data-posicao=\"$lado\"] [data-ver-oferta]");
             aguardar(fn() => js("return location.pathname.endsWith('/loja.php') &&
                 document.querySelector('.loja-oferta:target')?.id==='oferta-'+arguments[0] &&
                 new URL(location.href).searchParams.has('par')", [$ofertaTocada]), "toque abre a oferta $lado a $largura px");
