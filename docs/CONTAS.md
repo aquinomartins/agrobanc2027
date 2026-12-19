@@ -10,6 +10,12 @@ A feira continua pública. A área Minha conta usa HTTPS na mesma origem, PHP na
 4. Comece com `chaves` desativado. Confirme o certificado, a origem canônica, os requisitos do verificador e a política de permissões do navegador. Para o ensaio restrito, defina `chaves` como `true`. A administração depende de senha e da chave específica aprovada. Se houver falha de compatibilidade, mantenha `false`. O fluxo de senha e recuperação permanece disponível. Uma chave de outro domínio não é reutilizável.
 5. Instale os arquivos públicos do ZIP, incluindo `conta.php`, `acesso.php`, `conta.css` e `conta.js`. Preserve o caminho privado de `ligacao.php`. O verificador, os arquivos de configuração e os scripts SQL ficam fora de todas as raízes web.
 
+### Atualizar a tela de entrada
+
+Se a página ficar em **Consultando sua sessão…**, confira se `conta.php`, `conta.js` e `rede.js` da mesma entrega estão na raiz pública. Envie os scripts antes de substituir `conta.php`. O ZIP de atualização da entrada inclui as dependências públicas da tela. Faça uma cópia dos arquivos que for substituir para poder restaurá-los. Preserve `acesso.php`, `ligacao.php` e as configurações privadas. A atualização dispensa SQL.
+
+Abra `conta.php` pelo endereço HTTPS da instalação. Confira que o formulário aparece em uma janela anônima e que o login funciona com uma conta de homologação. Em seguida, abra novamente Minha conta na mesma janela para conferir a sessão e teste a entrada pelo link da bandeirinha. Se a página mostrar uma falha, anote a mensagem e a referência pública, se houver.
+
 ### Permissões do usuário MySQL de contas
 
 O operador de migrações concede somente as permissões abaixo. A conexão de leitura do catálogo permanece separada. Se o painel não permitir permissões por tabela e coluna, solicite ao provedor. Não use o usuário administrativo no PHP.

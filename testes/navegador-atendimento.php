@@ -10,6 +10,20 @@ $semArmazenamento = cdpConta('Page.addScriptToEvaluateOnNewDocument', ['source'=
     }
     JS])['identifier'];
 try {
+    cdpConta('Emulation.setDeviceMetricsOverride', ['width'=>390,'height'=>840,'deviceScaleFactor'=>1,'mobile'=>true]);
+    abrirE06('index.php?q=acai');
+    driver("$sessao/cookie", null, 'DELETE');
+    abrirE06('index.php?q=acai');
+    $idFavorito = js("const botao=document.querySelector('article [data-salvar]'); botao.click(); return botao.dataset.salvar");
+    aguardar(fn() => js("return !!document.querySelector('.aviso-favorito a')"), 'entrada pela bandeirinha');
+    js("document.querySelector('.aviso-favorito a').click()");
+    aguardar(fn() => js("return !!document.querySelector('#conteudo input[name=email]')"), 'formulário pela bandeirinha');
+    js("const f=document.querySelector('#conteudo form'); f.elements.email.value=arguments[0].email;
+        f.elements.senha.value=arguments[0].senha; f.requestSubmit()", [$loginE06]);
+    aguardar(fn() => js("return document.querySelector('article:target')?.dataset.oferta===arguments[0] &&
+        new URL(location.href).searchParams.get('q')==='acai'", [$idFavorito]),
+        'login conserva oferta e busca sem armazenamento no navegador');
+    echo "OK · Login Chromium · bandeirinha retorna ao cartão com a busca preservada.\n";
     foreach ([320,768,1440] as $largura) {
         cdpConta('Emulation.setDeviceMetricsOverride', ['width'=>$largura,'height'=>840,'deviceScaleFactor'=>1,'mobile'=>$largura < 700]);
         abrirE06('loja.php?id=' . $ritaE07 . '&oferta=' . $ofertaE07 . '#oferta-' . $ofertaE07);

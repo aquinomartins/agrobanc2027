@@ -18,6 +18,32 @@ function passoConta(string $script, array $argumentos = [], string $esperado = '
     conferir($r === $esperado, 'passo de conta ' . substr($script, 0, 24) . " esperado $esperado, recebeu $r");
 }
 
+$paginaConta = "$lab/publico/feira/conta.php";
+$htmlConta = file_get_contents($paginaConta);
+$paginaLegada = str_replace([
+    '<script defer src="rede.js?v=1"></script>',
+    '<a id="repetir-conta" href="">Tentar novamente</a>',
+], '', $htmlConta, $ajustesConta);
+conferir($ajustesConta === 2, 'reproduzir página de conta anterior');
+file_put_contents($paginaConta, $paginaLegada);
+cdpConta('Network.enable', []);
+cdpConta('Network.setBlockedURLs', ['urls'=>['*rede.js*']]);
+try {
+    driver("$sessao/url", ['url' => "$origemConta/feira/conta.php"]);
+    aguardar(fn() => js("return document.querySelector('#aviso').textContent.includes('Falha ao carregar') &&
+        !document.querySelector('#repetir-conta').hidden && document.querySelector('#conteudo').ariaBusy==='false'"),
+        'página anterior sai da espera e mostra a falha de carregamento');
+    cdpConta('Network.setBlockedURLs', ['urls'=>[]]);
+    clicarFeira('#repetir-conta');
+    aguardar(fn() => js("return !!document.querySelector('input[name=email]')"),
+        'página anterior carrega o formulário depois de repetir');
+} finally {
+    cdpConta('Network.setBlockedURLs', ['urls'=>[]]);
+    cdpConta('Network.disable', []);
+    file_put_contents($paginaConta, $htmlConta);
+}
+echo "OK · Conta Chromium · página anterior e recuperação após bloqueio do script de rede.\n";
+
 $redeLenta = cdpConta('Page.addScriptToEvaluateOnNewDocument', ['source'=> <<<'JS'
     const temporizador = window.setTimeout.bind(window);
     window.setTimeout = (acao, prazo, ...args) => temporizador(acao, prazo===12000 ? 100 : prazo, ...args);
