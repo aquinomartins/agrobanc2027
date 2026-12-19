@@ -3,6 +3,7 @@
 const formulario = document.querySelector('#publicacao');
 const estado = document.querySelector('#estado-publicacao');
 const entrar = document.querySelector('#entrar-publicacao');
+const repetirPublicacao = document.querySelector('#repetir-publicacao');
 const previa = document.querySelector('#previa-publicacao');
 const enviar = formulario.querySelector('button');
 const campos = formulario.elements;
@@ -33,30 +34,27 @@ const erros = {
 };
 
 async function api(acao, dados = {}) {
-    const resposta = await fetch(acao === 'publicarProduto' ? 'acesso.php?foto=1'
+    const {resposta, json} = await jsonAgrobanc(acao === 'publicarProduto' ? 'acesso.php?foto=1'
         : acao ? 'acesso.php' : 'acesso.php?atendimento=1',acao ? {
         method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
-        body:JSON.stringify({acao,...dados}),signal:AbortSignal.timeout(20000)
-    } : {cache:'no-store',signal:AbortSignal.timeout(12000)});
-    const json = await resposta.json().catch(() => null);
+        body:JSON.stringify({acao,...dados})
+    } : {cache:'no-store'}, acao === 'publicarProduto' ? 20000 : 12000);
     csrf = json?.csrf || csrf;
     if (!resposta.ok || !json?.dados) {
-        const erro = new Error(json?.erro || 'resposta');
-        erro.status = resposta.status;
-        erro.ref = json?.ref || resposta.headers.get('X-Request-Id');
-        throw erro;
+        throw erroAgrobanc(resposta,json);
     }
     return json.dados;
 }
 
 function informar(erro) {
     const mensagem = erro.status === 413 ? 'A hospedagem recusou o tamanho do envio. Escolha uma foto menor.'
-        : Object.hasOwn(erros,erro.message) ? erros[erro.message]
-        : erro.status >= 400 ? `O servidor recusou o envio (HTTP ${erro.status}). Tente novamente com os mesmos dados.`
+        : Object.prototype.hasOwnProperty.call(erros,erro.message) ? erros[erro.message]
+        : erro.status >= 400 ? avisoRedeAgrobanc(erro) || `O servidor recusou o envio (HTTP ${erro.status}). Tente novamente com os mesmos dados.`
         : 'Resposta indisponível. Tente novamente com os mesmos dados.';
-    const referencia = erro.status >= 500 && /^[a-f0-9]{24}$/.test(erro.ref) ? ` Referência ${erro.ref}.` : '';
+    const referencia = erro.status >= 500 && erro.ref && !mensagem.includes(erro.ref) ? ` Referência ${erro.ref}.` : '';
     estado.textContent = mensagem + referencia;
     entrar.hidden = !['sessao','csrf'].includes(erro.message);
+    if (!entrar.hidden) entrar.href = retornoContaAgrobanc.entrada();
 }
 
 function link(texto, url) {
@@ -72,23 +70,34 @@ function diaDeBrasilia(instante) {
 
 async function compactarFoto(foto, limite) {
     if (foto.size <= limite) return foto;
-    const imagem = await createImageBitmap(foto).catch(() => { throw new Error('imagem'); });
+    const url = URL.createObjectURL(foto);
+    const imagem = new Image();
     try {
+        await new Promise((resolve, reject) => {
+            imagem.onload = resolve;
+            imagem.onerror = () => reject(new Error('imagem'));
+            imagem.src = url;
+        });
         const canvas = document.createElement('canvas');
         const contexto = canvas.getContext('2d');
         let escala = Math.min(1,1280/Math.max(imagem.width,imagem.height));
+        let tipo = 'image/webp';
         for (let tentativa = 0; tentativa < 6; tentativa++) {
             canvas.width = Math.max(1,Math.round(imagem.width*escala));
             canvas.height = Math.max(1,Math.round(imagem.height*escala));
             contexto.drawImage(imagem,0,0,canvas.width,canvas.height);
-            const reduzida = await new Promise(resolve => canvas.toBlob(resolve,'image/webp',0.82));
+            let reduzida = await new Promise(resolve => canvas.toBlob(resolve,tipo,0.82));
+            if (tipo === 'image/webp' && reduzida?.type !== tipo) {
+                tipo = 'image/jpeg';
+                reduzida = await new Promise(resolve => canvas.toBlob(resolve,tipo,0.82));
+            }
             if (!reduzida?.size) break;
             if (reduzida.size <= limite) return reduzida;
             escala *= Math.min(0.85,Math.sqrt(limite/reduzida.size)*0.93);
         }
         throw new Error('imagem');
     } finally {
-        imagem.close();
+        URL.revokeObjectURL(url);
     }
 }
 
@@ -101,7 +110,6 @@ function lerFoto(foto) {
     });
 }
 
-entrar.addEventListener('click', () => sessionStorage.setItem('agrobanc-retorno',location.href));
 for (const entrada of [campos.camera,campos.foto]) {
     entrada.addEventListener('change', () => {
         const foto = entrada.files[0];
@@ -130,7 +138,7 @@ formulario.addEventListener('submit', async evento => {
         if (!foto?.size || foto.size > limiteOriginal) throw new Error('imagem');
         const texto = JSON.stringify([dados,venda]);
         if (envio?.foto !== foto || envio.texto !== texto) {
-            envio = {foto,texto,compactada:await compactarFoto(foto,limiteFoto),chave:crypto.randomUUID().replaceAll('-','')};
+            envio = {foto,texto,compactada:await compactarFoto(foto,limiteFoto),chave:chaveAcaoAgrobanc()};
         }
         const publicar = async () => api('publicarProduto',{
             ...dados,limite:dados.inicio,modalidade:'retirada',compraDireta:venda === 'on' ? '1' : '0',
@@ -156,7 +164,10 @@ formulario.addEventListener('submit', async evento => {
     finally { enviar.disabled = false; }
 });
 
-(async () => {
+async function carregarPublicacao() {
+    repetirPublicacao.hidden = true;
+    entrar.hidden = true;
+    estado.textContent = 'Consultando sua banca…';
     try {
         if (!(await api()).autenticada) throw new Error('sessao');
         const dados = await api('dadosPublicacao');
@@ -177,5 +188,10 @@ formulario.addEventListener('submit', async evento => {
         mostrarCategorias();
         estado.textContent = '';
         formulario.hidden = false;
-    } catch (erro) { informar(erro); }
-})();
+    } catch (erro) {
+        informar(erro);
+        repetirPublicacao.hidden = !entrar.hidden;
+    }
+}
+repetirPublicacao.addEventListener('click', evento => { evento.preventDefault(); carregarPublicacao(); });
+carregarPublicacao();

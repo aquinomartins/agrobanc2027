@@ -99,13 +99,12 @@ function dataUTC(valor) {
 }
 
 async function api(acao, dados = {}) {
-    const resposta = await fetch(acao ? 'acesso.php' : 'acesso.php?atendimento=1', acao ? {
+    const {resposta, json} = await jsonAgrobanc(acao ? 'acesso.php' : 'acesso.php?atendimento=1', acao ? {
         method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
-        body:JSON.stringify({acao,...dados}),signal:AbortSignal.timeout(12000)
-    } : {cache:'no-store',signal:AbortSignal.timeout(12000)});
-    const json = await resposta.json();
-    csrf = json.csrf || csrf;
-    if (!resposta.ok) throw new Error(json.erro);
+        body:JSON.stringify({acao,...dados})
+    } : {cache:'no-store'});
+    csrf = json?.csrf || csrf;
+    if (!resposta.ok || !json?.dados) throw erroAgrobanc(resposta,json);
     return json.dados;
 }
 

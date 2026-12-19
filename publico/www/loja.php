@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+use Agrobanc\Feira\Entrada;
+use Agrobanc\Http\Falha;
+
 ini_set('display_errors', '0');
 header('Content-Type: text/html; charset=UTF-8');
 header('Cache-Control: no-store');
@@ -23,6 +26,7 @@ $titulo = 'Banca indisponível';
 $loja = null;
 $detalhe = ($_GET['detalhe'] ?? '') === '1' && $selecionada !== '';
 $semelhantes = null;
+$comparacaoMudou = false;
 if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
     http_response_code(404);
 } else {
@@ -36,11 +40,22 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
         $loja = abrirFeira(__DIR__ . '/ligacao.php')->loja($id, $selecionada);
         if ($loja) {
             $titulo = h($loja['nome']);
+            if ($selecionada && $parValido && $_SERVER['REQUEST_METHOD'] === 'GET') {
+                try {
+                    abrirComparacoes(__DIR__ . '/ligacao.php')->registrarAbertura($par, Entrada::sessao(false), $selecionada);
+                } catch (Falha $erro) {
+                    $parValido = false;
+                    $comparacaoMudou = true;
+                } catch (Throwable $erro) {
+                    $parValido = false;
+                    error_log('Agrobanc abertura da oferta ' . get_class($erro));
+                }
+            }
             if ($detalhe) {
                 $loja['ofertas'] = array_values(array_filter($loja['ofertas'],static fn(array $o) => $o['id'] === $selecionada));
                 if ($loja['ofertas'] && $_SERVER['REQUEST_METHOD'] === 'GET') {
                     try {
-                        $semelhantes = abrirComparacoes(__DIR__ . '/ligacao.php')->compararOferta($selecionada,\Agrobanc\Feira\Entrada::sessao(true));
+                        $semelhantes = abrirComparacoes(__DIR__ . '/ligacao.php')->compararOferta($selecionada,Entrada::sessao(true));
                     } catch (Throwable $erro) {
                         error_log('Agrobanc comparação da oferta ' . get_class($erro));
                     }
@@ -49,12 +64,13 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
         } else {
             http_response_code(404);
         }
-    } catch (Agrobanc\Http\Falha $erro) {
+    } catch (Falha $erro) {
         http_response_code($erro->status);
     } catch (Throwable $erro) {
         http_response_code(503);
     }
 }
+require_once __DIR__ . '/interface.php';
 ?>
 <!doctype html>
 <html lang="pt-BR">
@@ -62,14 +78,15 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $titulo ?> · Agrobanc</title>
-<link rel="stylesheet" href="feira.css?v=8">
+<link rel="stylesheet" href="feira.css?v=9">
 <link rel="stylesheet" href="bancas.css">
-<script defer src="retorno.js"></script>
-<script defer src="pessoal.js?v=2"></script>
-<?php if ($detalhe): ?><script defer src="feira.js?v=5"></script><?php endif ?>
+<script defer src="rede.js?v=1"></script>
+<script defer src="retorno.js?v=2"></script>
+<script defer src="pessoal.js?v=3"></script>
+<?php if ($detalhe): ?><script defer src="feira.js?v=6"></script><?php endif ?>
 </head>
-<body>
-<header><div class="linha"><a class="marca" href="index.php">Agrobanc</a><a href="index.php" data-retomar-feira>Voltar à feira</a></div></header>
+<body class="aplicacao">
+<?php cabecalhoAgrobanc('loja'); ?>
 <main><p id="estado-feira" role="status"></p>
 <section class="loja-titulo">
 <?php if ($loja && $loja['avatar']): ?>
@@ -82,6 +99,7 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <?php if ($loja): ?>
 <?php if ($detalhe): ?><p><a href="loja.php?id=<?= $id ?>">Ver todas as ofertas de <?= $titulo ?></a></p>
 <?php elseif (!$loja['ofertas']): ?><p>Esta banca não tem ofertas disponíveis.</p><?php endif ?>
+<?php if ($comparacaoMudou): ?><p role="status">As condições da comparação mudaram. Confira a oferta atualizada nesta página.</p><?php endif ?>
 <?php if ($selecionada && !in_array($selecionada, array_column($loja['ofertas'], 'id'), true)): ?><p>Oferta selecionada indisponível.</p><?php endif ?>
 <div class="grade">
 <?php foreach (array_slice($loja['ofertas'], 0, 50) as $o): ?>
@@ -124,4 +142,5 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <?php if (count($loja['ofertas']) > 50): ?><p>Use a busca da feira para consultar mais ofertas.</p><?php endif ?>
 <?php else: ?><p><a href="index.php">Consultar a feira</a></p><?php endif ?>
 </main>
+<?php rodapeAgrobanc('loja'); ?>
 </body></html>

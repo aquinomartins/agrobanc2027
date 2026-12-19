@@ -39,22 +39,19 @@ function local(utc) {
         .format(new Date(utc.replace(' ','T').slice(0,23) + 'Z'));
 }
 async function api(acao,dados = {}) {
-    const r = await fetch(acao ? 'acesso.php' : 'acesso.php?atendimento=1', acao ? {
+    const {resposta, json} = await jsonAgrobanc(acao ? 'acesso.php' : 'acesso.php?atendimento=1', acao ? {
         method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
-        body:JSON.stringify({acao,...contexto,...dados}),signal:AbortSignal.timeout(12000)
-    } : {cache:'no-store',signal:AbortSignal.timeout(12000)});
-    const json = await r.json();
-    csrf = json.csrf || csrf;
-    if (!r.ok) throw new Error(json.erro);
+        body:JSON.stringify({acao,...contexto,...dados})
+    } : {cache:'no-store'});
+    csrf = json?.csrf || csrf;
+    if (!resposta.ok || !json?.dados) throw erroAgrobanc(resposta,json);
     return json.dados;
 }
 function msg(erro) {
-    status.textContent = erros[erro.message] || 'Resposta indisponível. Consulte o protocolo ou tente novamente com os mesmos dados.';
+    status.textContent = erros[erro.message] || avisoRedeAgrobanc(erro) || 'Resposta indisponível. Consulte o protocolo ou tente novamente com os mesmos dados.';
     if (['sessao','csrf','negado','ausente'].includes(erro.message)) area.replaceChildren();
     if (['sessao','csrf'].includes(erro.message)) {
-        const entrar = link('Entrar para continuar','conta.php?voltar=feira');
-        entrar.addEventListener('click',() => sessionStorage.setItem('agrobanc-retorno',location.href));
-        area.append(entrar);
+        area.append(link('Entrar para continuar',retornoContaAgrobanc.entrada()));
     }
 }
 function campo(rotulo,no,nome) {
@@ -84,7 +81,7 @@ function formulario(rotulo,campos,preparar,enviar) {
         if (botao.disabled) return;
         const valores = preparar(Object.fromEntries(new FormData(form)));
         const conteudo = JSON.stringify(valores);
-        if (conteudo !== pedido) chave = crypto.randomUUID().replaceAll('-','');
+        if (conteudo !== pedido) chave = chaveAcaoAgrobanc();
         pedido = conteudo;
         botao.disabled = true;
         status.textContent = 'Registrando…';

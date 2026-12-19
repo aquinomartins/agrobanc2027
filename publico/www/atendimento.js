@@ -45,25 +45,27 @@ const erros = {
 };
 
 async function api(acao = '', dados = {}) {
-    const resposta = await fetch(acao ? 'acesso.php' : 'acesso.php?atendimento=1', acao ? {
+    const {resposta, json} = await jsonAgrobanc(acao ? 'acesso.php' : 'acesso.php?atendimento=1', acao ? {
         method: 'POST', headers: {'Content-Type':'application/json','X-CSRF-Token':csrf},
-        body: JSON.stringify({acao, ...dados}), signal: AbortSignal.timeout(12000)
-    } : {cache:'no-store', signal: AbortSignal.timeout(12000)});
-    const json = await resposta.json();
-    if (json.csrf) csrf = json.csrf;
-    if (!resposta.ok) throw new Error(json.erro);
+        body: JSON.stringify({acao, ...dados})
+    } : {cache:'no-store'});
+    if (json?.csrf) csrf = json.csrf;
+    if (!resposta.ok || !json?.dados) throw erroAgrobanc(resposta,json);
     return json.dados;
 }
 
 function informar(erro, fallback = 'A conexão falhou. Tente novamente.') {
-    estado.textContent = erros[erro.message] || fallback;
+    estado.textContent = erros[erro.message] || avisoRedeAgrobanc(erro) || fallback;
     if (['sessao','csrf','negado','conversaIndisponivel'].includes(erro.message)) {
         parar();
         abaConversa.hidden = true;
         areaMensagens.replaceChildren();
         texto.value = '';
         envio = null;
-        if (['sessao','csrf'].includes(erro.message)) $('#entrar-atendimento').hidden = false;
+        if (['sessao','csrf'].includes(erro.message)) {
+            $('#entrar-atendimento').href = retornoContaAgrobanc.entrada();
+            $('#entrar-atendimento').hidden = false;
+        }
     }
 }
 
@@ -196,6 +198,8 @@ async function calcular(pacotes) {
 
 async function abrir() {
     $('#recarregar').hidden = true;
+    $('#entrar-atendimento').hidden = true;
+    estado.textContent = 'Carregando…';
     try {
         const sessao = await api();
         autenticada = sessao.autenticada;
@@ -221,7 +225,6 @@ async function abrir() {
     }
 }
 
-$('#entrar-atendimento').addEventListener('click', () => sessionStorage.setItem('agrobanc-retorno',location.href));
 $('#recarregar').addEventListener('click', abrir);
 $('#mais-conversas').addEventListener('click', async evento => {
     const botao = evento.currentTarget;
@@ -247,11 +250,10 @@ revisar.addEventListener('click', async () => {
         const destino = new URL(location.href);
         destino.searchParams.set('pacotes', pacotes);
         destino.searchParams.set('modalidade', modalidade);
-        sessionStorage.setItem('agrobanc-retorno',destino.href);
-        location.assign('conta.php?voltar=feira');
+        location.assign(retornoContaAgrobanc.entrada(destino));
         return;
     }
-    chaveRevisao ??= crypto.randomUUID().replaceAll('-','');
+    chaveRevisao ??= chaveAcaoAgrobanc();
     revisar.disabled = true;
     formCotacao.querySelector('button').disabled = true;
     try {
@@ -271,7 +273,7 @@ formulario.addEventListener('submit', async e => {
     const botao = formulario.querySelector('button');
     if (botao.disabled || !texto.value.trim()) return;
     const textoAtual = texto.value;
-    if (envio?.texto !== textoAtual) envio = {texto:textoAtual, chave:crypto.randomUUID().replaceAll('-','')};
+    if (envio?.texto !== textoAtual) envio = {texto:textoAtual, chave:chaveAcaoAgrobanc()};
     const atualizacao = geracao;
     botao.disabled = true;
     texto.readOnly = true;

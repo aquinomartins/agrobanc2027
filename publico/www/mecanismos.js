@@ -19,11 +19,10 @@ function el(tag, texto) {
 }
 
 async function api(acao, dados = {}) {
-    const resposta = await fetch('acesso.php',acao ? {method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
-        body:JSON.stringify({acao,...dados}),signal:AbortSignal.timeout(12000)} : {cache:'no-store',signal:AbortSignal.timeout(12000)});
-    const json = await resposta.json();
-    csrf = json.csrf || csrf;
-    if (!resposta.ok) throw new Error(json.erro);
+    const {resposta, json} = await jsonAgrobanc('acesso.php',acao ? {method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
+        body:JSON.stringify({acao,...dados})} : {cache:'no-store'});
+    csrf = json?.csrf || csrf;
+    if (!resposta.ok || !json?.dados) throw erroAgrobanc(resposta,json);
     return json.dados;
 }
 

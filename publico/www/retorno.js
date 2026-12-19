@@ -5,7 +5,7 @@ const navegacaoFeira = (() => {
     const voltar = 'agrobanc-voltar-feira';
     function ler() {
         try {
-            const estado = JSON.parse(sessionStorage.getItem(chave));
+            const estado = JSON.parse(sessionStorage.getItem(chave) || sessionStorage.getItem('agrobanc-demo-navegacao-feira'));
             if (!estado || Date.now() - estado.instante > 30 * 60 * 1000) return null;
             const url = new URL(estado.url);
             if (url.origin !== location.origin || !['', 'index.php'].includes(url.pathname.split('/').pop())
@@ -54,7 +54,9 @@ const navegacaoFeira = (() => {
     document.addEventListener('click', evento => {
         const link = evento.target.closest('a[data-retomar-feira]');
         const estado = ler();
-        if (link && estado && link.href === estado.url) sessionStorage.setItem(voltar,estado.url);
+        if (link && estado && link.href === estado.url) {
+            try { sessionStorage.setItem(voltar,estado.url); } catch { /* Navegação nativa. */ }
+        }
     });
     window.addEventListener('pageshow', evento => {
         adaptar();

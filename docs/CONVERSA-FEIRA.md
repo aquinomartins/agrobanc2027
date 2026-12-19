@@ -8,17 +8,22 @@ A troca percorre as alternativas compatíveis com os filtros. Ao chegar ao fim, 
 
 O bloco **Análise Agrobanc** começa recolhido. A linha mostra a inicial da banca com o menor preço e a economia por unidade comparável. Em caso de empate, mostra **Mesmo preço**. Toque para ver o gráfico, a diferença percentual, o critério e o identificador da comparação. O título do produto e o link no painel aberto levam ao comparador. A análise acompanha a troca de oferta e conserva a abertura enquanto o par é atualizado.
 
-Os atalhos **Peso**, **Retirada** e **Preço** abrem o campo correspondente. Use **Aplicar filtros** no painel para confirmar a seleção. Quando peso ou preço precisa de ajuste, o campo recebe a mensagem. O menu abre **Favoritos** em uma área visível. O nome do vendedor abre a banca. Se a consulta prévia falhar ao abrir uma oferta, a página da oferta confere a disponibilidade e a revisão no servidor.
+Os atalhos **Peso**, **Retirada** e **Preço** abrem o campo correspondente. Use **Aplicar filtros** no painel para confirmar a seleção. O menu abre **Favoritos** em uma área visível. O nome do vendedor abre a banca. **Ver oferta** navega diretamente ao anúncio. A página da oferta confere a disponibilidade e avisa quando a comparação anterior perdeu a validade.
 
 Na página principal, a barra inferior acompanha a rolagem. Ela mostra Emoji, Mensagem, Anexar arquivo, Câmera e Microfone. Os cinco controles estão desativados enquanto suas funções são definidas.
 
+Na banca, no comparador, na conta, na publicação e nas telas de atendimento, o cabeçalho continua visível. O rodapé dá acesso a Feira, Conversas, Publicar e Minha conta. Favoritos, Atendimento, Minha conta e Publicar produto mostram o resultado ou um aviso em caso de falha. O retorno após entrar usa o endereço da tela que pediu a conta, inclusive com armazenamento do navegador bloqueado.
+
 ## Instalar pelo cPanel
 
-Se já instalou a atualização do PR #20, substitua `index.php`, `loja.php`, `feira.css`, `feira.js` e `pessoal.js` na raiz pública. O ZIP inclui os arquivos das atualizações anteriores.
+O ZIP contém os arquivos cumulativos. Consulte `SHA256.txt` para a lista completa de destinos.
 
-1. Faça uma cópia dos arquivos atuais indicados abaixo. Use a pasta `agrobanc.com.br` como raiz pública.
-2. Faça o upload de `index.php`, `loja.php`, `feira.css`, `feira.js`, `pessoal.js` e `feira-fundo.webp` para a raiz pública.
-3. Na pasta privada usada pelo `ligacao.php`, atualize `Feira/Catalogo.php`, `Feira/Comparacoes.php`, `Feira/Descoberta.php`, `Feira/Vista.php`, `Feira/formatar.php` e `Nucleo/Precos.php`.
-4. Abra o site no celular ou recarregue no navegador com **Ctrl + F5**. Teste busca, ordenação, categorias, os três filtros rápidos e **Aplicar filtros**. Abra **Favoritos** pelo menu e teste salvar uma oferta com a conta conectada. Em uma dupla, confira a troca, o painel de análise, o nome da banca e **Ver oferta**.
+1. Faça uma cópia protegida dos arquivos a substituir. Confirme em **Domínios** o diretório público do Agrobanc e consulte `ligacao.php` para identificar o diretório privado.
+2. Envie o conteúdo de `privado/` do ZIP para a pasta privada. Quem instalou o PR #21 precisa substituir apenas `Feira/Comparacoes.php` e `Feira/Vista.php` nesse destino.
+3. Envie `interface.php` e `rede.js` de `publico/` para a raiz pública. Envie os demais arquivos dessa pasta para o mesmo destino. As páginas precisam ficar ao lado dos scripts que carregam.
+4. Preserve o `ligacao.php`, `acesso.php`, os dois `config.php` e os arquivos locais que identificam a sessão existente. Esta atualização é só de arquivos.
+5. Abra a feira no celular. Toque em **Ver oferta**, confira o anúncio e teste os favoritos. Entre em **Minha conta** se o app pedir. Abra **Conversar com** e confira a conversa da oferta. Abra **Publicar produto** pelo ícone da câmera, confira a banca e teste o formulário em uma conta de homologação.
 
-Esta atualização é só de arquivos. Os dois arquivos `config.php` e o `ligacao.php` existentes ficam onde estão. Para voltar à interface anterior, restaure os arquivos da cópia e conserve o `Nucleo/Precos.php` desta atualização. Ele mantém a reprodução das decisões de troca circular registradas durante o uso.
+Se Conta, Atendimento e Publicação exibirem juntos uma falha de serviço, confira o retorno de `acesso.php` na aba **Rede**. Um erro de origem indica uma diferença entre o host em uso e `dominio` da configuração privada de Contas. Use o mesmo host HTTPS nos dois arquivos de configuração. Para 503, anote a referência exibida e confira a ligação, a conexão e as permissões da conta do banco. Em instalações de demonstração, mantenha o namespace de sessão já instalado.
+
+Para voltar à interface anterior, restaure os arquivos da cópia e conserve o `Nucleo/Precos.php` que reproduz as decisões de troca circular registradas durante o uso.

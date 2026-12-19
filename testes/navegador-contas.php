@@ -18,7 +18,24 @@ function passoConta(string $script, array $argumentos = [], string $esperado = '
     conferir($r === $esperado, 'passo de conta ' . substr($script, 0, 24) . " esperado $esperado, recebeu $r");
 }
 
+$redeLenta = cdpConta('Page.addScriptToEvaluateOnNewDocument', ['source'=> <<<'JS'
+    const temporizador = window.setTimeout.bind(window);
+    window.setTimeout = (acao, prazo, ...args) => temporizador(acao, prazo===12000 ? 100 : prazo, ...args);
+    const enviar = window.fetch.bind(window);
+    window.fetch = (url, opcoes) => url==='acesso.php' ? new Promise((resolve,reject) => {
+        opcoes.signal.addEventListener('abort', () => {
+            window.fetch=enviar;
+            window.setTimeout=temporizador;
+            reject(new DOMException('timeout','AbortError'));
+        }, {once:true});
+    }) : enviar(url,opcoes);
+    JS])['identifier'];
 driver("$sessao/url", ['url' => "$origemConta/feira/conta.php"]);
+cdpConta('Page.removeScriptToEvaluateOnNewDocument', ['identifier'=>$redeLenta]);
+aguardar(fn() => js("return !document.querySelector('#repetir-conta').hidden &&
+    document.querySelector('#aviso').textContent.includes('demorou') && document.querySelector('#conteudo').ariaBusy==='false'"),
+    'conta interrompe a espera e oferece nova tentativa');
+clicarFeira('#repetir-conta');
 aguardar(fn() => js("return document.querySelector('input[name=email]') !== null"), 'entrada pronta');
 conferir(js("return isSecureContext && !!window.PublicKeyCredential"), 'contexto seguro WebAuthn');
 cdpConta('WebAuthn.enable', []);

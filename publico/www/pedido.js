@@ -46,22 +46,21 @@ function link(texto, href) {
 }
 
 async function api(acao, dados = {}) {
-    const resposta = await fetch(acao ? 'acesso.php' : 'acesso.php?atendimento=1', acao ? {
+    const {resposta, json} = await jsonAgrobanc(acao ? 'acesso.php' : 'acesso.php?atendimento=1', acao ? {
         method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
-        body:JSON.stringify({acao,...dados}), signal:AbortSignal.timeout(12000)
-    } : {cache:'no-store', signal:AbortSignal.timeout(12000)});
-    const json = await resposta.json();
-    csrf = json.csrf || csrf;
-    if (!resposta.ok) {
-        const erro = new Error(json.erro);
-        erro.cotacao = json.dados?.cotacao;
+        body:JSON.stringify({acao,...dados})
+    } : {cache:'no-store'});
+    csrf = json?.csrf || csrf;
+    if (!resposta.ok || !json?.dados) {
+        const erro = erroAgrobanc(resposta,json);
+        erro.cotacao = json?.dados?.cotacao;
         throw erro;
     }
     return json.dados;
 }
 
 function informar(erro) {
-    estado.textContent = estadoErro[erro.message] || 'Não foi possível verificar. Consulte o pedido novamente.';
+    estado.textContent = estadoErro[erro.message] || avisoRedeAgrobanc(erro) || 'Não foi possível verificar. Consulte o pedido novamente.';
     if (['sessao','csrf','ausente','negado'].includes(erro.message)) {
         $('#termos').replaceChildren();
         formulario.hidden = true;
@@ -139,7 +138,7 @@ async function registrarRetirada(operacao,versao) {
         const perguntas = {saida:'A mercadoria saiu da banca?', pagamento:'Você recebeu o valor deste pedido?',
             receber:'Você recebeu a mercadoria deste pedido?', cancelar:'Cancelar o pedido e liberar os pacotes?'};
         if (perguntas[operacao] && !window.confirm(perguntas[operacao])) return;
-        operacaoPendente = {id,operacao,versao,chave:crypto.randomUUID().replaceAll('-',''),...(banca ? {banca} : {})};
+        operacaoPendente = {id,operacao,versao,chave:chaveAcaoAgrobanc(),...(banca ? {banca} : {})};
     }
     acoesRetirada.querySelectorAll('button').forEach(b => { b.disabled = true; });
     estado.textContent = 'Registrando…';
@@ -205,7 +204,7 @@ async function listar() {
     estado.textContent = lista.children.length ? '' : 'Nenhum pedido confirmado.';
 }
 
-entrar.addEventListener('click', () => sessionStorage.setItem('agrobanc-retorno',location.href));
+entrar.href = retornoContaAgrobanc.entrada();
 verificar.addEventListener('click', async () => {
     verificar.disabled = true;
     try { await consultar(); } catch (erro) { informar(erro); } finally { verificar.disabled = false; }
