@@ -105,7 +105,7 @@ async function trocar(secao, lado) {
         retornoTroca.textContent = 'Oferta atualizada.';
         pessoal.pintar();
         observar(novo);
-        const foco = tocado.querySelector('[data-trocar]') ?? tocado.querySelector('[data-abrir]');
+        const foco = tocado.querySelector('[data-trocar]') ?? tocado.querySelector(':is([data-ver-oferta],[data-abrir])');
         if (temFoco) foco.focus({preventScroll:true});
         if (manterRolagem) window.scrollBy(0, foco.getBoundingClientRect().top-topo);
         if (operacao.fila && novo.querySelector('[data-posicao="' + (3-operacao.fila.lado) + '"]').dataset.oferta === operacao.fila.mantida) {
@@ -134,7 +134,7 @@ document.addEventListener('click', e => {
         return;
     }
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const linkDireto = e.target.closest('.produto h2 a,.analise-link,[data-banca-abrir],[data-abrir]');
+    const linkDireto = e.target.closest('.produto h2 a,.analise-link,[data-banca-abrir],:is([data-ver-oferta],[data-abrir])');
     if (linkDireto) {
         navegacaoFeira.gravar(linkDireto.closest('[data-par]'));
         return;

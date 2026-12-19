@@ -120,7 +120,7 @@ function mostrarPar(array $grupo): void
 <div class="preco"><?= dinheiro($o['preco']) ?><small><?= medida($o) ?></small></div>
 <div class="acoes"><button type="button" data-salvar="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" aria-pressed="false" aria-label="Salvar oferta de <?= h($o['vendedor']) ?>"><span aria-hidden="true" class="acao-favorito"></span></button>
 <?php if (in_array($i + 1, $grupo['trocas'], true)): ?><button type="button" data-trocar aria-label="Trocar oferta de <?= h($o['vendedor']) ?>"><?= $fixa ? 'Trocar oferta' : '↻' ?></button><?php endif ?>
-<a class="cta" data-abrir href="<?= urlOferta($o, $grupo['id']) ?>">Ver oferta</a></div>
+<a class="cta" data-ver-oferta href="<?= urlOferta($o, $grupo['id']) ?>">Ver oferta</a></div>
 </article>
 <?php endforeach ?>
 <?php if ($colunas): ?>

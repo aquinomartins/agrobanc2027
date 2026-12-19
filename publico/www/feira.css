@@ -241,18 +241,19 @@ h4 { margin: 4px 0; font-size: 1rem }
     gap: 5px 7px;
 }
 .pagina-feira .grade-feira .dupla-feira article {
+    position: relative;
     grid-row: span 7;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto auto auto 1fr auto;
     grid-template-rows: subgrid;
     grid-template-areas:
-        "banca banca salvar"
-        "foto foto foto"
-        "nome nome nome"
-        "composicao composicao composicao"
-        "preco preco preco"
-        "retirada retirada retirada"
-        "trocar ver ver";
+        "banca"
+        "foto"
+        "nome"
+        "composicao"
+        "preco"
+        "retirada"
+        "acoes";
     gap: 5px 4px;
     margin: 0;
     padding: clamp(6px, 1.1vw, 10px);
@@ -260,23 +261,34 @@ h4 { margin: 4px 0; font-size: 1rem }
     background: #fffdf8;
 }
 .grade-feira .dupla-feira article[data-posicao="2"] { background: #f6f7eb; }
-.grade-feira .dupla-feira .dados, .grade-feira .dupla-feira .acoes { display: contents; }
-.grade-feira .dupla-feira .dados > span { grid-area: banca; margin: 0; align-self: center; font-weight: 700; }
+.grade-feira .dupla-feira .dados { display: contents; }
+.grade-feira .dupla-feira .dados > span { grid-area: banca; margin: 0; min-height: 34px; padding-inline-end: 46px; align-self: center; font-weight: 700; }
 .grade-feira .dupla-feira .dados > strong { grid-area: nome; color: #172920; line-height: 1.15; }
 .grade-feira .dupla-feira .composicao-oferta { grid-area: composicao; font-size: .8rem; }
 .grade-feira .dupla-feira .retirada-oferta { grid-area: retirada; font-size: .81rem; line-height: 1.25; }
 .grade-feira .dupla-feira .miniatura { grid-area: foto; aspect-ratio: 5/3; border-radius: 6px; }
 .grade-feira .dupla-feira .preco { grid-area: preco; text-align: left; white-space: normal; border: 0; padding: 0; line-height: 1.15; }
 .grade-feira .dupla-feira .preco small { display: inline-block; margin-inline-start: .35em; }
-.grade-feira .dupla-feira [data-salvar] { grid-area: salvar; }
-.grade-feira .dupla-feira [data-trocar] { grid-area: trocar; align-self: stretch; }
+.grade-feira .dupla-feira .acoes {
+    display: flex;
+    grid-area: acoes;
+    align-items: stretch;
+    padding: 0;
+    border: 0;
+}
+.grade-feira .dupla-feira [data-salvar] {
+    position: absolute;
+    inset-block-start: clamp(6px, 1.1vw, 10px);
+    inset-inline-end: clamp(6px, 1.1vw, 10px);
+}
+.grade-feira .dupla-feira [data-trocar] { flex: none; }
 .pagina-feira .grade-feira .dupla-feira button {
     width: clamp(28px, 7vw, 42px); min-height: 34px; padding: 0;
     background: #eaf0de; border-radius: 12px;
 }
 .pagina-feira .grade-feira .dupla-feira button:hover { background: #dcebd5; }
-.grade-feira .dupla-feira .cta { grid-area: ver; padding-inline: .2em; }
-.grade-feira .dupla-feira article:not(:has([data-trocar]:not([hidden]))) .cta { grid-column: 1/-1; }
+.grade-feira .dupla-feira .cta { flex: 1; min-width: 0; padding-inline: .2em; }
+:is([data-ver-oferta],[data-abrir]) { touch-action: manipulation; scroll-margin-block: 9rem 5rem; }
 
 .pagina-feira.com-barra-conversa { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px)); }
 .pagina-feira.com-barra-conversa main { padding-bottom: 12px; }

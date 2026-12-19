@@ -78,12 +78,12 @@ require_once __DIR__ . '/interface.php';
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $titulo ?> · Agrobanc</title>
-<link rel="stylesheet" href="feira.css?v=9">
+<link rel="stylesheet" href="feira.css?v=11">
 <link rel="stylesheet" href="bancas.css">
 <script defer src="rede.js?v=1"></script>
 <script defer src="retorno.js?v=2"></script>
 <script defer src="pessoal.js?v=3"></script>
-<?php if ($detalhe): ?><script defer src="feira.js?v=6"></script><?php endif ?>
+<?php if ($detalhe): ?><script defer src="feira.js?v=7"></script><?php endif ?>
 </head>
 <body class="aplicacao">
 <?php cabecalhoAgrobanc('loja'); ?>
