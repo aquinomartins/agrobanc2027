@@ -20,8 +20,10 @@ function desatualizada(secao) {
     const link = document.createElement('a');
     link.href = location.href;
     link.textContent = 'Atualizar a feira';
-    secao.querySelector('.estado-par').classList.remove('sucesso');
-    secao.querySelector('.estado-par').replaceChildren('As condições desta comparação mudaram. ', link);
+    const estado = secao.querySelector('.estado-par');
+    estado.classList.remove('sucesso');
+    estado.replaceChildren('As condições desta comparação mudaram. ', link);
+    return estado;
 }
 
 function organizarConversa(grade, novo = null) {
@@ -69,7 +71,11 @@ async function trocar(secao, lado) {
     try {
         const resposta = await fetch('feira.php', {method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)});
         if (!valido()) return;
-        if ([404,409].includes(resposta.status)) { desatualizada(secao); pendencias.delete(secao); return; }
+        if ([404,409].includes(resposta.status)) {
+            desatualizada(secao).scrollIntoView({block:'nearest'});
+            pendencias.delete(secao);
+            return;
+        }
         if (!resposta.ok) throw Error();
         const {dados:retorno} = await resposta.json();
         if (!valido()) return;
@@ -109,6 +115,7 @@ async function trocar(secao, lado) {
         if (valido()) {
             estado.classList.remove('sucesso');
             estado.textContent = 'Resposta indisponível. Toque em Trocar para conferir a mesma solicitação.';
+            estado.scrollIntoView({block:'nearest'});
         }
     } finally {
         operacao.ocupada = false;
@@ -126,40 +133,57 @@ document.addEventListener('click', async e => {
         });
         return;
     }
-    const comparador = e.target.closest('.produto h2 a,.analise-link');
-    if (comparador && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) navegacaoFeira.gravar(comparador.closest('[data-par]'));
-    const b = e.target.closest('[data-trocar],[data-abrir],[data-banca-abrir],[data-detalhe-pos],[data-filtro]');
-    if (!b || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const linkDireto = e.target.closest('.produto h2 a,.analise-link,[data-banca-abrir]');
+    if (linkDireto) {
+        navegacaoFeira.gravar(linkDireto.closest('[data-par]'));
+        return;
+    }
+    const b = e.target.closest('[data-trocar],[data-abrir],[data-detalhe-pos],[data-filtro]');
+    if (!b) return;
     if (b.hasAttribute('data-filtro')) {
-        const campo = document.querySelector('[name="' + b.dataset.filtro + '"]');
-        if (campo.closest('details')) campo.closest('details').open = true;
-        campo.focus(); return;
+        const campo = b.form.elements.namedItem(b.dataset.filtro);
+        campo.closest('details').open = true;
+        campo.focus({preventScroll:true});
+        campo.scrollIntoView({block:'nearest'});
+        return;
     }
     const secao = b.closest('[data-par]');
     const posicao = Number(b.closest('[data-posicao]')?.dataset.posicao ?? b.dataset.detalhePos);
     if (b.hasAttribute('data-trocar')) { trocar(secao,posicao); return; }
     e.preventDefault();
-    if (secao?.dataset.vencida) return;
+    if (secao?.dataset.vencida) {
+        const atualizar = secao.querySelector('.estado-par a');
+        atualizar.focus({preventScroll:true});
+        atualizar.scrollIntoView({block:'nearest'});
+        return;
+    }
+    if (b.getAttribute('aria-busy') === 'true') return;
     const id = secao?.dataset.par ?? b.closest('[data-detalhe]').dataset.detalhe;
+    b.setAttribute('aria-busy','true');
     try {
-        const r = await fetch('feira.php?id=' + id,{cache:'no-store'});
+        const r = await fetch('feira.php?id=' + id,{cache:'no-store'}).catch(() => null);
         if (!b.isConnected || filtrando) return;
-        if (r.status === 409 || r.status === 404) {
-            if (secao) desatualizada(secao);
-            else location.reload();
+        if (r?.status === 409 || r?.status === 404) {
+            if (secao) {
+                desatualizada(secao).scrollIntoView({block:'nearest'});
+            } else location.reload();
             return;
         }
-        if (!r.ok) throw Error();
         if (secao) navegacaoFeira.gravar(secao);
-        eventoOferta(id,posicao,'abrir');
-        location.assign(b.href);
-    } catch { document.querySelector('#estado-feira').textContent = 'Conferência indisponível. Tente abrir a oferta novamente.'; }
+        const destino = new URL(b.href);
+        if (r?.ok) eventoOferta(id,posicao,'abrir');
+        else destino.searchParams.delete('par');
+        location.assign(destino);
+    } finally {
+        b.removeAttribute('aria-busy');
+    }
 });
 
 function irParaOfertasRecentes(raiz) {
-    if (raiz.querySelector('.grade-feira [data-par], .oferta-entrega')) {
-        window.scrollTo(0, document.documentElement.scrollHeight);
-    }
+    if (!raiz.querySelector('.grade-feira [data-par], .oferta-entrega')) return false;
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    return true;
 }
 
 async function filtrar(url, historico = true) {
@@ -181,7 +205,7 @@ async function filtrar(url, historico = true) {
         organizarConversa(nova.querySelector('.grade-feira'));
         if (historico) {
             history.pushState({feira:true},'',url);
-            irParaOfertasRecentes(nova);
+            if (!irParaOfertasRecentes(nova)) window.scrollTo(0, 0);
         }
         document.querySelector('.marca small').textContent = tela.querySelector('.marca small').textContent;
         observar(nova);
@@ -189,23 +213,38 @@ async function filtrar(url, historico = true) {
         const busca = document.querySelector('.busca-fixa input');
         busca.value = tela.querySelector('.busca-fixa input').value;
         document.querySelector('.buscar-feira').value = tela.querySelector('.buscar-feira').value;
-        busca.focus({preventScroll:true});
     } catch {
         if (minha !== geracao) return;
         const a = document.createElement('a');
         a.href = url;
         a.textContent = 'Tentar novamente com estes filtros';
-        document.querySelector('#estado-feira').replaceChildren('Não foi possível atualizar a feira. ',a);
+        const estado = document.querySelector('#estado-feira');
+        estado.replaceChildren('Não foi possível atualizar a feira. ',a);
+        estado.scrollIntoView({block:'nearest'});
         // Uma gravação pendente pode ter chegado ao servidor durante a busca.
         main.querySelectorAll('[data-par]').forEach(s => { if (pendencias.has(s)) desatualizada(s); });
     } finally {
-        if (minha === geracao) filtrando = false;
-        main.removeAttribute('aria-busy');
+        if (minha === geracao) {
+            filtrando = false;
+            main.removeAttribute('aria-busy');
+        }
     }
 }
 document.addEventListener('submit', e => {
     if (!e.target.matches('.busca')) return;
     e.preventDefault();
+    const {quantidade, unidade, precoMax} = e.target.elements;
+    if (quantidade.value && !unidade.value) {
+        unidade.required = true;
+        unidade.reportValidity();
+        return;
+    }
+    const limite = precoMax.value.trim();
+    if (limite && (!/^\d{1,7}([,.]\d{1,2})?$/.test(limite) || Number(limite.replace(',','.')) === 0)) {
+        precoMax.setCustomValidity('Informe um preço maior que zero, com até duas casas decimais.');
+        precoMax.reportValidity();
+        return;
+    }
     const url = new URL(e.target.action);
     const dados = new FormData(e.target);
     dados.set('ordem', e.submitter?.name === 'ordem' ? e.submitter.value : dados.get('ordemBase'));
@@ -215,6 +254,18 @@ document.addEventListener('submit', e => {
     url.search = new URLSearchParams(dados);
     filtrar(url);
 });
+document.addEventListener('input', e => {
+    if (!e.target.form?.matches('.busca')) return;
+    if (e.target.name === 'quantidade') e.target.form.elements.unidade.required = !!e.target.value;
+    if (e.target.name === 'precoMax') e.target.setCustomValidity('');
+});
+document.addEventListener('invalid', e => {
+    const painel = e.target.closest('.busca details');
+    if (painel) {
+        painel.open = true;
+        e.target.scrollIntoView({block:'nearest'});
+    }
+}, true);
 window.addEventListener('popstate', () => {
     if (document.querySelector('form.busca')) filtrar(location.href,false);
 });

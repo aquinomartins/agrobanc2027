@@ -9,7 +9,13 @@ const pessoal = (() => {
     let csrf = '';
     let versao = 0;
     let gravando = false;
-    const aviso = texto => { document.querySelector('#estado-feira').textContent = texto; };
+    let falhaColecao = false;
+    function aviso(texto, visivel = false) {
+        const estado = document.querySelector('#estado-feira');
+        estado.textContent = texto;
+        if (visivel) estado.scrollIntoView({block:'nearest'});
+        return estado;
+    }
     function metrica(valor) {
         document.querySelectorAll('[data-metrica]').forEach(n => { n.hidden = n.dataset.metrica !== valor; });
         const select = document.querySelector('[data-estatistica]');
@@ -32,7 +38,17 @@ const pessoal = (() => {
         const area = document.querySelector('[data-colecao]');
         if (!area) return;
         area.replaceChildren();
-        if (colecao === null) { area.textContent = 'Carregando favoritos…'; return; }
+        if (colecao === null) {
+            area.textContent = falhaColecao ? 'Favoritos indisponíveis. ' : 'Carregando favoritos…';
+            if (falhaColecao) {
+                const tentar = document.createElement('button');
+                tentar.type = 'button';
+                tentar.textContent = 'Tentar novamente';
+                tentar.addEventListener('click', carregar, {once:true});
+                area.append(tentar);
+            }
+            return;
+        }
         if (!colecao.autenticada) { area.append(entrar()); return; }
         for (const [titulo, itens, ofertas] of [['Ofertas salvas', favoritos, true], ['Bancas acompanhadas', bancas, false]]) {
             const h = document.createElement('h3');
@@ -61,8 +77,16 @@ const pessoal = (() => {
         link.addEventListener('click', () => sessionStorage.setItem('agrobanc-retorno', location.href));
         return link;
     }
+    function pedirEntrada() {
+        const estado = aviso('');
+        const link = entrar();
+        estado.append(link);
+        link.focus({preventScroll:true});
+        estado.scrollIntoView({block:'nearest'});
+    }
     async function carregar() {
         const minha = ++versao;
+        falhaColecao = false;
         try {
             const r = await fetch('acesso.php?feira=1', {cache:'no-store'});
             if (!r.ok) throw Error();
@@ -74,9 +98,8 @@ const pessoal = (() => {
         } catch {
             if (minha !== versao) return;
             colecao = null;
+            falhaColecao = true;
             pintar();
-            const area = document.querySelector('[data-colecao]');
-            if (area) area.textContent = 'Favoritos indisponíveis. Reabra para tentar novamente.';
         }
     }
     async function alterar(acao,dados) {
@@ -87,9 +110,7 @@ const pessoal = (() => {
             if (!colecao) throw Error();
             if (!colecao.autenticada) {
                 if (acao === 'estatistica') { localStorage.setItem('agrobanc-estatistica',dados.valor); metrica(dados.valor); return; }
-                aviso('');
-                document.querySelector('#estado-feira').append(entrar());
-                document.querySelector('#estado-feira a').focus();
+                pedirEntrada();
                 return;
             }
             ++versao;
@@ -98,6 +119,7 @@ const pessoal = (() => {
             const resposta = await r.json();
             if (!r.ok) {
                 await carregar();
+                if (colecao?.autenticada === false) { pedirEntrada(); return; }
                 throw Error(resposta.erro);
             }
             colecao = resposta.dados;
@@ -107,10 +129,12 @@ const pessoal = (() => {
         } catch (e) {
             pintar();
             aviso(e.message === 'alterado' ? 'A oferta mudou. Atualize a feira.' : e.message === 'colecaoCheia' ?
-                'Sua coleção chegou a 200 itens. Remova um para continuar.' : 'Confira sua conexão e tente novamente.');
+                'Sua coleção chegou a 200 itens. Remova um para continuar.' : 'Confira sua conexão e tente novamente.', true);
         } finally { gravando = false; }
     }
     document.addEventListener('click', e => {
+        const menu = document.querySelector('.topo-feira .menu[open]');
+        if (menu && !menu.contains(e.target)) menu.open = false;
         const link = e.target.closest('a[href]');
         if (link && !link.hasAttribute('data-voltar') && link.origin === location.origin) {
             sessionStorage.setItem('agrobanc-destino', link.href);
@@ -123,15 +147,28 @@ const pessoal = (() => {
             }
         } else if (b.hasAttribute('data-painel')) {
             const painel = document.querySelector('#favoritos');
-            if (painel) { e.preventDefault(); b.closest('details').open = false; painel.open = true; painel.querySelector('summary').focus(); }
+            if (painel) {
+                e.preventDefault();
+                b.closest('details').open = false;
+                painel.open = true;
+                painel.querySelector('summary').focus({preventScroll:true});
+                painel.scrollIntoView({block:'start'});
+            }
         } else {
             const salvar = b.hasAttribute('data-salvar');
             alterar(salvar ? 'favorito' : 'seguir', {id:salvar ? b.dataset.salvar : b.dataset.seguir,
                 revisao:Number(b.dataset.versao) || null, ativo:b.getAttribute('aria-pressed') !== 'true'});
         }
     });
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        const menu = document.querySelector('.topo-feira .menu[open]');
+        if (!menu) return;
+        menu.open = false;
+        menu.querySelector('summary').focus();
+    });
     document.addEventListener('toggle', e => {
-        if (e.target.id === 'favoritos' && e.target.open) carregar();
+        if (e.target.id === 'favoritos' && e.target.open && !gravando) carregar();
     }, true);
     document.addEventListener('change', e => {
         if (e.target.matches('[data-estatistica]')) alterar('estatistica',{valor:e.target.value});

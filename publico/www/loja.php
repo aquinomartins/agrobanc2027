@@ -62,11 +62,11 @@ if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/iD', $id)) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $titulo ?> · Agrobanc</title>
-<link rel="stylesheet" href="feira.css?v=6">
+<link rel="stylesheet" href="feira.css?v=8">
 <link rel="stylesheet" href="bancas.css">
 <script defer src="retorno.js"></script>
-<script defer src="pessoal.js"></script>
-<?php if ($detalhe): ?><script defer src="feira.js?v=4"></script><?php endif ?>
+<script defer src="pessoal.js?v=2"></script>
+<?php if ($detalhe): ?><script defer src="feira.js?v=5"></script><?php endif ?>
 </head>
 <body>
 <header><div class="linha"><a class="marca" href="index.php">Agrobanc</a><a href="index.php" data-retomar-feira>Voltar à feira</a></div></header>

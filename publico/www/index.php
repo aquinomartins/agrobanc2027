@@ -65,10 +65,10 @@ function linkPagina(int $n, array $campos): string
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07543f">
 <title><?= isset($detalhe) ? 'Comparador de preços' : 'Feira de ofertas' ?> · Agrobanc</title>
-<link rel="stylesheet" href="feira.css?v=6">
-<script defer src="pessoal.js"></script>
+<link rel="stylesheet" href="feira.css?v=8">
+<script defer src="pessoal.js?v=2"></script>
 <script defer src="retorno.js"></script>
-<script defer src="feira.js?v=4"></script>
+<script defer src="feira.js?v=5"></script>
 </head>
 <body class="pagina-feira<?= isset($feira) ? ' com-barra-conversa' : '' ?>">
 <header class="topo-feira"><div class="linha">
@@ -107,7 +107,8 @@ function linkPagina(int $n, array $campos): string
 <form id="filtros-feira" class="busca" action="index.php">
 <div class="rapidos" aria-label="Filtros rápidos"><button type="button" data-filtro="quantidade">Peso</button>
 <button type="button" data-filtro="dia">Retirada</button><button type="button" data-filtro="precoMax">Preço</button></div>
-<details class="filtros" <?= count(array_filter(array_intersect_key($campos, array_flip(['regiao','variedade','unidade','quantidade','precoMax','semAcucar'])))) ? 'open' : '' ?>>
+<details class="filtros" <?= $campos['dia'] !== '0' || $campos['modalidade'] === 'entrega' || $campos['preferencia'] === 'sabado'
+    || count(array_filter(array_intersect_key($campos, array_flip(['regiao','variedade','unidade','quantidade','precoMax','semAcucar'])))) ? 'open' : '' ?>>
 <summary>Mais filtros e preferências</summary>
 <div class="filtros-campos">
 <label>Dia de retirada
@@ -144,7 +145,7 @@ function linkPagina(int $n, array $campos): string
 <label class="metrica">Análise principal <select data-estatistica>
 <option value="unitario">Preço unitário</option><option value="total">Total pelos pacotes</option><option value="retirada">Próxima retirada</option>
 </select></label>
-<a href="index.php">Limpar filtros</a>
+<div class="filtros-acoes"><button type="submit">Aplicar filtros</button><a href="index.php">Limpar filtros</a></div>
 </details>
 <div class="abas">
 <?php foreach (['antecipar' => 'Recomendadas', 'preco' => 'Menor preço'] as $v => $nome): ?>

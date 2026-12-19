@@ -38,6 +38,12 @@ try {
     aguardar(fn() => js("return !!document.querySelector('[name=email]')"), 'entrada da compradora');
     passoConta("await salvar('entrar', arguments[0], '')", [$loginE06]);
     passoConta("await api('estatistica', {valor:'unitario'})");
+    abrirE06('index.php');
+    js("document.querySelector('.categorias-feira button[value]:not([value=\"\"])').click()");
+    aguardar(fn() => js("return !!new URL(location.href).searchParams.get('categoria') &&
+        document.querySelector('.categorias-feira button[aria-pressed=true]').value===new URL(location.href).searchParams.get('categoria')"), 'categoria ativa');
+    js("document.querySelector('.categorias-feira button[value=\"\"]').click()");
+    aguardar(fn() => js("return document.querySelector('.categorias-feira button[value=\"\"]').getAttribute('aria-pressed')==='true'"), 'todas as categorias');
     foreach ([320,360,390,637,768,1024,1440] as $largura) {
         cdpConta('Emulation.setDeviceMetricsOverride', ['width' => $largura, 'height' => 860,'deviceScaleFactor' => 1,'mobile' => $largura < 700]);
         abrirE06('index.php?preferencia=sabado');
@@ -82,7 +88,13 @@ try {
         js("document.querySelectorAll('img').forEach(i=>i.loading='eager')");
         aguardar(fn() => js("return [...document.images].every(i=>i.complete && i.naturalWidth)"), 'fotos da feira');
         capturarE06('feira',$largura);
-        js("const pera=[...document.querySelectorAll('.produto')].find(s=>s.querySelector('h2').textContent.includes('Pera')); pera.querySelector('h2 a').click()");
+        js("const pera=[...document.querySelectorAll('.produto')].find(s=>s.querySelector('h2').textContent.includes('Pera'));
+            if (arguments[0] === 390) {
+                pera.querySelector('.analise-expansivel > summary').click();
+                pera.querySelector('.referencia-par summary').click();
+                if (!pera.querySelector('.referencia-par').open) throw new Error('Identificador fechado');
+                pera.querySelector('.analise-link').click();
+            } else pera.querySelector('h2 a').click()", [$largura]);
         aguardar(fn() => js("return !!document.querySelector('.comparador')"), 'comparar a pera');
         conferir(js("const h=[...document.querySelectorAll('.comparador h3')].map(e=>e.getBoundingClientRect());
             return h[0].top===h[1].top && h[0].right <= h[1].left && document.documentElement.scrollWidth<=innerWidth &&
@@ -101,7 +113,7 @@ try {
     }
     cdpConta('Emulation.setDeviceMetricsOverride',['width'=>390,'height'=>844,'deviceScaleFactor'=>1,'mobile'=>true]);
     abrirE06('index.php?q=acai&preferencia=sabado');
-    js("document.querySelector('[data-banca-abrir]').click()");
+    js("document.querySelector('[data-par]').dataset.vencida='1'; document.querySelector('[data-banca-abrir]').click()");
     aguardar(fn() => js("return document.querySelector('.loja-titulo h1')?.textContent === 'Rita'"), 'banca individual');
     conferir(js("const ofertas = Array.from(document.querySelectorAll('.loja-oferta'));
         return !location.search.includes('detalhe=') && ofertas.some(o=>o.querySelector('h2').textContent.includes('Polpa'))

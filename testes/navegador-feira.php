@@ -1,6 +1,14 @@
 <?php
 declare(strict_types=1);
 
+function clicarFeira(string $seletor): void
+{
+    global $sessao;
+    $elemento = driver("$sessao/element", ['using'=>'css selector', 'value'=>$seletor]);
+    $id = $elemento['element-6066-11e4-a52e-4f735466cecf'];
+    driver("$sessao/element/$id/click", (object)[]);
+}
+
 foreach ([320,360,390,637,768,1024,1440] as $largura) {
     driver("$sessao/goog/cdp/execute", ['cmd' => 'Emulation.setDeviceMetricsOverride',
         'params' => ['width' => $largura, 'height' => 840, 'deviceScaleFactor' => 1, 'mobile' => $largura < 700]]);
@@ -17,3 +25,62 @@ foreach ([320,360,390,637,768,1024,1440] as $largura) {
         && location.search.includes('ordem=preco')"), 'filtro mantém a ordem');
 }
 echo "OK · Feira Chromium em sete larguras, busca sem acento e ordenação.\n";
+
+driver("$sessao/goog/cdp/execute", ['cmd' => 'Emulation.setDeviceMetricsOverride',
+    'params' => ['width' => 390, 'height' => 844, 'deviceScaleFactor' => 1, 'mobile' => true]]);
+driver("$sessao/url", ['url' => "$origem/feira/index.php"]);
+foreach (['quantidade', 'dia', 'precoMax'] as $campo) {
+    js("document.querySelector('[data-filtro='+arguments[0]+']').scrollIntoView({block:'center'})", [$campo]);
+    clicarFeira("[data-filtro=$campo]");
+    conferir(js("const ativo=document.activeElement;
+        return document.querySelector('details.filtros').open && ativo.name===arguments[0] &&
+            ativo.getBoundingClientRect().top>=document.querySelector('.topo-feira').getBoundingClientRect().bottom",
+        [$campo]), "atalho abre e mostra $campo");
+}
+conferir(js("const f=document.querySelector('form.busca'), aplicar=f.querySelector('.filtros-acoes button');
+    f.elements.quantidade.value='200'; aplicar.click();
+    return !f.elements.unidade.validity.valid && !new URL(location.href).searchParams.has('quantidade')"),
+    'peso orienta a escolher a unidade');
+conferir(js("const f=document.querySelector('form.busca'), aplicar=f.querySelector('.filtros-acoes button');
+    f.elements.unidade.value='g'; f.elements.precoMax.value='0'; aplicar.click();
+    return !f.elements.precoMax.validity.valid && !new URL(location.href).searchParams.has('precoMax')"),
+    'preço zero recebe mensagem no campo');
+js("const f=document.querySelector('form.busca'); f.elements.precoMax.value='30,50';
+    f.elements.precoMax.dispatchEvent(new Event('input',{bubbles:true}));
+    f.querySelector('.filtros-acoes button').click()");
+aguardar(fn() => js("const p=new URL(location.href).searchParams;
+    return p.get('quantidade')==='200' && p.get('unidade')==='g' && p.get('precoMax')==='30,50' &&
+        document.activeElement!==document.querySelector('.busca-fixa input') && document.querySelector('.filtros').open"),
+    'Aplicar filtros usa os campos sem reabrir o teclado de busca');
+js("document.querySelector('.filtros-acoes a').click()");
+aguardar(fn() => js("return !location.search && document.querySelectorAll('article').length===2"), 'limpar filtros');
+configEnsaio('Contas', ['dominio'=>$host] + $cfgConta);
+try {
+    driver("$sessao/url", ['url' => "$origem/feira/index.php"]);
+    js("document.querySelector('.filtros summary').click();
+        const metrica=document.querySelector('[data-estatistica]'); metrica.value='total';
+        metrica.dispatchEvent(new Event('change',{bubbles:true}))");
+    aguardar(fn() => js("return !document.querySelector('[data-metrica=total]').hidden && document.querySelector('[data-metrica=unitario]').hidden"), 'preferência da análise');
+    clicarFeira('.menu summary');
+    clicarFeira('[data-painel]');
+    aguardar(fn() => js("return !document.querySelector('.menu').open && document.querySelector('#favoritos').open &&
+        document.querySelector('#favoritos').getBoundingClientRect().top>=document.querySelector('.topo-feira').getBoundingClientRect().bottom &&
+        !!document.querySelector('[data-colecao] a[href*=conta]')"), 'favoritos visíveis para visitante');
+    js("document.querySelector('#favoritos summary').click(); document.querySelector('[data-salvar]').click()");
+    aguardar(fn() => js("const a=document.querySelector('#estado-feira a'); return !!a && document.activeElement===a &&
+        a.getBoundingClientRect().top>=document.querySelector('.topo-feira').getBoundingClientRect().bottom"), 'entrada para salvar oferta aparece acima da lista');
+    conferir(js("const menu=document.querySelector('.menu'); menu.querySelector('summary').click();
+        document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+        return !menu.open && document.activeElement===menu.querySelector('summary')"), 'menu fecha com Escape');
+    clicarFeira('.menu summary');
+    clicarFeira('.menu a[href="conta.php"]');
+    aguardar(fn() => js("return location.pathname.endsWith('/conta.php')"), 'Minha conta abre pelo menu');
+} finally {
+    configEnsaio('Contas', $cfgConta);
+}
+driver("$sessao/url", ['url' => "$origem/feira/index.php"]);
+js("const normal=window.fetch; window.fetch=(url,opts)=>typeof url==='string' && url.startsWith('feira.php?id=')
+    ? Promise.reject(new Error('sem prévia')) : normal(url,opts); document.querySelector('[data-abrir]').click()");
+aguardar(fn() => js("return location.pathname.endsWith('/loja.php') && !!document.querySelector('.loja-oferta:target') &&
+    !new URL(location.href).searchParams.has('par')"), 'Ver oferta chega à página mesmo se a consulta prévia falhar');
+echo "OK · Controles da feira no Chromium · filtros rápidos e aplicação, métrica, favoritos, menu e oferta.\n";
