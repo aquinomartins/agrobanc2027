@@ -25,13 +25,13 @@ require_once __DIR__ . '/interface.php';
 <script defer src="rede.js?v=1"></script>
 <script defer src="retorno.js?v=2"></script>
 <script src="bancas.js" defer></script>
-<script src="conta.js?v=2" defer></script>
+<script src="conta.js?v=3" defer></script>
 </head>
 <body class="aplicacao">
 <?php cabecalhoAgrobanc('conta'); ?>
 <main id="conta">
 <section class="painel">
-<div id="conteudo" aria-busy="true"><h1>Minha conta</h1><p>Consultando sua sessão…</p></div>
+<div id="conteudo"><h1>Minha conta</h1><p>Se o formulário não abrir, tente recarregar a página.</p></div>
 <p id="aviso" role="status" tabindex="-1"></p>
 <a id="repetir-conta" href="">Tentar novamente</a>
 <noscript>Ative o JavaScript para gerenciar sua conta.</noscript>

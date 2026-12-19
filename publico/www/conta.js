@@ -1,7 +1,12 @@
 'use strict';
 const tela = document.querySelector('#conteudo');
 const aviso = document.querySelector('#aviso');
-const repetirConta = document.querySelector('#repetir-conta');
+const repetirConta = document.querySelector('#repetir-conta') || elemento('a', 'Tentar novamente');
+if (!repetirConta.isConnected) {
+    repetirConta.id = 'repetir-conta';
+    repetirConta.href = '';
+    aviso.after(repetirConta);
+}
 const mensagens = {
     janelaAmpla: 'Reduza o período da consulta.',
     loteBloqueado: 'Este lote está em conferência física.',
@@ -333,11 +338,28 @@ async function atualizar(inicial = false) {
 function iniciarConta() {
     repetirConta.hidden = true;
     executar(async () => {
+        abrir('Minha conta');
+        tela.append(elemento('p', 'Consultando sua sessão…'));
         try {
+            // Uma página anterior pode carregar conta.js sem incluir rede.js.
+            if (typeof jsonAgrobanc !== 'function') {
+                await new Promise((resolve, reject) => {
+                    const script = elemento('script');
+                    script.src = 'rede.js?v=1';
+                    script.onload = resolve;
+                    script.onerror = () => { script.remove(); reject(new Error('arquivosConta')); };
+                    document.head.append(script);
+                });
+                if (typeof jsonAgrobanc !== 'function') throw new Error('arquivosConta');
+            }
             await atualizar(true);
         } catch (erro) {
             if (!conta.nome) abrir('Minha conta');
             repetirConta.hidden = false;
+            if (erro.message === 'arquivosConta') {
+                informar('Falha ao carregar os arquivos da conta. Tente novamente.', true);
+                return;
+            }
             throw erro;
         }
     });
