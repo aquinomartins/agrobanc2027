@@ -32,6 +32,12 @@ O formulário aceita uma foto de até 4 MB e reduz imagens maiores que 360 kB no
 
 A conta de Contas precisa manter INSERT em agb_banca, agb_membro, agb_banca_perfil, agb_regiao, agb_produto e agb_produto_referencia, além de SELECT, INSERT e UPDATE em agb_dispositivo. Para uma concessão por coluna em agb_dispositivo, o fluxo usa UPDATE de resumo, criado, visto, revogado, lembranca e lembrar_ate.
 
+## Quando o formulário fica carregando
+
+Confira se `publicar.php`, `publicar.js` e `rede.js` da mesma entrega estão na raiz pública. Faça uma cópia dos arquivos a substituir, envie os scripts e substitua `publicar.php` por último. O ZIP de atualização inclui os arquivos públicos da tela de publicação. Preserve `acesso.php`, `ligacao.php` e as configurações privadas. Esta atualização dispensa SQL.
+
+Abra **Publicar produto** com a conta conectada e confira o nome da banca e os campos. Publique uma oferta com uma conta de homologação e abra **Ver oferta na banca**. Se a tela mostrar uma falha, anote a mensagem e a referência, se houver. Para voltar à versão anterior, restaure os arquivos da cópia.
+
 ## Quando o formulário abre, mas a publicação falha
 
 - Se a mensagem indica permissões do banco, confira as concessões acima no usuário MySQL de **Contas**. Carregar a banca e as categorias confirma a leitura. Gravar exige os privilégios de catálogo e, ao informar a cidade, UPDATE de `agb_banca_perfil.regiao`. Se a cidade ainda não existe, exige também INSERT em `agb_regiao`.

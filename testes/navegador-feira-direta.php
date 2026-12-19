@@ -13,6 +13,31 @@ passoConta("await salvar('entrar',arguments[0],'')",[$loginDireta]);
 aguardar(fn()=>js("return location.pathname.endsWith('publicar.php') && !document.querySelector('#publicacao').hidden"),
     'login retorna à publicação da própria banca');
 cdpConta('Network.deleteCookies',['name'=>'__Host-agrobanc','url'=>$origemConta]);
+$paginaPublicacao = "$lab/publico/feira/publicar.php";
+$htmlPublicacao = file_get_contents($paginaPublicacao);
+$paginaPublicacaoLegada = str_replace([
+    '<script defer src="rede.js?v=1"></script>',
+    '<a id="repetir-publicacao" href="">Tentar novamente</a>',
+], '', $htmlPublicacao, $ajustesPublicacao);
+conferir($ajustesPublicacao === 2, 'reproduzir página de publicação anterior');
+file_put_contents($paginaPublicacao, $paginaPublicacaoLegada);
+cdpConta('Network.enable', []);
+cdpConta('Network.setBlockedURLs', ['urls'=>['*rede.js*']]);
+try {
+    abrirE06('publicar.php');
+    aguardar(fn() => js("return document.querySelector('#estado-publicacao').textContent.includes('Falha ao carregar') &&
+        !document.querySelector('#repetir-publicacao').hidden && document.querySelector('#publicacao').hidden"),
+        'página de publicação anterior explica a falha de carregamento');
+    cdpConta('Network.setBlockedURLs', ['urls'=>[]]);
+    js("document.querySelector('#repetir-publicacao').click()");
+    aguardar(fn() => js("return !document.querySelector('#publicacao').hidden &&
+        document.querySelector('#nome-banca').textContent==='Feira direta'"), 'nova tentativa carrega a banca e o formulário');
+} finally {
+    cdpConta('Network.setBlockedURLs', ['urls'=>[]]);
+    cdpConta('Network.disable', []);
+    file_put_contents($paginaPublicacao, $htmlPublicacao);
+}
+echo "OK · Publicação Chromium · página anterior e nova tentativa após bloqueio do script de rede.\n";
 abrirE06('publicar.php');
 aguardar(fn()=>js("return !document.querySelector('#publicacao').hidden"),'reabertura no Chromium pelo cookie do dispositivo');
 conferir(js("return document.querySelector('#nome-banca').textContent==='Feira direta' &&
