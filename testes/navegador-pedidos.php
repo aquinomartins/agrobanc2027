@@ -7,9 +7,33 @@ $pdo->exec('USE ensaio_ficticio');
 try {
     driver("$sessao/cookie",null,'DELETE');
     cdpConta('Emulation.setDeviceMetricsOverride',['width'=>360,'height'=>840,'deviceScaleFactor'=>1,'mobile'=>true]);
-    abrirE06('conta.php');
+    $paginaPedido = "$lab/publico/feira/pedido.php";
+    $htmlPedido = file_get_contents($paginaPedido);
+    $legada = str_replace([
+        '<script defer src="rede.js?v=1"></script>',
+        '<a id="recarregar-pedidos" href="">Tentar novamente</a>',
+    ], '', $htmlPedido, $ajustesPedido);
+    conferir($ajustesPedido===2,'reproduzir página anterior de Pedidos');
+    file_put_contents($paginaPedido, $legada);
+    cdpConta('Network.enable', []);
+    cdpConta('Network.setBlockedURLs', ['urls'=>['*rede.js*']]);
+    try {
+        abrirE06('pedido.php');
+        aguardar(fn()=>js("return document.querySelector('#estado-atendimento').textContent.includes('Falha ao carregar') &&
+            document.querySelector('#recarregar-pedidos')?.hidden===false"),'falha sai da consulta e oferece uma nova tentativa');
+        cdpConta('Network.setBlockedURLs', ['urls'=>[]]);
+        js("document.querySelector('#recarregar-pedidos').click()");
+        aguardar(fn()=>js("return document.querySelector('#entrar-pedido')?.hidden===false"),'nova tentativa recupera a entrada em Pedidos');
+    } finally {
+        cdpConta('Network.setBlockedURLs', ['urls'=>[]]);
+        cdpConta('Network.disable', []);
+        file_put_contents($paginaPedido, $htmlPedido);
+    }
+    js("document.querySelector('#entrar-pedido').click()");
     aguardar(fn()=>js("return !!document.querySelector('[name=email]')"),'login para comprar');
     passoConta("await salvar('entrar', arguments[0], '')",[$loginE06]);
+    aguardar(fn()=>js("return location.pathname.endsWith('pedido.php') && document.querySelector('#titulo-pedido')?.textContent==='Meus pedidos' &&
+        document.querySelector('#estado-atendimento').textContent!=='Consultando…'"),'entrada retorna para a lista do comprador');
     abrirE06('loja.php?id=' . $ritaE07 . '&oferta=' . $peraE072 . '#oferta-' . $peraE072);
     js("document.querySelector(':target a[href*=cotacao]').click()");
     aguardar(fn()=>js("return !document.querySelector('#revisar-pedido').hidden"),'compra direta disponível');
@@ -29,6 +53,10 @@ try {
     $intencaoNavegador = js("return new URL(location.href).searchParams.get('intencao')");
     js("Array.from(document.links).find(a=>a.textContent==='Meus pedidos').click()");
     aguardar(fn()=>js("return !!document.querySelector('#lista-conversas a[href*=\"'+arguments[0]+'\"]')",[$intencaoNavegador]),'pedido no histórico do comprador');
+    conferir(js("const a=document.querySelector('.cartao-pedido[href*=\"'+arguments[0]+'\"]');
+        return a?.querySelector('.situacao-pedido')?.textContent==='Pedido confirmado' && a.querySelector('time')?.dateTime &&
+            a.textContent.includes('23,00') && document.documentElement.scrollWidth<=innerWidth",[$intencaoNavegador]),
+        'cartão móvel apresenta situação, data e valor');
     driver("$sessao/cookie",null,'DELETE');
     abrirE06('conta.php');
     aguardar(fn()=>js("return !!document.querySelector('[name=email]')"),'login para consultar como banca');
@@ -51,7 +79,7 @@ try {
         'banca consulta os termos aceitos');
     require __DIR__ . '/navegador-retiradas.php';
     echo "OK · E08.2 Chromium · agenda e resultados autorizados da própria banca.\n";
-    echo "OK · E07.2 Chromium · revisão, duplo toque, resposta perdida, histórico do comprador e caixa da banca.\n";
+    echo "OK · E07.2 Chromium · recuperação da consulta, cartões, revisão, duplo toque e pedidos da banca.\n";
 } finally {
     configEnsaio('Feira',$leitura);
     configEnsaio('Contas',$cfgConta);

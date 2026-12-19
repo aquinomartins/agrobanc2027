@@ -11,7 +11,7 @@ if (!is_dir($destino) && !mkdir($destino, 0750, true)) {
 }
 $grupos = [
     'publico/www' => ['index.php', 'interface.php', 'rede.js', 'feira.css', 'feira-fundo.webp', 'feira.js', 'pessoal.js', 'ligacao.php', 'conta.php', 'conta.css', 'conta.js', 'acesso.php',
-        'bancas.js', 'bancas.css', 'foto.php', 'loja.php', 'feira.php', 'atendimento.php', 'atendimento.js', 'atendimento.css', 'termos.js', 'pedido.php', 'pedido.js', 'retorno.js', 'suporte.php', 'suporte.js', 'avisos.php', 'avisos.js', 'publicar.php', 'publicar.js', 'mecanismos.php', 'mecanismos.js'],
+        'bancas.js', 'bancas.css', 'foto.php', 'loja.php', 'feira.php', 'atendimento.php', 'atendimento.js', 'atendimento.css', 'termos.js', 'pedido.php', 'pedido.js', 'pedido.css', 'retorno.js', 'suporte.php', 'suporte.js', 'avisos.php', 'avisos.js', 'publicar.php', 'publicar.js', 'mecanismos.php', 'mecanismos.js'],
     'privado' => ['Feira/Catalogo.php', 'Feira/config.exemplo.php', 'Persistencia/Conexao.php',
         'Nucleo/carregar.php', 'Nucleo/Contratos.php', 'Nucleo/Motor.php', 'Nucleo/Precos.php', 'Nucleo/Resultado.php',
         'Nucleo/Acesso.php', 'Nucleo/Aceite.php', 'Nucleo/Conciliacao.php', 'Nucleo/ExcecaoPedido.php', 'Nucleo/GestaoPolitica.php', 'Nucleo/Catalogo.php', 'Nucleo/Elegibilidade.php',
