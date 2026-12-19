@@ -123,8 +123,6 @@ article[data-posicao="2"] .dados i, .comparador h3:nth-child(2) i { background: 
 .cta:hover { background: #097554 }
 .acoes .cta { grid-column-end: -1 }
 .produto aside, .produto:only-child aside { padding: 16px; background: #f0f7f2 }
-.analise-link, .analise-link > strong, .criterio { display: block }
-.analise-link > strong { margin-top: 12px }
 .criterio { margin-top: 8px }
 h4 { margin: 4px 0; font-size: 1rem }
 [data-metrica=retirada] .barra { grid-template-columns: 1fr auto }
@@ -314,3 +312,47 @@ h4 { margin: 4px 0; font-size: 1rem }
 .barra-conversa input:disabled { flex: 1; width: 0; padding: 0 4px; opacity: 1; background: white; }
 .barra-conversa input::placeholder { color: #547461; opacity: 1; }
 .barra-conversa .audio-previa:disabled { color: #315f45; background: #e3efe3; border-radius: 12px; }
+
+aside.quadro-analise, .produto aside.quadro-analise { padding: 0; scroll-margin-block: 9rem 1rem; }
+.com-barra-conversa aside.quadro-analise { scroll-margin-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
+.analise-expansivel > summary {
+    display: flex;
+    align-items: center;
+    gap: .35em;
+    border-radius: 14px;
+    margin: 0;
+    padding: 8px 10px;
+    font-size: .875rem;
+    text-align: left;
+    background: transparent;
+}
+.analise-expansivel > summary::after {
+    content: '';
+    flex: none;
+    width: .5em;
+    height: .5em;
+    margin: 0 .2em .25em auto;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+.analise-expansivel[open] > summary { border-radius: 14px 14px 0 0; }
+.analise-expansivel[open] > summary::after { transform: rotate(225deg); margin-bottom: -.25em; }
+.analise-banca {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 1.6em;
+    height: 1.6em;
+    border-radius: 50%;
+    background: #c4dfa7;
+}
+.analise-banca.segunda-banca { background: #ffe49b; }
+.analise-ganho { font-variant-numeric: tabular-nums; }
+.analise-ganho small { display: inline; font-size: .85em; }
+.analise-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.analise-conteudo { padding: 8px 16px 16px; border-top: 1px solid var(--borda); }
+.analise-conteudo > strong, .analise-link { display: block; margin-top: 10px; }
+.analise-link { text-decoration: underline; font-weight: 650; }
+[data-metrica=unitario] .barra:not(.em-vantagem) meter::-webkit-meter-optimum-value { background: #7d9e8b; }
+.barra.em-vantagem > span { font-weight: 750; }

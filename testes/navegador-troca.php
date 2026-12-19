@@ -65,10 +65,20 @@ try {
                             && (!trocar || (trocar.top===ver.top && trocar.right<=ver.left));
                     });
             })"), "duas colunas e recados correspondentes a $largura px");
-        conferir(js("const ovos=[...document.querySelectorAll('.produto')].find(s=>s.querySelector('h2').textContent.includes('Ovos'));
+        $resumoOvos = js("const ovos=[...document.querySelectorAll('.produto')].find(s=>s.querySelector('h2').textContent.includes('Ovos'));
             const m=[...ovos.querySelectorAll('[data-metrica=unitario] meter')];
-            return ovos.textContent.includes('R$ 4 a menos por dúzia') && ovos.textContent.includes('20% abaixo') &&
-                m.every(e=>e.min===0 && e.max===2000) && m.map(e=>e.value).sort().join() === '1600,2000'"), 'T02 no gráfico');
+            const analise=ovos.querySelector('.analise-expansivel'), resumo=analise.querySelector('summary');
+            const vencedor=resumo.querySelector('.analise-banca');
+            return {
+                recolhida: !analise.open, banca: vencedor.title, inicial: vencedor.textContent,
+                economia: resumo.querySelector('.analise-ganho').textContent.trim(), altura: resumo.getBoundingClientRect().height,
+                destaque: ovos.querySelector('.barra.em-vantagem').textContent.includes('Lia'),
+                grafico: ovos.textContent.includes('R$ 4 a menos por dúzia') && ovos.textContent.includes('20% abaixo') &&
+                    m.every(e=>e.min===0 && e.max===2000) && m.map(e=>e.value).sort().join() === '1600,2000'
+            } ");
+        conferir($resumoOvos['recolhida'] && $resumoOvos['banca'] === 'Lia' && $resumoOvos['inicial'] === 'L' &&
+            $resumoOvos['economia'] === '-R$ 4 / dúzia' && $resumoOvos['altura'] <= 48 &&
+            $resumoOvos['destaque'] && $resumoOvos['grafico'], "T02 a $largura px · " . json_encode($resumoOvos));
         js("document.querySelectorAll('img').forEach(i=>i.loading='eager')");
         aguardar(fn() => js("return [...document.images].every(i=>i.complete && i.naturalWidth)"), 'fotos da feira');
         capturarE06('feira',$largura);
@@ -108,6 +118,19 @@ try {
         && p.querySelector('[data-posicao=\"2\"]').dataset.oferta!==alternativa && p.querySelectorAll('[data-trocar]').length===1"),
         'troca muda só a oferta semelhante');
     abrirE06('index.php?q=acai&preferencia=sabado');
+    conferir(js("const resumo=document.querySelector('.analise-expansivel > summary');
+        return resumo.querySelector('.analise-banca').title==='Ana' && resumo.querySelector('.analise-ganho').textContent.includes('-R$ 5')"),
+        'a banca mais barata é destacada mesmo na segunda posição');
+    capturarE06('analise-recolhida',390,false);
+    js("window.origemAnalise=performance.timeOrigin; document.querySelector('.analise-expansivel > summary').click()");
+    aguardar(fn() => js("const quadro=document.querySelector('.quadro-analise');
+        return quadro.querySelector('details').open && performance.timeOrigin===origemAnalise &&
+            quadro.getBoundingClientRect().bottom<=document.querySelector('.barra-conversa').getBoundingClientRect().top &&
+            quadro.querySelectorAll('meter').length>=2"), 'análise aberta na própria conversa, acima da barra');
+    capturarE06('analise-expandida',390,false);
+    conferir(js("const painel=document.querySelector('.analise-expansivel'); painel.querySelector('summary').click(); return !painel.open"),
+        'segundo toque recolhe a análise');
+    js("document.querySelector('.analise-expansivel > summary').click()");
     js("document.querySelector('[data-posicao=\"2\"] [data-salvar]').click()");
     aguardar(fn() => js("return document.querySelector('[data-posicao=\"2\"] [data-salvar]').getAttribute('aria-pressed')==='true'"), 'Ana salva');
     js("window.realFetch=window.fetch.bind(window); window.chamadas=0;
@@ -125,7 +148,9 @@ try {
         return performance.timeOrigin===origemPagina && g.querySelector('.fala.pos1').textContent.includes('Bia') &&
         b.textContent.includes('R$ 21') && b.querySelector('img').src.includes(b.dataset.oferta) &&
         document.activeElement===b.querySelector('[data-trocar]') && Math.abs(document.activeElement.getBoundingClientRect().top-yAntes)<4 &&
-        g.textContent.includes('8,7%') && location.search.includes('preferencia=sabado') && chamadas===1"), 'X11 troca atômica com foco e rolagem');
+        g.querySelector('.analise-expansivel').open && g.querySelector('.analise-banca').title==='Bia' &&
+        g.querySelector('.analise-ganho').textContent.includes('-R$ 2') &&
+        g.textContent.includes('8,7%') && location.search.includes('preferencia=sabado') && chamadas===1"), 'X11 troca atômica com foco, rolagem e análise aberta');
     js("window.fetch=realFetch; document.querySelector('[data-painel]').click()");
     aguardar(fn() => js("return document.querySelector('[data-colecao]').textContent.includes('Ana')"), 'favorito consultável após troca');
     js("document.querySelector('#favoritos').open=false; document.querySelector('[data-posicao=\"2\"] [data-trocar]').click()");
