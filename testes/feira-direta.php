@@ -60,7 +60,7 @@ conferir($registrosDireta->fetchColumn()===2,'produto livre já está publicado 
 
 $visitanteDireta = [];
 $prateleiraDireta = apiFeira($visitanteDireta,'?q=Alface+do+ensaio+direto')['dados']['pares'];
-conferir(count($prateleiraDireta)===1 && count($prateleiraDireta[0]['itens'])===2
+conferir(count($prateleiraDireta)===1 && count($prateleiraDireta[0]['itens'])===2 && $prateleiraDireta[0]['trocas']===[]
     && $prateleiraDireta[0]['itens'][0]['categoria']==='Frutas e hortaliças','produto novo agrupado e comparado por duas bancas');
 $idCategoriaDireta = $prateleiraDireta[0]['itens'][0]['categoria_id'];
 conferir(str_contains(paginaFeira('?categoria='.$idCategoriaDireta),'Alface do ensaio direto'),'filtro de categoria renderiza o produto');
@@ -75,6 +75,15 @@ mudarCatalogo($reabertaDireta,'classificarProduto',$classificacaoDireta);
 $filtradaDireta = apiFeira($visitanteDireta,'?categoria='.$idOutrosDireta)['dados']['pares'];
 conferir(count($filtradaDireta)===1 && array_column($filtradaDireta[0]['itens'],'id')===[$anuncioDireta['id']],
     'classificação manual altera somente a categoria da própria banca');
+
+$outraLojaDireta = entrarAtendimento(['email'=>'terceira-direta@example.invalid','senha'=>chaveCatalogo()],'Terceira banca de ensaio');
+$alternativaDireta = contaHttp($outraLojaDireta,'publicarProduto',['preco'=>'9,90','conteudo'=>750]+$publicarDireta);
+$comparacaoDireta = apiFeira($visitanteDireta,'?q=Alface+do+ensaio+direto&ordem=preco')['dados']['pares'][0];
+conferir(count($comparacaoDireta['itens'])===2 && $comparacaoDireta['trocas']===[1,2],
+    'a terceira banca acrescenta troca às ofertas recém-publicadas');
+$trocaDireta = apiFeira($visitanteDireta,'',200,intencaoTroca($comparacaoDireta,2))['dados'];
+conferir($trocaDireta['resultado']==='trocada' && $trocaDireta['par']['itens'][0]===$comparacaoDireta['itens'][0]
+    && $trocaDireta['par']['itens'][1]['id']===$alternativaDireta['id'], 'troca de oferta nova mantém o primeiro cartão');
 
 $canalDireta = contaHttp($compradorDireta,'conversaAbrir',['oferta'=>$anuncioDireta['id']]);
 conferir((bool)$canalDireta['id'],'comprador abre negociação da oferta publicada');

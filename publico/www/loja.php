@@ -134,8 +134,11 @@ require_once __DIR__ . '/interface.php';
 <?php if ($detalhe && $loja['ofertas']): ?>
 <section class="ofertas-semelhantes" aria-labelledby="titulo-semelhantes">
 <h2 id="titulo-semelhantes">Ofertas semelhantes</h2>
-<?php if ($semelhantes): ?><p>Troque a outra oferta e mantenha este produto na comparação.</p><?php mostrarPar($semelhantes); ?>
-<?php else: ?><p>Consulte a feira para ver outras ofertas deste produto.</p>
+<?php if ($semelhantes): ?>
+<?php if ($semelhantes['trocas']): ?><p>Troque a outra oferta e mantenha este produto na comparação.</p><?php endif ?>
+<?php mostrarPar($semelhantes); ?>
+<?php else: ?><p>Para comparar, é preciso haver outra banca com o mesmo produto na região e com a mesma unidade e variedade.</p>
+<a href="<?= urlPublicarMesmoProduto($loja['ofertas'][0]) ?>">Anunciar este produto</a>
 <a href="index.php?<?= h(http_build_query(['q'=>$loja['ofertas'][0]['nome'],'regiao'=>$loja['ofertas'][0]['regiao_id']])) ?>">Pesquisar na feira</a><?php endif ?>
 </section>
 <?php endif ?>

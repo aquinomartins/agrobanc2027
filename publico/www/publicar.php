@@ -27,13 +27,14 @@ require_once __DIR__ . '/interface.php';
 <link rel="stylesheet" href="atendimento.css">
 <script defer src="rede.js?v=1"></script>
 <script defer src="retorno.js?v=2"></script>
-<script defer src="publicar.js?v=4"></script>
+<script defer src="publicar.js?v=5"></script>
 </head>
 <body class="aplicacao">
 <?php cabecalhoAgrobanc('publicar'); ?>
 <main class="publicacao">
 <h1>Publicar produto</h1>
 <p id="nome-banca"></p>
+<p id="referencia-publicacao" hidden></p>
 <p id="estado-publicacao" role="status">Se o formulário não abrir, tente recarregar a página.</p>
 <a id="entrar-publicacao" href="conta.php?voltar=feira" hidden>Entrar para publicar</a>
 <a id="repetir-publicacao" href="">Tentar novamente</a>

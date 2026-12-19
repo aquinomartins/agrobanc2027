@@ -73,6 +73,24 @@ function diaDeBrasilia(instante) {
     return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(instante);
 }
 
+function preencherReferencia() {
+    const consulta = new URLSearchParams(location.search);
+    const produto = consulta.get('produto')?.trim();
+    const unidade = consulta.get('unidade');
+    const variedade = consulta.get('variedade')?.trim();
+    const regiao = consulta.get('regiao')?.trim();
+    if (!produto || produto.length > campos.nomeProduto.maxLength || !['g','ml','un'].includes(unidade)
+        || !variedade || variedade.length > campos.variedade.maxLength || !regiao || regiao.length > campos.localidade.maxLength) return;
+    campos.nomeProduto.value = produto;
+    campos.unidade.value = unidade;
+    campos.variedade.value = variedade;
+    const aviso = document.querySelector('#referencia-publicacao');
+    if (aviso) {
+        aviso.textContent = `A oferta de referência tem retirada em ${regiao}. Confira a região da sua retirada.`;
+        aviso.hidden = false;
+    }
+}
+
 async function compactarFoto(foto, limite) {
     if (foto.size <= limite) return foto;
     const url = URL.createObjectURL(foto);
@@ -194,6 +212,7 @@ async function carregarPublicacao() {
         if (dados.perfil.estado !== 'habilitada') throw new Error('condicoes');
         campos.ponto.value = dados.perfil.retirada;
         if (dados.perfil.localidade !== 'Região a definir') campos.localidade.value = dados.perfil.localidade;
+        preencherReferencia();
         const amanha = diaDeBrasilia(new Date(Date.now()+86400000));
         campos.inicio.value = amanha + 'T10:00';
         campos.fim.value = amanha + 'T12:00';

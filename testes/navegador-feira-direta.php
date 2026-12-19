@@ -97,4 +97,23 @@ js("document.querySelector('#resultado-publicacao a').click()");
 aguardar(fn()=>js("return !!document.querySelector('article:target') &&
     Array.from(document.querySelectorAll('article:target a')).some(a=>a.textContent==='Comprar para retirada')"),
     'oferta publicada abre compra direta');
+abrirE06('index.php?q=Ovos+da+feira+direta');
+conferir(js("const grupo=document.querySelector('.grade-feira [data-par]');
+    return grupo.querySelectorAll('article').length===1 && !grupo.querySelector('[data-trocar]') &&
+        grupo.querySelector('.nota').textContent.includes('outra banca')"), 'a oferta avulsa explica quando há comparação');
+js("document.querySelector('.grade-feira .nota a').click()");
+aguardar(fn()=>js("const f=document.querySelector('#publicacao'); const referencia=document.querySelector('#referencia-publicacao');
+    return !f.hidden && f.elements.nomeProduto.value==='Ovos da feira direta' && f.elements.unidade.value==='un' &&
+        f.elements.variedade.value==='Padrão' && !referencia.hidden && referencia.textContent.includes(f.elements.localidade.value)"),
+    'anunciar o mesmo produto conserva o nome, a unidade e a variedade');
+abrirE06('index.php?q=Alface+do+ensaio+direto&ordem=preco');
+conferir(js("const [a,b]=document.querySelectorAll('.dupla-feira article');
+    return !!b && a.getBoundingClientRect().top===b.getBoundingClientRect().top &&
+        a.getBoundingClientRect().left<b.getBoundingClientRect().left && !!b.querySelector('[data-trocar]')"),
+    'as novas ofertas aparecem em duas colunas com troca no celular');
+js("const [a,b]=document.querySelectorAll('.dupla-feira article');
+    window.cartoesDaPublicacao=[a.dataset.oferta,b.dataset.oferta]; b.querySelector('[data-trocar]').click()");
+aguardar(fn()=>js("const [a,b]=document.querySelectorAll('.dupla-feira article');
+    return a.dataset.oferta===cartoesDaPublicacao[0] && b.dataset.oferta!==cartoesDaPublicacao[1] &&
+        !!document.querySelector('.quadro-analise')"), 'troca das publicações novas mantém o outro cartão e a análise');
 echo "OK · Feira direta Chromium · câmera, retorno do login, retomada sem login, publicação e compra no celular.\n";
