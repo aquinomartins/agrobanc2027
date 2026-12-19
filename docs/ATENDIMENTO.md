@@ -4,6 +4,8 @@ Na loja, abra **Conversar com** no anúncio que deseja consultar. Depois de entr
 
 No espaço vendedor, abra **Conversas da banca**. Titulares e atendentes com vínculo ativo podem acompanhar os canais da banca selecionada depois da primeira mensagem do comprador. Nome, papel e data acompanham cada fala. O histórico é paginado e as mensagens recentes são consultadas enquanto a aba está visível, com intervalo progressivo e atualização manual.
 
+As mensagens do seu lado aparecem à direita. As recebidas aparecem à esquerda. O histórico abre nas mensagens mais recentes e mantém a posição quando você pede as anteriores. O campo de envio fica abaixo da conversa. **Ver conversas** volta à caixa de entrada e **Voltar ao anúncio** leva à oferta.
+
 ## Cotar a oferta
 
 **Calcular cotação** abre a revisão pelo anúncio, inclusive para visitantes. O preço vem da revisão publicada. A quantidade é informada em pacotes inteiros e respeita o mínimo e o saldo atual. A tela mostra banca, produto, lote, conteúdo, modalidade, janela, subtotal, encargos e total. A cotação de retirada tem encargos de R$ 0,00. Quando a banca oferece entrega a combinar, o subtotal das mercadorias permanece visível e o frete e o total ficam a combinar.
@@ -46,3 +48,9 @@ A tabela **agb_conversa** relaciona comprador e oferta de forma única e obtém 
 5. Para retornar à E06, recupere os dois pacotes E06 e retire da raiz os três arquivos novos de atendimento. Mantenha as tabelas da 008, as conversas gravadas e as configurações privadas.
 
 A suíte de laboratório pode ser executada com **php ferramentas/revisar.php --sem-caderno --navegador**. Ela usa HTTPS local e dados descartáveis. A confirmação de pedidos está em [PEDIDOS.md](PEDIDOS.md).
+
+## Atualizar a tela de conversas
+
+No cPanel, faça uma cópia dos arquivos a substituir. Envie os scripts e a folha de estilos do ZIP de atualização à raiz pública e substitua `atendimento.php` por último. Preserve `acesso.php`, `ligacao.php` e a configuração da instalação. Esta atualização da tela dispensa uma nova migração.
+
+Abra **Conversar com** em um anúncio da homologação. Teste o retorno após entrar, envie uma mensagem e responda por **Conversas da banca**. Se a tela exibir um erro, anote a mensagem e a referência pública, quando houver. Para reverter, restaure os arquivos da cópia.
