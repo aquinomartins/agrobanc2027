@@ -278,14 +278,22 @@ try {
         aguardar(fn() => js("return Math.abs(scrollY-550)<2"), 'rolar conversa');
         conferir(js("return document.querySelector('.topo-feira').getBoundingClientRect().top===0 &&
             document.querySelector('.busca-fixa input').form.id==='filtros-feira'"), 'cabeçalho e busca fixos');
-        $variedades = $pdo->query('SELECT oferta,revisao,variedade FROM agb_oferta_termos')->fetchAll(PDO::FETCH_NUM);
-        $salvarVariedade = $pdo->prepare('UPDATE agb_oferta_termos SET variedade=? WHERE oferta=? AND revisao=?');
+        $categoriasPaginacao = [];
         try {
-            $pdo->exec("UPDATE agb_oferta_termos SET variedade=CONCAT('Tipo ', HEX(oferta))");
+            $publicadas = $pdo->query('SELECT u.oferta_id,u.revisao,p.unidade FROM agb_publicacao u
+                JOIN agb_oferta o ON o.id=u.oferta_id JOIN agb_lote l ON l.id=o.lote_id JOIN agb_produto p ON p.id=l.produto_id')->fetchAll(PDO::FETCH_NUM);
+            $criarCategoria = $pdo->prepare('INSERT INTO agb_categoria (id,nome,unidade,exige_acucar) VALUES (?,?,?,0)');
+            $atribuirCategoria = $pdo->prepare('INSERT INTO agb_oferta_catalogo (oferta,revisao,categoria) VALUES (?,?,?)');
+            foreach ($publicadas as [$ofertaId,$versao,$unidade]) {
+                $categoria = random_bytes(16);
+                $criarCategoria->execute([$categoria,'Categoria de paginação ' . bin2hex($categoria),$unidade]);
+                $categoriasPaginacao[] = $categoria;
+                $atribuirCategoria->execute([$ofertaId,$versao,$categoria]);
+            }
             abrirE06('index.php');
             conferir(js("const mais=document.querySelector('.navegacao-conversa a');
                 const primeira=document.querySelector('.grade-feira .produto');
-                return mais.textContent==='Ofertas mais antigas'
+                return mais?.textContent==='Ofertas mais antigas'
                     && mais.getBoundingClientRect().bottom<=primeira.getBoundingClientRect().top"),
                 'página de ofertas antigas acessível acima da conversa');
             js("document.querySelector('.navegacao-conversa a').click()");
@@ -293,8 +301,11 @@ try {
                 Array.from(document.querySelectorAll('.navegacao-conversa a')).some(a=>a.textContent==='Ofertas mais recentes')"),
                 'página mais antiga oferece retorno às recentes');
         } finally {
-            foreach ($variedades as [$ofertaId, $versao, $variedade]) {
-                $salvarVariedade->execute([$variedade,$ofertaId,$versao]);
+            $retirarCategoria = $pdo->prepare('DELETE FROM agb_oferta_catalogo WHERE categoria=?');
+            $excluirCategoria = $pdo->prepare('DELETE FROM agb_categoria WHERE id=?');
+            foreach ($categoriasPaginacao as $categoria) {
+                $retirarCategoria->execute([$categoria]);
+                $excluirCategoria->execute([$categoria]);
             }
         }
     } finally {

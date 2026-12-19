@@ -21,6 +21,7 @@ let envio;
 const erros = {
     sessao:'Entre para publicar na sua banca.',
     csrf:'Sua sessão mudou. Entre novamente para publicar.',
+    categoriaUnidade:'Escolha uma categoria com a mesma unidade do produto ou use outro nome na nova categoria.',
     negado:'A publicação está indisponível para esta conta.',
     condicoes:'Confira o estoque, o prazo e a situação da banca.',
     datas:'Confira a janela de retirada e escolha um horário futuro.',
@@ -89,6 +90,7 @@ function preencherReferencia() {
         aviso.textContent = `A oferta de referência tem retirada em ${regiao}. Confira a região da sua retirada.`;
         aviso.hidden = false;
     }
+    return consulta.get('categoria');
 }
 
 async function compactarFoto(foto, limite) {
@@ -157,6 +159,7 @@ formulario.addEventListener('submit', async evento => {
         const {venda,...dados} = Object.fromEntries(new FormData(formulario));
         delete dados.foto;
         delete dados.camera;
+        if (dados.novaCategoria !== undefined) dados.categoria = '';
         const foto = campos.camera.files[0] || campos.foto.files[0];
         if (!foto?.size || foto.size > limiteOriginal) throw new Error('imagem');
         const texto = JSON.stringify([dados,venda]);
@@ -212,18 +215,32 @@ async function carregarPublicacao() {
         if (dados.perfil.estado !== 'habilitada') throw new Error('condicoes');
         campos.ponto.value = dados.perfil.retirada;
         if (dados.perfil.localidade !== 'Região a definir') campos.localidade.value = dados.perfil.localidade;
-        preencherReferencia();
+        const categoriaReferencia = preencherReferencia();
         const amanha = diaDeBrasilia(new Date(Date.now()+86400000));
         campos.inicio.value = amanha + 'T10:00';
         campos.fim.value = amanha + 'T12:00';
+        const novaCategoria = document.querySelector('#nova-categoria-publicacao');
+        const alternarCategoria = () => {
+            if (!novaCategoria) return;
+            const nova = campos.categoria.value === 'nova';
+            novaCategoria.hidden = !nova;
+            campos.novaCategoria.disabled = !nova;
+            campos.novaCategoria.required = nova;
+        };
         const mostrarCategorias = () => {
             campos.categoria.replaceChildren(new Option('Sugerir automaticamente',''));
             for (const c of dados.categorias.filter(c=>c.unidade===campos.unidade.value)) {
                 campos.categoria.append(new Option(c.nome,c.id));
             }
+            if (novaCategoria) campos.categoria.append(new Option('Adicionar categoria','nova'));
+            alternarCategoria();
         };
-        campos.unidade.addEventListener('change',mostrarCategorias);
+        campos.unidade.onchange = mostrarCategorias;
+        campos.categoria.onchange = alternarCategoria;
         mostrarCategorias();
+        if (Array.from(campos.categoria.options).some(c => c.value === categoriaReferencia)) {
+            campos.categoria.value = categoriaReferencia;
+        }
         estado.textContent = '';
         formulario.hidden = false;
     } catch (erro) {

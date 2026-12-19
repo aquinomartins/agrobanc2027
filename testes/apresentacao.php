@@ -6,8 +6,8 @@ function migrarApresentacao(string $banco): void
     global $pdo, $lab;
     $pdo->exec("CREATE DATABASE $banco CHARACTER SET utf8mb4");
     $pdo->exec("USE $banco");
-    $arquivos = [...glob('entrega/www/00[1-9]_*.sql'), ...glob('entrega/www/01[0-5]_*.sql')];
-    conferir(count($arquivos) === 15, 'migrações do pacote de demonstração');
+    $arquivos = [...glob('entrega/www/00[1-9]_*.sql'), ...glob('entrega/www/01[0-6]_*.sql')];
+    conferir(count($arquivos) === 16, 'migrações do pacote de demonstração');
     $sql = implode("\n", array_map(file_get_contents(...), $arquivos));
     file_put_contents("$lab/banco/instalar-apresentacao.sql", $sql);
     importar('instalar-apresentacao');

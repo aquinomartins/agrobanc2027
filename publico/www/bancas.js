@@ -130,13 +130,14 @@ function localBanca(utc) {
 
 function formularioOferta(banca, painel, o = null) {
     const {produtos, lotes, imagens, perfil} = painel;
-    const listaFoto = [['', 'Escolher depois'], ...imagens.map(id => [id, 'Foto ' + id.slice(0, 8)])];
+    const fotos = [...new Set([...imagens, o?.capa, o?.segunda].filter(Boolean))];
+    const listaFoto = [['', 'Escolher depois'], ...fotos.map(id => [id, 'Foto ' + id.slice(0, 8)])];
     const foto = (rotulo, chave, atual) => controle(rotulo, chave, {lista: listaFoto, valor: atual || '', opcional: true});
     const capa = foto('Capa da oferta', 'capa', o?.capa);
     const campos = [
         controle('Variedade ou tipo', 'variedade', {max: 80, valor: o?.variedade}),
         controle('Apresentação ou embalagem', 'embalagem', {max: 80, valor: o?.embalagem}),
-        controle('Açúcar adicionado', 'acucar', {lista: [['nao_aplicavel', 'Não se aplica'], ['sem', 'Sem açúcar'], ['com', 'Com açúcar']], valor: o?.acucar}),
+        controle('Açúcar adicionado', 'acucar', {lista: [['nao_aplicavel', 'Não se aplica'], ['nao_informado', 'Não informado'], ['sem', 'Sem açúcar'], ['com', 'Com açúcar']], valor: o?.acucar}),
         controle('Preço por pacote em R$', 'preco', {max: 12, valor: o ? (o.preco / 100).toFixed(2).replace('.', ',') : ''}),
         controle('Mínimo de pacotes', 'minimo', {tipo: 'number', min: 1, valor: o?.minimo || 1}),
         controle('Ponto público de retirada', 'ponto', {max: 200, valor: o?.ponto || perfil.retirada}),
@@ -148,8 +149,20 @@ function formularioOferta(banca, painel, o = null) {
         controle('Recado ao comprador', 'recado', {max: 240, opcional: true, valor: o?.recado || ''}),
         capa, fotoPreview(banca, capa.querySelector('select')), foto('Segunda foto', 'segunda', o?.segunda)
     ];
-    let lote, produto, conteudo, saldo, acucar;
-    if (!o) {
+    let lote, produto, conteudo, saldo, acucar, categoria, novaCategoria;
+    if (o) {
+        const daUnidade = painel.categorias.filter(c => c.unidade === o.unidade);
+        categoria = controle('Categoria para comparação', 'categoria', {lista: [['','Manter categoria'], ...lt(daUnidade), ['nova','Adicionar categoria']],
+            valor: daUnidade.some(c => c.id === o.categoria) ? o.categoria : '', opcional: true});
+        novaCategoria = controle('Nome da nova categoria', 'novaCategoria', {max:80});
+        const alternar = () => {
+            novaCategoria.hidden = categoria.querySelector('select').value !== 'nova';
+            novaCategoria.querySelector('input').disabled = novaCategoria.hidden;
+        };
+        categoria.addEventListener('change',alternar);
+        alternar();
+        campos.unshift(controle('Nome do produto', 'nomeProduto', {max:120, valor:o.nome}), categoria, novaCategoria);
+    } else {
         lote = controle('Lote existente', 'lote', {lista: [['', 'Novo lote'], ...lt(lotes, l => l.nome + ' · ' + l.conteudo + ' ' + l.unidade + ' · ' + l.id.slice(0, 6))], opcional: true});
         produto = controle('Produto de referência', 'produto', {lista: lt(produtos, p => p.nome + ' · ' + unidades[p.unidade])});
         conteudo = controle('Conteúdo por pacote na unidade do produto', 'conteudo', {tipo: 'number', min: 1});
@@ -157,9 +170,11 @@ function formularioOferta(banca, painel, o = null) {
         acucar = campos[2].querySelector('select');
         campos.unshift(lote, produto, conteudo, saldo);
     }
-    const form = formCatalogo(o ? 'Salvar nova revisão' : 'Criar rascunho', campos, d =>
-        salvarCatalogo(o ? 'ofertaRevisar' : 'ofertaNova', {...d, banca, ...(o ? {oferta: o.id, revisao: o.revisao} : {})},
-            o ? 'Revisão salva. Publique quando conferir os termos.' : 'Rascunho criado.'));
+    const form = formCatalogo(o ? 'Salvar alterações' : 'Criar rascunho', campos, d => {
+        if (d.novaCategoria !== undefined) d.categoria = '';
+        return salvarCatalogo(o ? 'produtoEditar' : 'ofertaNova', {...d, banca, ...(o ? {oferta: o.id, revisao: o.revisao} : {})},
+            o ? 'Produto atualizado.' : 'Rascunho criado.');
+    });
     if (!o) {
         const atualizarCampos = () => {
             const id = lote.querySelector('select').value;
@@ -222,7 +237,21 @@ async function painelMinhaBanca(b) {
         d.append(botao(o.liberada ? 'Pausar oferta' : 'Publicar oferta', () => salvarCatalogo(
             o.liberada ? 'ofertaPausar' : 'ofertaPublicar', {banca: b.id, oferta: o.id, revisao: o.revisao},
             o.liberada ? 'Oferta pausada.' : 'Oferta publicada.')));
-        d.append(formularioOferta(b.id, p, o));
+        const form = formularioOferta(b.id, p, o);
+        form.hidden = true;
+        const editar = elemento('button', 'Editar produto', 'alternativa');
+        editar.type = 'button';
+        editar.setAttribute('aria-expanded','false');
+        editar.onclick = () => {
+            form.hidden = !form.hidden;
+            editar.setAttribute('aria-expanded',String(!form.hidden));
+        };
+        const excluir = botao('Excluir produto', () => {
+            if (confirm('Excluir este produto da feira? Os pedidos existentes continuam na sua conta.')) {
+                return salvarCatalogo('produtoExcluir', {banca:b.id, oferta:o.id, revisao:o.revisao}, 'Produto excluído da feira.');
+            }
+        });
+        d.append(editar, excluir, form);
     }
     const produtosDaBanca = new Map(p.lotes.map(lote => [lote.produto,lote]));
     if (produtosDaBanca.size) {

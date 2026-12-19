@@ -15,10 +15,12 @@ trait Modulo
     private const ATENDIMENTO = ['conversaAbrir', 'conversas', 'mensagens', 'mensagemEnviar', 'cotacaoCalcular'];
 
     private const CANAL = 'SELECT HEX(c.id) AS id, c.numero, HEX(c.oferta) AS oferta, c.comprador, c.ultima,
-        HEX(b.id) AS banca, b.nome AS vendedor, p.nome AS produto, cp.nome AS cliente,
+        HEX(b.id) AS banca, b.nome AS vendedor, COALESCE(oc.nome,p.nome) AS produto, cp.nome AS cliente,
         (bp.estado=\'habilitada\' AND r.ativa=1) AS atendendo
         FROM agb_conversa c JOIN agb_oferta o ON o.id=c.oferta JOIN agb_banca b ON b.id=o.banca_id
         JOIN agb_lote l ON l.id=o.lote_id JOIN agb_produto p ON p.id=l.produto_id
+        JOIN agb_publicacao u ON u.oferta_id=o.id
+        LEFT JOIN agb_oferta_catalogo oc ON oc.oferta=o.id AND oc.revisao=u.revisao
         JOIN agb_conta cp ON cp.id=c.comprador
         LEFT JOIN agb_banca_perfil bp ON bp.banca=b.id LEFT JOIN agb_regiao r ON r.id=bp.regiao';
 

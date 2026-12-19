@@ -18,7 +18,7 @@ foreach (['raiz-www' => 'publico/feira', 'agrobanc_privado' => 'publico-privado'
 file_put_contents("$lab/publico/feira/ligacao.php", "<?php return dirname(__DIR__, 2) . '/publico-privado';");
 copy('entrega/www/003_publicacao.sql', "$lab/banco/003.sql");
 importar('003');
-foreach (['004_contas', '005_catalogo', '006_comparacoes', '007_feira', '008_atendimento', '009_pedidos', '010_retiradas', '011_suporte', '012_avisos', '013_feira_direta', '014_resultados_operacao', '015_versoes_mecanismos'] as $nome) {
+foreach (['004_contas', '005_catalogo', '006_comparacoes', '007_feira', '008_atendimento', '009_pedidos', '010_retiradas', '011_suporte', '012_avisos', '013_feira_direta', '014_resultados_operacao', '015_versoes_mecanismos', '016_gestao_ofertas'] as $nome) {
     $versaoArquivo = substr($nome, 0, 3);
     copy("entrega/www/$nome.sql", "$lab/banco/$versaoArquivo.sql");
     importar($versaoArquivo);
@@ -28,7 +28,7 @@ $leitura = ['dominio' => $host, 'servidor' => 'localhost', 'porta' => 3306,
 $pdo->exec('CREATE USER feira@localhost IDENTIFIED BY ' . $pdo->quote($leitura['senha']));
 $permissoesFeira = array_fill_keys(['publicacao', 'oferta_revisao', 'oferta', 'lote', 'produto', 'banca', 'regiao',
     'banca_perfil', 'oferta_termos', 'estoque', 'imagem', 'venda_direta', 'ocorrencia_estoque', 'categoria',
-    'produto_referencia', 'classificacao_banca'], 'SELECT') + [
+    'produto_referencia', 'classificacao_banca', 'oferta_catalogo', 'oferta_arquivada'], 'SELECT') + [
     'descoberta'=>'SELECT, INSERT, UPDATE',
     'busca_abastecimento'=>'SELECT, INSERT, UPDATE(zero,uma,varias,sem_estoque)',
     'troca'=>'SELECT, INSERT',

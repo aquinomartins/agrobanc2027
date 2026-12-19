@@ -10,10 +10,13 @@ O servidor conserva só o hash da prova de longa duração. O cookie é HTTPS, H
 
 1. Use a câmera no cabeçalho ou selecione **Publicar produto** em **Minha conta**. A banca pessoal já existe com o nome da conta. Quem já é titular preserva seu vínculo e o nome de sua banca. Suspensões existentes continuam aplicadas.
 2. Escolha a foto, digite o produto, informe o preço do pacote, conteúdo, estoque e retirada. O prazo para encomendar termina no início da retirada. Indique cidade ou região se desejar. O formulário parte de **Compra direta para retirada** ativada e permite ajustar essa escolha.
-3. Em **Categoria, descrição e opções de venda**, deixe a sugestão automática ou selecione a categoria. A plataforma sugere categorias pelo nome e pela unidade. Nomes sem correspondência entram em **Outros** da unidade escolhida. Em **Minha banca → Categorias dos meus produtos**, o titular pode confirmar ou corrigir a categoria posteriormente.
-4. Depois de **Publicar oferta**, abra a banca pelo link da confirmação. Na página inicial, a categoria filtra os grupos. Dentro do grupo, é possível salvar e trocar uma oferta, abrir a comparação ou chegar à banca. Produtos têm de coincidir no nome normalizado, unidade, variedade e região para entrar na mesma comparação.
+3. Em **Categoria para comparação**, selecione uma categoria existente, use a sugestão automática ou escolha **Adicionar categoria** e informe o nome. A categoria tem a unidade escolhida para o produto. Se o nome já existir para essa unidade, a feira reaproveita a categoria. Use categorias específicas para produtos que o comprador pode comparar.
+4. Depois de **Publicar oferta**, abra a banca pelo link da confirmação. Na feira, ofertas de bancas diferentes formam pares pela categoria, região e unidade. Cada cartão mostra o nome declarado pelo vendedor. Diferenças de nome e variedade podem ocorrer na dupla. A busca por nome e o filtro de variedade continuam restrições quando selecionados.
+5. Uma oferta avulsa fica em um cartão. A troca aparece quando há outra oferta compatível que pode substituir um dos cartões. **Anunciar este produto** preenche o nome, a unidade, a variedade e a categoria de uma oferta como referência. Confira a região de retirada da sua banca e preencha os demais dados.
 
-Uma oferta avulsa fica em um cartão. Com duas bancas compatíveis, a feira mostra a análise e os dois cartões. A troca aparece quando há outra oferta que pode substituir um dos cartões e manter o outro. Para aproveitar o cadastro de uma oferta avulsa, use **Anunciar este produto**. O formulário traz nome, unidade e variedade como referência. Confira a região de retirada da sua banca e informe preço, conteúdo, estoque e foto da nova oferta.
+Em **Minha conta → Minha banca**, abra o produto. **Editar produto** cria uma revisão com o nome do anúncio, a categoria e os termos da oferta. A unidade e o conteúdo do pacote vêm do lote. O estoque é ajustado no painel de estoque. Se a oferta estava ativa, a revisão só entra na feira quando passar pelas mesmas validações da publicação. **Excluir produto** retira o anúncio da feira e da lista de produtos ativos. Pedidos e conversas existentes continuam acessíveis.
+
+A categoria selecionada explicitamente vale para a revisão da oferta. Para ofertas anteriores e ofertas sem categoria explícita, a feira usa a classificação atual da banca ou a categoria de referência do produto. Produtos sem categoria seguem o agrupamento anterior.
 
 A publicação grava a foto reprocessada, o produto, o estoque e a oferta na mesma transação. Uma falha desfaz esse conjunto. Um reenvio com a mesma chave recupera a publicação registrada. O cadastro de produtos e a classificação não exigem aprovação prévia.
 
@@ -33,6 +36,15 @@ O formulário aceita uma foto de até 4 MB e reduz imagens maiores que 360 kB no
 | Contas | agb_banca_perfil | UPDATE de regiao |
 
 A conta de Contas precisa manter INSERT em agb_banca, agb_membro, agb_banca_perfil, agb_regiao, agb_produto e agb_produto_referencia, além de SELECT, INSERT e UPDATE em agb_dispositivo. Para uma concessão por coluna em agb_dispositivo, o fluxo usa UPDATE de resumo, criado, visto, revogado, lembranca e lembrar_ate.
+
+## Atualização das categorias e dos produtos
+
+1. Faça backup da base e dos arquivos. Importe `016_gestao_ofertas.sql` depois da 015 no banco usado pela instalação. A migração cria tabelas de revisão e arquivamento sem alterar registros existentes.
+2. Na conexão **Feira**, conceda `SELECT` em `agb_oferta_catalogo` e `agb_oferta_arquivada`. Na conexão **Contas**, conceda `SELECT, INSERT` nas duas tabelas. A criação de categorias usa o privilégio `INSERT` que Contas já deve ter em `agb_categoria`. Preserve os privilégios anteriores.
+3. Instale os arquivos de `privado/` na pasta privada e os de `publico/` na raiz web, conforme o manifesto. Preserve `config.php`, `ligacao.php` e `acesso.php`.
+4. Em homologação, publique em duas bancas da mesma região com a mesma categoria e unidade. Confira os cartões e acrescente uma terceira oferta para testar a troca. Edite uma oferta e confira a nova revisão. Exclua uma oferta e confira a feira e os pedidos já feitos.
+
+Para voltar à versão anterior, restaure os arquivos da cópia e preserve o banco com as novas tabelas. As exclusões continuam pausadas na versão anterior. Nessa versão, as categorias e os nomes definidos por revisão voltam a ser exibidos conforme o cadastro original do produto.
 
 ## Quando o formulário fica carregando
 

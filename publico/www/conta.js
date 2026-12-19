@@ -25,6 +25,7 @@ const mensagens = {
     codigo: 'Este link já foi usado ou venceu. Solicite outro.',
     chave: 'Não foi possível confirmar a chave. Tente novamente ou use sua senha.',
     campos: 'Confira os campos informados.',
+    categoriaUnidade: 'Escolha uma categoria com a mesma unidade do produto ou use outro nome na nova categoria.',
     senha: 'Escolha uma senha com 12 a 128 caracteres.',
     sessao: 'Sessão encerrada. Entre novamente.',
     csrf: 'A sessão mudou. Atualize a página para continuar.',

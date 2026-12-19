@@ -24,8 +24,8 @@ require_once __DIR__ . '/interface.php';
 <link rel="stylesheet" href="bancas.css">
 <script defer src="rede.js?v=1"></script>
 <script defer src="retorno.js?v=2"></script>
-<script src="bancas.js" defer></script>
-<script src="conta.js?v=3" defer></script>
+<script src="bancas.js?v=2" defer></script>
+<script src="conta.js?v=4" defer></script>
 </head>
 <body class="aplicacao">
 <?php cabecalhoAgrobanc('conta'); ?>

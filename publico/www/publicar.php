@@ -27,7 +27,7 @@ require_once __DIR__ . '/interface.php';
 <link rel="stylesheet" href="atendimento.css">
 <script defer src="rede.js?v=1"></script>
 <script defer src="retorno.js?v=2"></script>
-<script defer src="publicar.js?v=5"></script>
+<script defer src="publicar.js?v=6"></script>
 </head>
 <body class="aplicacao">
 <?php cabecalhoAgrobanc('publicar'); ?>
@@ -68,10 +68,12 @@ require_once __DIR__ . '/interface.php';
 <label>Retirada até (Brasília)
 <input name="fim" type="datetime-local" required></label>
 </div>
-<details>
-<summary>Categoria, descrição e opções de venda</summary>
-<label>Categoria
+<label>Categoria para comparação
 <select name="categoria"><option value="">Sugerir automaticamente</option></select></label>
+<label id="nova-categoria-publicacao" hidden>Nome da nova categoria
+<input name="novaCategoria" maxlength="80" disabled></label>
+<details>
+<summary>Descrição e opções de venda</summary>
 <label>Variedade ou tipo
 <input name="variedade" maxlength="80"></label>
 <label>Embalagem

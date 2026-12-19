@@ -62,6 +62,28 @@ trait Publicacao
         return $linha;
     }
 
+    private function categoriaDoFormulario(array $dados, string $unidade): ?array
+    {
+        if (($dados['novaCategoria'] ?? '') !== '') {
+            $nome = preg_replace('/\s+/u',' ',$this->campo($dados,'novaCategoria',80));
+            $this->decidirCatalogo('categoria');
+            try {
+                $this->sql('INSERT INTO agb_categoria (id,nome,unidade,exige_acucar) VALUES (UNHEX(?),?,?,0)',
+                    [bin2hex(random_bytes(16)), $nome, $unidade]);
+            } catch (PDOException $erro) {
+                if (($erro->errorInfo[1] ?? 0) !== 1062) throw $erro;
+            }
+            $categoria = $this->sql('SELECT HEX(id) AS id,exige_acucar,unidade FROM agb_categoria WHERE nome=? FOR SHARE',[$nome])->fetch();
+            $this->exigir($categoria && $categoria['unidade'] === $unidade,422,'categoriaUnidade');
+            return $categoria;
+        }
+        if (($dados['categoria'] ?? '') === '') return null;
+        $categoria = $this->sql('SELECT HEX(id) AS id,exige_acucar FROM agb_categoria WHERE id=UNHEX(?) AND unidade=?',
+            [$this->idCatalogo($dados,'categoria'),$unidade])->fetch();
+        $this->exigir((bool)$categoria,422,'categoriaUnidade');
+        return $categoria;
+    }
+
     private function produtoLivre(string $banca, array $dados): array
     {
         $nome = preg_replace('/\s+/u',' ',$this->campo($dados,'nomeProduto',120));
@@ -70,14 +92,11 @@ trait Publicacao
         $produto = $this->sql('SELECT HEX(id) FROM agb_produto WHERE nome=? AND unidade=?',[$nome,$unidade])->fetchColumn();
         $base = $produto ? $this->sql('SELECT HEX(c.id) AS id,c.exige_acucar FROM agb_produto_referencia r
             JOIN agb_categoria c ON c.id=r.categoria WHERE r.produto=UNHEX(?)',[$produto])->fetch() : false;
-        $selecionada = ($dados['categoria'] ?? '') !== '';
-        $anterior = $produto && !$selecionada ? $this->sql('SELECT HEX(c.id) AS id,c.exige_acucar,p.origem
+        $selecionada = $this->categoriaDoFormulario($dados, $unidade);
+        $anterior = $produto ? $this->sql('SELECT HEX(c.id) AS id,c.exige_acucar,p.origem
             FROM agb_classificacao_banca p JOIN agb_categoria c ON c.id=p.categoria
             WHERE p.banca=UNHEX(?) AND p.produto=UNHEX(?)',[$banca,$produto])->fetch() : false;
-        $categoria = $selecionada ? $this->sql('SELECT HEX(id) AS id,exige_acucar FROM agb_categoria
-            WHERE id=UNHEX(?) AND unidade=?',[$this->idCatalogo($dados,'categoria'),$unidade])->fetch()
-            : ($anterior ?: $base ?: $this->categoriaSugerida($nome,$unidade));
-        $this->exigir((bool)$categoria,422,'campos');
+        $categoria = $selecionada ?? ($anterior ?: $base ?: $this->categoriaSugerida($nome,$unidade));
         $this->decidirCatalogo('referencia');
         if (!$produto) {
             $produto = strtoupper(bin2hex(random_bytes(16)));
@@ -98,9 +117,10 @@ trait Publicacao
                 throw $erro;
             }
         }
-        $origem = $selecionada ? 'confirmada' : ($anterior['origem'] ?? 'sugerida');
-        $this->gravarClassificacao($banca,$produto,$categoria['id'],$origem);
-        return ['produto'=>$produto,'nome'=>$nome,'acucar'=>(bool)$categoria['exige_acucar']];
+        if (!$anterior) {
+            $this->gravarClassificacao($banca,$produto,$categoria['id'],$selecionada ? 'confirmada' : 'sugerida');
+        }
+        return ['produto'=>$produto,'categoria'=>$selecionada['id'] ?? null,'acucar'=>(bool)$categoria['exige_acucar']];
     }
 
     private function gravarClassificacao(string $banca, string $produto, string $categoria, string $origem): void
@@ -143,7 +163,7 @@ trait Publicacao
             'embalagem'=>($dados['embalagem'] ?? '') ?: 'Pacote',
             'compraDireta'=>($dados['compraDireta'] ?? '1'),
         ] + $dados;
-        $nova = $this->criarOferta($banca,$termos);
+        $nova = $this->criarOferta($banca,$termos,$produto['categoria']);
         $this->operarOferta('ofertaPublicar',$banca,['oferta'=>$nova['id'],'revisao'=>1]);
         return $nova + ['banca'=>$banca];
     }

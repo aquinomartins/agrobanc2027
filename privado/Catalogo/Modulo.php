@@ -16,7 +16,7 @@ trait Modulo
     use Ofertas, Publicacao;
 
     private const LOJA = ['bancaSolicitar', 'bancaPerfil', 'bancaPainel', 'foto', 'fotoVer', 'fotoExcluir', 'loteConferir', 'ofertaNova', 'ofertaRevisar',
-        'ofertaPublicar', 'ofertaPausar', 'estoque', 'dadosPublicacao', 'publicarProduto', 'classificarProduto'];
+        'ofertaPublicar', 'ofertaPausar', 'produtoEditar', 'produtoExcluir', 'estoque', 'dadosPublicacao', 'publicarProduto', 'classificarProduto'];
     private const MODERACAO = ['catalogoAdmin', 'regiao', 'regiaoEstado', 'categoria', 'referencia', 'bancaEstado'];
 
     private function idCatalogo(array $dados, string $chave): string
@@ -47,7 +47,8 @@ trait Modulo
             FROM agb_banca_perfil p JOIN agb_banca b ON p.banca=b.id JOIN agb_regiao r ON r.id=p.regiao
             WHERE p.banca=UNHEX(?)', [$banca])->fetch();
         $ofertas = $this->sql('SELECT HEX(o.id) AS id, HEX(l.id) AS lote, HEX(l.produto_id) AS produto,
-            l.conteudo, p.unidade, p.nome, s.saldo, s.comprometido, (vd.oferta IS NOT NULL) AS compraDireta, u.revisao, u.liberada, u.minimo, u.recado, r.preco_centavos AS preco,
+            l.conteudo, p.unidade, COALESCE(oc.nome,p.nome) AS nome, HEX(COALESCE(oc.categoria,cb.categoria,pr.categoria)) AS categoria,
+            s.saldo, s.comprometido, (vd.oferta IS NOT NULL) AS compraDireta, u.revisao, u.liberada, u.minimo, u.recado, r.preco_centavos AS preco,
             r.fim_utc AS limite, u.retirada_utc AS inicio, t.ate AS fim, t.ponto, t.variedade, t.embalagem, t.acucar,
             t.modalidade, HEX(t.capa) AS capa, HEX(t.foto) AS segunda
             FROM agb_oferta o JOIN agb_lote l ON l.id=o.lote_id JOIN agb_estoque s ON l.id=s.lote
@@ -55,7 +56,11 @@ trait Modulo
             JOIN agb_oferta_revisao r ON r.oferta_id=o.id AND r.revisao=u.revisao
             JOIN agb_oferta_termos t ON t.oferta=o.id AND t.revisao=u.revisao
             LEFT JOIN agb_venda_direta vd ON vd.oferta=t.oferta AND vd.revisao=t.revisao
-            WHERE o.banca_id=UNHEX(?) ORDER BY r.inicio_utc DESC, o.id LIMIT 100', [$banca])->fetchAll();
+            LEFT JOIN agb_oferta_catalogo oc ON oc.oferta=o.id AND oc.revisao=u.revisao
+            LEFT JOIN agb_classificacao_banca cb ON cb.produto=p.id AND cb.banca=o.banca_id
+            LEFT JOIN agb_produto_referencia pr ON pr.produto=p.id
+            WHERE o.banca_id=UNHEX(?) AND NOT EXISTS (SELECT 1 FROM agb_oferta_arquivada ar WHERE ar.oferta=o.id)
+            ORDER BY r.inicio_utc DESC, o.id LIMIT 100', [$banca])->fetchAll();
         $lotes = $this->sql('SELECT HEX(l.id) AS id,HEX(p.id) AS produto,p.nome,p.unidade,l.conteudo,
             HEX(COALESCE(cb.categoria,pr.categoria)) AS categoria, cb.origem AS classificacao, s.saldo, s.comprometido, HEX(e.id) AS ocorrencia, e.contado
             FROM agb_lote l JOIN agb_estoque s ON s.lote=l.id JOIN agb_produto p ON p.id=l.produto_id
@@ -140,7 +145,7 @@ trait Modulo
             'bancaPerfil' => $this->editarBanca($banca, $dados),
             'foto' => $this->salvarImagem($banca, $dados),
             'fotoExcluir' => $this->excluirImagem($banca, $dados),
-            'loteConferir', 'ofertaNova', 'ofertaRevisar', 'ofertaPublicar', 'ofertaPausar', 'estoque' => $this->operarOferta($acao, $banca, $dados),
+            'loteConferir', 'ofertaNova', 'ofertaRevisar', 'ofertaPublicar', 'ofertaPausar', 'produtoEditar', 'produtoExcluir', 'estoque' => $this->operarOferta($acao, $banca, $dados),
             default => $this->moderar($acao, $dados),
         };
         $this->sql('INSERT INTO agb_acao_catalogo VALUES (?, UNHEX(?), ?, ?)',

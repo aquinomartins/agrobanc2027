@@ -21,7 +21,7 @@ function urlPublicarMesmoProduto(array $oferta): string
 {
     return 'publicar.php?' . h(http_build_query([
         'produto' => $oferta['nome'], 'unidade' => $oferta['unidade'],
-        'variedade' => $oferta['variedade'], 'regiao' => $oferta['regiao'],
+        'variedade' => $oferta['variedade'], 'regiao' => $oferta['regiao'], 'categoria' => $oferta['categoria_id'] ?? '',
     ], '', '&', PHP_QUERY_RFC3986));
 }
 
@@ -103,7 +103,8 @@ function mostrarPar(array $grupo): void
     $itens = $grupo['itens'];
     $dupla = count($itens) === 2;
     $fixa = $grupo['fixa'] ?? null;
-    $titulo = h($itens[0]['nome']);
+    $nomes = array_unique(array_column($itens, 'nome'));
+    $titulo = h(count($nomes) > 1 ? $itens[0]['categoria'] : $itens[0]['nome']);
     $link = 'index.php?comparar=' . $grupo['id'];
     $dia = dataDaFeira($grupo['publicada']);
     $colunas = $dupla && !$fixa;
@@ -114,8 +115,8 @@ function mostrarPar(array $grupo): void
 <?php if (!$fixa): ?>
 <time class="dia-feira" datetime="<?= $dia->format('Y-m-d') ?>"><?= h(diaDaConversa($dia)) ?></time>
 <h2><?= $dupla ? '<a href="' . $link . '">' . $titulo . '</a>' : $titulo ?></h2><?php endif ?>
-<small class="produto-contexto"><?= h(implode(' · ',array_filter([$itens[0]['categoria'] ?? '',
-    $variedade === 'Padrão' ? '' : $variedade, $itens[0]['regiao']]))) ?></small>
+<small class="produto-contexto"><?= h(implode(' · ',array_filter([count($nomes) === 1 ? $itens[0]['categoria'] ?? '' : '',
+    count($nomes) === 1 && $variedade !== 'Padrão' ? $variedade : '', $itens[0]['regiao']]))) ?></small>
 <p class="estado-par" role="status"></p>
 <?php if ($colunas): mostrarRecado($itens[0], 0, $dia); ?>
 <div class="dupla-feira">
@@ -123,8 +124,8 @@ function mostrarPar(array $grupo): void
 <?php foreach ($itens as $i => $o): ?>
 <?php if (!$colunas) mostrarRecado($o, $i, $fixa ? null : $dia); ?>
 <article<?= !$fixa ? ' id="oferta-' . $o['id'] . '"' : '' ?> data-posicao="<?= $i + 1 ?>" data-oferta="<?= $o['id'] ?>" data-versao="<?= $o['revisao'] ?>" data-preco="<?= $o['preco'] ?>">
-<div class="miniatura"><img width="96" height="96" alt="<?= $titulo ?>" src="foto.php?uso=capa&amp;id=<?= $o['id'] ?>" loading="lazy"></div>
-<div class="dados"><strong><?= $titulo ?></strong><span><i aria-hidden="true"><?= inicialBanca($o) ?></i> <a data-banca-abrir href="loja.php?id=<?= $o['banca'] ?>"><?= h($o['vendedor']) ?></a></span>
+<div class="miniatura"><img width="96" height="96" alt="<?= h($o['nome']) ?>" src="foto.php?uso=capa&amp;id=<?= $o['id'] ?>" loading="lazy"></div>
+<div class="dados"><strong><?= h($o['nome']) ?></strong><span><i aria-hidden="true"><?= inicialBanca($o) ?></i> <a data-banca-abrir href="loja.php?id=<?= $o['banca'] ?>"><?= h($o['vendedor']) ?></a></span>
 <small class="composicao-oferta"><?= h(implode(' · ', array_filter([$o['embalagem'], composicao($o)]))) ?></small>
 <small class="retirada-oferta">Retirada · <?= retirada($o['retirada']) ?></small></div>
 <div class="preco"><?= dinheiro($o['preco']) ?><small><?= medida($o) ?></small></div>
@@ -137,7 +138,7 @@ function mostrarPar(array $grupo): void
 </div>
 <?php mostrarRecado($itens[1], 1, $dia); endif ?>
 <?php if ($dupla): mostrarAnalise($grupo, $fixa ? null : $link); ?>
-<?php else: ?><p class="nota">Uma banca disponível nesta busca. A comparação aparece quando outra banca anuncia o mesmo produto na região, com a mesma unidade e variedade.
+<?php else: ?><p class="nota">Uma banca disponível nesta busca. A comparação aparece com outra oferta da mesma categoria, região e unidade de medida, em outra banca.
 <a href="<?= urlPublicarMesmoProduto($itens[0]) ?>">Anunciar este produto</a></p><?php endif ?>
 </section>
 <?php
@@ -147,9 +148,9 @@ function mostrarDetalhe(array $par): void
 {
     $itens = $par['itens'];
 ?>
-<h1>Comparador de preços</h1><h2><?= h($itens[0]['nome']) ?></h2>
+<h1>Comparador de preços</h1><h2><?= h(count(array_unique(array_column($itens,'nome'))) > 1 ? $itens[0]['categoria'] : $itens[0]['nome']) ?></h2>
 <div class="comparador" data-detalhe="<?= $par['id'] ?>">
-<?php foreach ($itens as $o): ?><h3><i><?= inicialBanca($o) ?></i> <?= h($o['vendedor']) ?></h3><?php endforeach ?>
+<?php foreach ($itens as $o): ?><h3><i><?= inicialBanca($o) ?></i> <?= h($o['vendedor']) ?><small> · <?= h($o['nome']) ?></small></h3><?php endforeach ?>
 <?php foreach ($itens as $o): ?><div class="preco"><?= dinheiro($o['unitario']) ?><small>por <?= h($o['referencia']) ?></small></div><?php endforeach ?>
 <?php foreach ($itens as $o): ?><div class="miniatura"><img src="foto.php?uso=capa&amp;id=<?= $o['id'] ?>" alt="<?= h($o['nome'] . ' · ' . $o['vendedor']) ?>"></div><?php endforeach ?>
 <?php foreach ($itens as $i => $o): ?><p class="recado pos<?= $i ?>"><?= h($o['recado']) ?></p><?php endforeach ?>

@@ -101,7 +101,7 @@ trait Descoberta
             $ofertas = [];
             foreach ($base['ofertas'] as $antes) {
                 $o = $antes['id'];
-                if (isset($linhas[$o]) && self::fatos($linhas[$o], $antes['demanda'], 'retirada') === $antes) {
+                if (isset($linhas[$o]) && self::fatos($linhas[$o], $antes['demanda'], 'retirada', isset($antes['categoria_id'])) === $antes) {
                     $ofertas[] = $antes;
                 } elseif (in_array($o, $anteriores, true)) {
                     throw new Falha(409, 'atualizar', '');

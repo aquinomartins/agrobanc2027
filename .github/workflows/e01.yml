@@ -74,6 +74,7 @@ jobs:
             entrega/www/013_feira_direta.sql
             entrega/www/014_resultados_operacao.sql
             entrega/www/015_versoes_mecanismos.sql
+            entrega/www/016_gestao_ofertas.sql
             docs/MECANISMOS.md
             docs/OPERACAO.md
             docs/FEIRA-DIRETA.md

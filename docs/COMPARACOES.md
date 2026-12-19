@@ -5,12 +5,12 @@ A feira permite escolher a região manualmente, buscar pelo produto e combinar v
 ## Como o servidor escolhe
 
 1. O catálogo lê a revisão publicada e restringe a região, a situação da banca, a validade, o horário de retirada e a presença de foto.
-2. A D03 valida as restrições, a dimensão e o estoque para o tamanho da compra. Sem medida ou variedade declarada, a oferta fica fora do cálculo. “Sem açúcar” exige declaração expressa. As entradas de cada comparação compartilham região, produto, unidade e variedade normalizada. Embalagem e açúcar aparecem como atributos próprios.
+2. A D03 valida as restrições, a dimensão e o estoque para o tamanho da compra. Sem medida ou variedade declarada, a oferta fica fora do cálculo. “Sem açúcar” exige declaração expressa. As entradas de cada comparação compartilham região, categoria e unidade. Sem categoria, a feira usa o produto e a variedade normalizada. Embalagem e açúcar aparecem como atributos próprios.
 3. A D04 mantém o preço unitário como numerador e denominador inteiros. O custo de retirada usa pacotes inteiros e respeita a venda mínima. Em entrega que depende de cotação, mostra “frete a combinar” e devolve total nulo.
 4. A D05 seleciona bancas distintas. Uma republicação do mesmo lote só fornece uma candidata. Menor preço ordena pelo preço por unidade de referência. Recomendadas pode escolher como segunda oferta uma retirada mais cedo com adicional de até 5% ou priorizar sábado quando selecionado. A ordem de preços diferentes em Menor preço é estrita. O desempate usa a semente da sessão apenas quando preço, desembolso, horário e declaração de açúcar forem equivalentes.
 5. A diferença é calculada sobre o maior preço de referência e arredondada para exibição. Diferenças inferiores a um centavo aparecem como proximidade. Uma oferta vira opção avulsa sem percentual. O estado vazio mantém os filtros e oferece a opção de limpá-los.
 
-A lista usa seis famílias de produto e variedade por página. As restrições da D03 podem esvaziar uma página sem esgotar a próxima. A busca filtra regiões já ativas e usa a collation do produto para encontrar “açaí” ao digitar “acai”. Uma busca por variedade exige o texto declarado, normalizado em minúsculas e com espaços internos agrupados.
+A lista usa seis grupos por página, considerando categoria, região e unidade. As restrições da D03 podem esvaziar uma página sem esgotar a próxima. A busca filtra regiões já ativas e usa a collation do produto para encontrar “açaí” ao digitar “acai”. Uma busca por variedade exige o texto declarado, normalizado em minúsculas e com espaços internos agrupados.
 
 ## API na mesma origem
 

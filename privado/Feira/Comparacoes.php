@@ -22,7 +22,7 @@ final readonly class Comparacoes
         $this->catalogo = new Catalogo($db);
     }
 
-    private static function fatos(array $linha, int $demanda, string $modalidade): array
+    private static function fatos(array $linha, int $demanda, string $modalidade, bool $porCategoria = true): array
     {
         $fatos = Catalogo::fatos($linha, $demanda) + array_intersect_key($linha,
             array_flip(['regiao_id', 'acucar', 'modalidade', 'limite', 'lote']));
@@ -30,6 +30,9 @@ final readonly class Comparacoes
         $fatos['limite'] = (int)$fatos['limite'];
         $fatos['publicavel'] = true; // A consulta já verificou publicação, aprovação, região ativa e capa.
         $fatos['encargos'] = $modalidade === 'entrega' ? null : 0;
+        if ($porCategoria && $linha['categoria_id']) {
+            $fatos['categoria_id'] = $linha['categoria_id'];
+        }
         return $fatos;
     }
 
@@ -182,7 +185,7 @@ final readonly class Comparacoes
         foreach ($memoria['fatos']['ofertas'] as $anterior) {
             $o = $anterior['id'];
             if (in_array($o, $ordem, true) && (!isset($atuais[$o])
-                || self::fatos($atuais[$o], $anterior['demanda'], 'retirada') !== $anterior)) {
+                || self::fatos($atuais[$o], $anterior['demanda'], 'retirada', isset($anterior['categoria_id'])) !== $anterior)) {
                 throw new Falha(409, 'atualizar', 'As condições mudaram. Atualize para comparar.');
             }
         }
