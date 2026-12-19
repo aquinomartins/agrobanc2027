@@ -64,7 +64,7 @@ foreach ($grupos as $raiz => $lista) {
     $zip->close();
     $manifesto .= hash_file('sha256', "$destino/$nome") . "  $nome\n";
 }
-foreach (['001_fundacao', '002_revisoes', '003_publicacao', '004_contas', '005_catalogo', '006_comparacoes', '007_feira', '008_atendimento', '009_pedidos', '010_retiradas', '011_suporte', '012_avisos', '013_feira_direta', '014_resultados_operacao', '015_versoes_mecanismos'] as $nome) {
+foreach (['001_fundacao', '002_revisoes', '003_publicacao', '004_contas', '005_catalogo', '006_comparacoes', '007_feira', '008_atendimento', '009_pedidos', '010_retiradas', '011_suporte', '012_avisos', '013_feira_direta', '014_resultados_operacao', '015_versoes_mecanismos', '016_gestao_ofertas'] as $nome) {
     $arquivo = "banco/migracoes/$nome.sql";
     [$corpo, $registro] = explode("-- REGISTRO\n", file_get_contents($arquivo));
     if (!str_contains($registro, hash('sha256', $corpo)) || !copy($arquivo, "$destino/$nome.sql")) {

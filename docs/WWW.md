@@ -17,8 +17,8 @@ Após o merge, abra **Actions → Agrobanc E01 a E09**. Selecione a execução v
 
 Use uma base exclusiva do domínio principal. Não reutilize a base da sonda. Confirme a base na aba **Estrutura**. Faça a importação com o operador de migrações, um arquivo por vez em UTF-8. Pare na primeira falha.
 
-- Base nova e vazia — `001_fundacao.sql`, `002_revisoes.sql`, `003_publicacao.sql`, `004_contas.sql`, `005_catalogo.sql`, `006_comparacoes.sql`, `007_feira.sql`, `008_atendimento.sql`, `009_pedidos.sql`, `010_retiradas.sql`, `011_suporte.sql`, `012_avisos.sql`, `013_feira_direta.sql`, `014_resultados_operacao.sql` e `015_versoes_mecanismos.sql`, nessa ordem.
-- Base existente — confira os registros e as somas de `agb_migracao`, o esquema e os backups. Aplique em ordem somente as migrações faltantes. Se 001 a 014 já estiverem aplicadas e conferidas, importe só 015. Se houver divergência, não prossiga.
+- Base nova e vazia — `001_fundacao.sql`, `002_revisoes.sql`, `003_publicacao.sql`, `004_contas.sql`, `005_catalogo.sql`, `006_comparacoes.sql`, `007_feira.sql`, `008_atendimento.sql`, `009_pedidos.sql`, `010_retiradas.sql`, `011_suporte.sql`, `012_avisos.sql`, `013_feira_direta.sql`, `014_resultados_operacao.sql`, `015_versoes_mecanismos.sql` e `016_gestao_ofertas.sql`, nessa ordem.
+- Base existente — confira os registros e as somas de `agb_migracao`, o esquema e os backups. Aplique em ordem somente as migrações faltantes. Se 001 a 015 já estiverem aplicadas e conferidas, importe só 016. Se houver divergência, não prossiga.
 - Não importe scripts da sonda ou cargas fictícias. A versão 003 não libera ofertas existentes.
 
 ```sql

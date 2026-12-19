@@ -147,8 +147,11 @@ final class Precos
             }
             Exato::inteiro($o, 'retirada', 1);
             $precos = self::calcular($o);
-            $grupo ??= [$o['produto'], $o['unidade']];
-            if ($grupo !== [$o['produto'], $o['unidade']] || isset($vistos[$o['id']])) {
+            // Decisões anteriores continuam usando o produto gravado na memória.
+            $familia = isset($o['categoria_id']) ? ['categoria', $o['categoria_id']] : ['produto', $o['produto']];
+            $chave = [$familia, $o['unidade']];
+            $grupo ??= $chave;
+            if ($grupo !== $chave || isset($vistos[$o['id']])) {
                 throw new DomainException('Produtos incompatíveis ou oferta duplicada.');
             }
             $vistos[$o['id']] = true;

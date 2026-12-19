@@ -10,9 +10,11 @@ final readonly class Catalogo
     // A publicação fixa a revisão autorizada. Nenhuma versão futura, vencida ou sem saldo entra na feira.
     private const CONSULTA = <<<'SQL'
         SELECT HEX(o.id) AS id, HEX(b.id) AS banca, HEX(p.id) AS produto, b.nome AS vendedor,
-               p.nome, p.unidade, HEX(l.id) AS lote, r.inicio_utc AS publicada, l.conteudo, r.preco_centavos AS preco, u.revisao,
+               COALESCE(oc.nome,p.nome) AS nome, p.unidade, HEX(l.id) AS lote, r.inicio_utc AS publicada, l.conteudo, r.preco_centavos AS preco, u.revisao,
                HEX(z.id) AS regiao_id, z.nome AS regiao, HEX(cat.id) AS categoria_id, cat.nome AS categoria, t.variedade, t.embalagem, t.acucar, t.ponto, t.modalidade,
                LOWER(TRIM(REGEXP_REPLACE(t.variedade, '[[:space:]]+', ' '))) COLLATE utf8mb4_bin AS variedade_grupo,
+               COALESCE(CONCAT('c:',HEX(cat.id)), CONCAT('p:',HEX(p.id),':',
+                   LOWER(TRIM(REGEXP_REPLACE(t.variedade, '[[:space:]]+', ' '))))) COLLATE utf8mb4_bin AS grupo_comparacao,
                UNIX_TIMESTAMP(t.ate) AS ate, CAST(UNIX_TIMESTAMP(r.fim_utc) AS UNSIGNED) AS limite,
                UNIX_TIMESTAMP(u.retirada_utc) AS retirada, (s.saldo-s.comprometido) AS saldo, (vd.oferta IS NOT NULL) AS compra_direta,
                u.minimo, u.recado, HEX(t.capa) AS capa, HEX(t.foto) AS segunda
@@ -24,14 +26,16 @@ final readonly class Catalogo
         JOIN agb_banca b ON b.id=o.banca_id
         LEFT JOIN agb_produto_referencia pr ON pr.produto=p.id
         LEFT JOIN agb_classificacao_banca cb ON cb.produto=p.id AND cb.banca=b.id
-        LEFT JOIN agb_categoria cat ON cat.id=COALESCE(cb.categoria,pr.categoria)
+        LEFT JOIN agb_oferta_catalogo oc ON oc.oferta=o.id AND oc.revisao=u.revisao
+        LEFT JOIN agb_categoria cat ON cat.id=COALESCE(oc.categoria,cb.categoria,pr.categoria)
         JOIN agb_banca_perfil bp ON bp.banca=b.id
         JOIN agb_regiao z ON z.id=bp.regiao
         JOIN agb_oferta_termos t ON t.oferta=o.id AND t.revisao=u.revisao AND t.banca=b.id
         JOIN agb_estoque s ON s.lote=l.id
         LEFT JOIN agb_venda_direta vd ON vd.oferta=t.oferta AND vd.revisao=t.revisao
         WHERE bp.estado='habilitada' AND z.ativa=1 AND t.capa IS NOT NULL
-          AND u.liberada=1 AND u.retirada_utc>UTC_TIMESTAMP(6)
+          AND u.liberada=1 AND NOT EXISTS (SELECT 1 FROM agb_oferta_arquivada ar WHERE ar.oferta=o.id)
+          AND u.retirada_utc>UTC_TIMESTAMP(6)
           AND NOT EXISTS (SELECT 1 FROM agb_ocorrencia_estoque e WHERE e.lote=l.id AND e.ativa=1)
           AND r.inicio_utc<=UTC_TIMESTAMP(6) AND r.fim_utc>UTC_TIMESTAMP(6)
         SQL;
@@ -70,7 +74,7 @@ final readonly class Catalogo
     {
         $base = self::CONSULTA . self::DISPONIVEL;
         $q = $this->db->prepare("WITH ofertas AS ($base), escolhida AS (SELECT * FROM ofertas WHERE id=?)
-            SELECT a.* FROM ofertas a JOIN escolhida e USING(produto,regiao_id,variedade_grupo)
+            SELECT a.* FROM ofertas a JOIN escolhida e USING(grupo_comparacao,regiao_id,unidade)
             ORDER BY (a.id=e.id) DESC,a.preco,a.id LIMIT 1000");
         $q->execute([$oferta]);
         return $q->fetchAll(PDO::FETCH_ASSOC);
@@ -116,13 +120,13 @@ final readonly class Catalogo
     public function grupos(array $filtros): array
     {
         // Paginação por família, antes de calcular os pares. SQL limita o recorte e D03 decide dentro dele.
-        $sql = self::CONSULTA . " AND p.nome LIKE ? ESCAPE '!' AND (?='' OR z.id=UNHEX(?)) AND (?='' OR cat.id=UNHEX(?))";
+        $sql = self::CONSULTA . " AND COALESCE(oc.nome,p.nome) LIKE ? ESCAPE '!' AND (?='' OR z.id=UNHEX(?)) AND (?='' OR cat.id=UNHEX(?))";
         $consulta = "WITH aptas AS ($sql), paginas AS (
-            SELECT produto, regiao_id, nome, variedade_grupo FROM aptas
-            GROUP BY produto, regiao_id, nome, variedade_grupo
-            ORDER BY MAX(publicada) DESC, nome, produto, regiao_id, variedade_grupo LIMIT 7 OFFSET ?
-            ) SELECT a.* FROM aptas a JOIN paginas g USING(produto,regiao_id,variedade_grupo)
-            ORDER BY a.nome, a.produto, a.regiao_id, a.variedade_grupo, a.id LIMIT 1001";
+            SELECT grupo_comparacao, regiao_id, unidade, MAX(publicada) AS ultima FROM aptas
+            GROUP BY grupo_comparacao, regiao_id, unidade
+            ORDER BY ultima DESC, grupo_comparacao, regiao_id, unidade LIMIT 7 OFFSET ?
+            ) SELECT a.* FROM aptas a JOIN paginas g USING(grupo_comparacao,regiao_id,unidade)
+            ORDER BY g.ultima DESC, g.grupo_comparacao, g.regiao_id, g.unidade, a.id LIMIT 1001";
         $q = $this->db->prepare($consulta);
         $q->bindValue(1, '%' . strtr($filtros['q'], ['!' => '!!', '%' => '!%', '_' => '!_']) . '%');
         $q->bindValue(2, $filtros['regiao']);
@@ -137,7 +141,7 @@ final readonly class Catalogo
             if (++$total > 1000) {
                 throw new \OverflowException('Recorte de comparação amplo.');
             }
-            $grupos[$o['produto'] . $o['regiao_id'] . ':' . $o['variedade_grupo']][] = $o;
+            $grupos[$o['regiao_id'] . ':' . $o['unidade'] . ':' . $o['grupo_comparacao']][] = $o;
         }
         return $grupos;
     }
@@ -173,7 +177,7 @@ final readonly class Catalogo
         if (!$loja) {
             return null;
         }
-        $ofertas = $this->db->prepare(self::CONSULTA . self::DISPONIVEL . ' AND b.id=UNHEX(?) ORDER BY (o.id=UNHEX(?)) DESC,p.nome,o.id LIMIT 51');
+        $ofertas = $this->db->prepare(self::CONSULTA . self::DISPONIVEL . ' AND b.id=UNHEX(?) ORDER BY (o.id=UNHEX(?)) DESC,nome,o.id LIMIT 51');
         $ofertas->execute([$id,$selecionada]);
         return $loja + ['ofertas' => $ofertas->fetchAll(PDO::FETCH_ASSOC)];
     }

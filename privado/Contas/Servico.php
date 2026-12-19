@@ -89,7 +89,7 @@ final class Servico
             try {
                 return $this->executarAcao($acao,$dados);
             } catch (\PDOException $erro) {
-                if (!in_array($acao,['pedidoConfirmar','pedidoTransicao','casoAbrir','casoRegistrar','loteConferir','estoque','avisoLer','alertaSalvar','alertaEstado','regiaoPreferida','avisosProcessar','publicarProduto'],true) || $tentativa >= 1 || !in_array($erro->errorInfo[1] ?? 0, [1205,1213], true)) {
+                if (!in_array($acao,['pedidoConfirmar','pedidoTransicao','casoAbrir','casoRegistrar','loteConferir','estoque','avisoLer','alertaSalvar','alertaEstado','regiaoPreferida','avisosProcessar','publicarProduto','produtoEditar','produtoExcluir'],true) || $tentativa >= 1 || !in_array($erro->errorInfo[1] ?? 0, [1205,1213], true)) {
                     throw $erro;
                 }
                 usleep(random_int(15000,45000));

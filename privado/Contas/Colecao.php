@@ -17,10 +17,12 @@ trait Colecao
             return ['autenticada' => false];
         }
         $conta = $this->pessoa['id'];
-        $favoritos = $this->sql('SELECT HEX(f.oferta) id, HEX(b.id) banca, b.nome vendedor, p.nome, f.revisao
+        $favoritos = $this->sql('SELECT HEX(f.oferta) id, HEX(b.id) banca, b.nome vendedor, COALESCE(oc.nome,p.nome) AS nome, f.revisao
             FROM agb_favorito f JOIN agb_oferta o ON o.id=f.oferta JOIN agb_banca b ON b.id=o.banca_id
             JOIN agb_lote l ON l.id=o.lote_id JOIN agb_produto p ON p.id=l.produto_id
-            WHERE f.conta=? ORDER BY p.nome,b.nome,f.oferta', [$conta])->fetchAll();
+            JOIN agb_publicacao u ON u.oferta_id=o.id
+            LEFT JOIN agb_oferta_catalogo oc ON oc.oferta=o.id AND oc.revisao=u.revisao
+            WHERE f.conta=? ORDER BY nome,b.nome,f.oferta', [$conta])->fetchAll();
         $atuais = $favoritos ? (new Catalogo($this->db))->atuais(array_column($favoritos, 'id')) : [];
         foreach ($favoritos as &$favorito) {
             $favorito['disponivel'] = isset($atuais[$favorito['id']]);

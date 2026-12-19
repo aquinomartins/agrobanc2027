@@ -75,6 +75,10 @@ mudarCatalogo($reabertaDireta,'classificarProduto',$classificacaoDireta);
 $filtradaDireta = apiFeira($visitanteDireta,'?categoria='.$idOutrosDireta)['dados']['pares'];
 conferir(count($filtradaDireta)===1 && array_column($filtradaDireta[0]['itens'],'id')===[$anuncioDireta['id']],
     'classificação manual altera somente a categoria da própria banca');
+$separadasDireta = apiFeira($visitanteDireta,'?q=Alface+do+ensaio+direto')['dados']['pares'];
+conferir(count($separadasDireta)===2 && array_map(fn($par)=>count($par['itens']),$separadasDireta)===[1,1],
+    'categorias diferentes separam as ofertas mesmo com o mesmo nome');
+mudarCatalogo($reabertaDireta,'classificarProduto',['categoria'=>$idCategoriaDireta]+$classificacaoDireta);
 
 $outraLojaDireta = entrarAtendimento(['email'=>'terceira-direta@example.invalid','senha'=>chaveCatalogo()],'Terceira banca de ensaio');
 $alternativaDireta = contaHttp($outraLojaDireta,'publicarProduto',['preco'=>'9,90','conteudo'=>750]+$publicarDireta);
@@ -89,4 +93,34 @@ $canalDireta = contaHttp($compradorDireta,'conversaAbrir',['oferta'=>$anuncioDir
 conferir((bool)$canalDireta['id'],'comprador abre negociação da oferta publicada');
 $pedidoDireta = confirmarE072($compradorDireta,revisarE072($compradorDireta,$anuncioDireta['id']));
 conferir($pedidoDireta['termos']['banca']===$bancaDireta && $pedidoDireta['termos']['total']===590,'comprador fecha o pedido');
+
+$novosDados = ['nomeProduto'=>'Pera do ensaio de categoria','novaCategoria'=>'Peras para comparação','variedade'=>'Williams',
+    'chaveEnvio'=>chaveCatalogo()] + $publicarDireta;
+$peraDireta = contaHttp($reabertaDireta,'publicarProduto',$novosDados);
+$categoriaPera = array_column(contaHttp($reabertaDireta,'dadosPublicacao')['categorias'],'id','nome')['Peras para comparação'];
+$outraPera = contaHttp($lojaVizinhaDireta,'publicarProduto',['nomeProduto'=>'Pera selecionada','variedade'=>'Rocha','categoria'=>$categoriaPera,
+    'preco'=>'8,90','chaveEnvio'=>chaveCatalogo()] + $publicarDireta);
+$terceiraPera = contaHttp($outraLojaDireta,'publicarProduto',['nomeProduto'=>'Peras da estação','categoria'=>$categoriaPera,
+    'preco'=>'9,90','chaveEnvio'=>chaveCatalogo()] + $publicarDireta);
+$consultaPera = '?categoria='.$categoriaPera.'&ordem=preco';
+$paresPera = apiFeira($visitanteDireta,$consultaPera)['dados']['pares'];
+conferir(count($paresPera)===1 && array_column($paresPera[0]['itens'],'id')===[$peraDireta['id'],$outraPera['id']],
+    'categoria do formulário agrupa nomes e variedades diferentes');
+$trocaPera = apiFeira($visitanteDireta,'',200,intencaoTroca($paresPera[0],2))['dados'];
+conferir($trocaPera['resultado']==='trocada' && array_column($trocaPera['par']['itens'],'id')===[$peraDireta['id'],$terceiraPera['id']],
+    'troca entre produtos diferentes preserva a oferta mantida na categoria');
+$pedidoPera = confirmarE072($compradorDireta,revisarE072($compradorDireta,$peraDireta['id']));
+$editarPera = ['oferta'=>$peraDireta['id'],'revisao'=>1,'banca'=>$bancaDireta,'nomeProduto'=>'Pera renomeada',
+    'preco'=>'6,10','minimo'=>1,'variedade'=>'Williams','embalagem'=>'Pacote','acucar'=>'nao_aplicavel','compraDireta'=>'1'];
+$capaPera = $pdo->query("SELECT HEX(capa) FROM agb_oferta_termos WHERE oferta=UNHEX('{$peraDireta['id']}')")->fetchColumn();
+$editarPera += ['capa'=>$capaPera] + array_diff_key($publicarDireta,['chaveEnvio'=>true,'arquivo'=>true]);
+mudarCatalogo($compradorDireta,'produtoEditar',$editarPera,403);
+$edicaoPera = mudarCatalogo($reabertaDireta,'produtoEditar',$editarPera);
+conferir($edicaoPera['revisao']===2 && str_contains(paginaFeira($consultaPera),'Pera renomeada'), 'edição mantém a publicação ativa');
+mudarCatalogo($reabertaDireta,'produtoExcluir',['oferta'=>$peraDireta['id'],'banca'=>$bancaDireta,'revisao'=>1],409);
+mudarCatalogo($reabertaDireta,'produtoExcluir',['oferta'=>$peraDireta['id'],'banca'=>$bancaDireta,'revisao'=>2]);
+mudarCatalogo($reabertaDireta,'ofertaPublicar',['oferta'=>$peraDireta['id'],'banca'=>$bancaDireta,'revisao'=>2],404);
+conferir(array_column(apiFeira($visitanteDireta,$consultaPera)['dados']['pares'][0]['itens'],'id')===[$outraPera['id'],$terceiraPera['id']]
+    && $pdo->query("SELECT COUNT(*) FROM agb_pedido WHERE id=UNHEX('{$pedidoPera['pedido']}')")->fetchColumn()===1,
+    'exclusão retira a oferta e preserva o pedido existente');
 echo "OK · Feira direta HTTPS · cadastro conectado, retomada, saída, publicação própria, categorias, comparação, conversa e compra.\n";

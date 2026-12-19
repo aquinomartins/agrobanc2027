@@ -80,6 +80,9 @@ passoConta(<<<'JS'
     f.elements.nomeProduto.value='Ovos da feira direta';
     f.elements.preco.value='12,50';
     f.elements.conteudo.value='12';
+    f.elements.categoria.value='nova';
+    f.elements.categoria.dispatchEvent(new Event('change'));
+    f.elements.novaCategoria.value='Ovos cadastrados pelo vendedor';
     f.requestSubmit();
     JS);
 aguardar(fn()=>js("return window.enviosDeTeste.length===2 &&
@@ -116,4 +119,20 @@ js("const [a,b]=document.querySelectorAll('.dupla-feira article');
 aguardar(fn()=>js("const [a,b]=document.querySelectorAll('.dupla-feira article');
     return a.dataset.oferta===cartoesDaPublicacao[0] && b.dataset.oferta!==cartoesDaPublicacao[1] &&
         !!document.querySelector('.quadro-analise')"), 'troca das publicações novas mantém o outro cartão e a análise');
+abrirE06('conta.php');
+aguardar(fn()=>js("return [...document.querySelectorAll('#conteudo button')].some(b=>b.textContent==='Minha banca · Feira direta')"),
+    'entrada na banca própria');
+js("[...document.querySelectorAll('#conteudo button')].find(b=>b.textContent==='Minha banca · Feira direta').click()");
+aguardar(fn()=>js("return [...document.querySelectorAll('#conteudo details')].some(d=>d.querySelector('summary')?.textContent.startsWith('Ovos da feira direta ·'))"),
+    'produto novo aparece no painel da banca');
+js("const d=[...document.querySelectorAll('#conteudo details')].find(d=>d.querySelector('summary')?.textContent.startsWith('Ovos da feira direta ·'));
+    d.open=true; [...d.querySelectorAll('button')].find(b=>b.textContent==='Editar produto').click();
+    const f=d.querySelector('form'); f.elements.nomeProduto.value='Ovos editados no celular'; f.requestSubmit()");
+aguardar(fn()=>js("return [...document.querySelectorAll('#conteudo summary')].some(s=>s.textContent.startsWith('Ovos editados no celular ·'))"),
+    'vendedor salva o nome no painel');
+js("window.confirm=()=>true; const d=[...document.querySelectorAll('#conteudo details')].find(d=>d.querySelector('summary')?.textContent.startsWith('Ovos editados no celular ·'));
+    [...d.querySelectorAll('button')].find(b=>b.textContent==='Excluir produto').click()");
+aguardar(fn()=>js("return document.querySelector('#aviso').textContent==='Produto excluído da feira.' &&
+    ![...document.querySelectorAll('#conteudo summary')].some(s=>s.textContent.startsWith('Ovos editados no celular ·'))"),
+    'vendedor exclui o produto pelo painel');
 echo "OK · Feira direta Chromium · câmera, retorno do login, retomada sem login, publicação e compra no celular.\n";
