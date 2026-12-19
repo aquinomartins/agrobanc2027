@@ -224,6 +224,28 @@ h4 { margin: 4px 0; font-size: 1rem }
 .aplicacao .loja-oferta:target { scroll-margin-block: 6rem 4.75rem; }
 .aplicacao :is(#estado-feira,#estado-atendimento,#estado-publicacao) { scroll-margin-block: 8rem 5rem; }
 .pagina-feira :is(#favoritos, #estado-feira, .estado-par, .filtros :is(input, select)) { scroll-margin-block: 9rem 5rem; }
+.pagina-feira article[data-oferta]:target { scroll-margin-block-start: 9rem; }
+.aviso-favorito {
+    position: fixed;
+    z-index: 6;
+    inset-inline: 0;
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    width: min(420px, 94%);
+    margin-inline: auto;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    color: var(--verde);
+    background: #f0f7f2;
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+    box-shadow: 0 3px 16px #0002;
+}
+.aviso-favorito span { flex: 1 1 9rem; }
+.aviso-favorito button { background: transparent; color: var(--verde); padding-inline: 8px; }
+[data-salvar][aria-busy=true] { opacity: .65; cursor: wait; }
 .pagina-feira .busca-fixa { width: min(720px, 93%); margin: 0 auto 10px; padding: 0 .65rem 0 .25rem; gap: .3rem; }
 .pagina-feira .busca { margin-top: 0; }
 .pagina-feira .grade-feira article { margin-inline: clamp(9px, 2.8vw, 22px); }

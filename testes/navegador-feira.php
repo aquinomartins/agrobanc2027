@@ -83,9 +83,15 @@ try {
     aguardar(fn() => js("return !document.querySelector('.menu').open && document.querySelector('#favoritos').open &&
         document.querySelector('#favoritos').getBoundingClientRect().top>=document.querySelector('.topo-feira').getBoundingClientRect().bottom &&
         !!document.querySelector('[data-colecao] a[href*=conta]')"), 'favoritos visíveis para visitante');
-    js("document.querySelector('#favoritos summary').click(); document.querySelector('[data-salvar]').click()");
-    aguardar(fn() => js("const a=document.querySelector('#estado-feira a'); return !!a && document.activeElement===a &&
-        a.getBoundingClientRect().top>=document.querySelector('.topo-feira').getBoundingClientRect().bottom"), 'entrada para salvar oferta aparece acima da lista');
+    js("document.querySelector('#favoritos summary').click();
+        const botao=document.querySelector('article [data-salvar]');
+        botao.scrollIntoView({block:'center'}); window.posicaoFavorito=scrollY;
+        window.ofertaFavorito=botao.dataset.salvar");
+    clicarFeira('article [data-salvar]');
+    aguardar(fn() => js("const a=document.querySelector('.aviso-favorito a');
+        return a===document.activeElement && !!a && Math.abs(scrollY-posicaoFavorito)<2 &&
+            new URL(a.href).searchParams.get('retorno').endsWith('#oferta-'+ofertaFavorito)"),
+        'entrada para salvar mantém a rolagem e retorna à oferta');
     conferir(js("const menu=document.querySelector('.menu'); menu.querySelector('summary').click();
         document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
         return !menu.open && document.activeElement===menu.querySelector('summary')"), 'menu fecha com Escape');

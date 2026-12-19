@@ -66,9 +66,9 @@ require_once __DIR__ . '/interface.php';
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#07543f">
 <title><?= isset($detalhe) ? 'Comparador de preços' : 'Feira de ofertas' ?> · Agrobanc</title>
-<link rel="stylesheet" href="feira.css?v=11">
+<link rel="stylesheet" href="feira.css?v=12">
 <script defer src="rede.js?v=1"></script>
-<script defer src="pessoal.js?v=3"></script>
+<script defer src="pessoal.js?v=4"></script>
 <script defer src="retorno.js?v=2"></script>
 <script defer src="feira.js?v=7"></script>
 </head>
