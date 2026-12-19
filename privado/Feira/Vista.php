@@ -17,6 +17,14 @@ function composicao(array $o): string
         'nao_informado' => 'Açúcar não informado'][$o['acucar']] ?? '';
 }
 
+function urlPublicarMesmoProduto(array $oferta): string
+{
+    return 'publicar.php?' . h(http_build_query([
+        'produto' => $oferta['nome'], 'unidade' => $oferta['unidade'],
+        'variedade' => $oferta['variedade'], 'regiao' => $oferta['regiao'],
+    ], '', '&', PHP_QUERY_RFC3986));
+}
+
 function mostrarAnalise(array $grupo, ?string $link = null): void
 {
     $itens = $grupo['itens'];
@@ -99,13 +107,15 @@ function mostrarPar(array $grupo): void
     $link = 'index.php?comparar=' . $grupo['id'];
     $dia = dataDaFeira($grupo['publicada']);
     $colunas = $dupla && !$fixa;
+    $variedade = $itens[0]['variedade'];
 ?>
 <section class="produto<?= $fixa && $dupla ? ' comparacao-oferta' : '' ?>" data-publicada="<?= h($grupo['publicada']) ?>" data-par="<?= $grupo['id'] ?>" data-contexto="<?= $grupo['contexto'] ?>"
  data-revisao="<?= $grupo['revisao'] ?>" data-token="<?= $grupo['token'] ?>">
 <?php if (!$fixa): ?>
 <time class="dia-feira" datetime="<?= $dia->format('Y-m-d') ?>"><?= h(diaDaConversa($dia)) ?></time>
 <h2><?= $dupla ? '<a href="' . $link . '">' . $titulo . '</a>' : $titulo ?></h2><?php endif ?>
-<small class="produto-contexto"><?= h(implode(' · ',array_filter([$itens[0]['categoria'] ?? '',$itens[0]['regiao']]))) ?></small>
+<small class="produto-contexto"><?= h(implode(' · ',array_filter([$itens[0]['categoria'] ?? '',
+    $variedade === 'Padrão' ? '' : $variedade, $itens[0]['regiao']]))) ?></small>
 <p class="estado-par" role="status"></p>
 <?php if ($colunas): mostrarRecado($itens[0], 0, $dia); ?>
 <div class="dupla-feira">
@@ -127,7 +137,8 @@ function mostrarPar(array $grupo): void
 </div>
 <?php mostrarRecado($itens[1], 1, $dia); endif ?>
 <?php if ($dupla): mostrarAnalise($grupo, $fixa ? null : $link); ?>
-<?php else: ?><p class="nota">Uma banca disponível para este produto.</p><?php endif ?>
+<?php else: ?><p class="nota">Uma banca disponível nesta busca. A comparação aparece quando outra banca anuncia o mesmo produto na região, com a mesma unidade e variedade.
+<a href="<?= urlPublicarMesmoProduto($itens[0]) ?>">Anunciar este produto</a></p><?php endif ?>
 </section>
 <?php
 }
