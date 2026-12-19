@@ -9,6 +9,23 @@ function clicarFeira(string $seletor): void
     driver("$sessao/element/$id/click", (object)[]);
 }
 
+function tocarOferta(string $seletor): string
+{
+    global $sessao;
+    js("document.querySelector(arguments[0]).scrollIntoView({block:'center',inline:'nearest'})", [$seletor]);
+    $alvo = js("const link=document.querySelector(arguments[0]), r=link.getBoundingClientRect();
+        const x=Math.round(r.left+r.width/2), y=Math.round(r.top+r.height/2);
+        return {x,y, livre:link.contains(document.elementFromPoint(x,y)), altura:r.height,
+            oferta:link.closest('article').dataset.oferta};", [$seletor]);
+    conferir($alvo['livre'] && $alvo['altura'] >= 44, 'alvo do toque visível e desobstruído');
+    $ponto = ['x'=>$alvo['x'], 'y'=>$alvo['y']];
+    foreach (['touchStart'=>[$ponto], 'touchEnd'=>[]] as $tipo => $pontos) {
+        driver("$sessao/goog/cdp/execute", ['cmd'=>'Input.dispatchTouchEvent',
+            'params'=>['type'=>$tipo,'touchPoints'=>$pontos]]);
+    }
+    return $alvo['oferta'];
+}
+
 foreach ([320,360,390,637,768,1024,1440] as $largura) {
     driver("$sessao/goog/cdp/execute", ['cmd' => 'Emulation.setDeviceMetricsOverride',
         'params' => ['width' => $largura, 'height' => 840, 'deviceScaleFactor' => 1, 'mobile' => $largura < 700]]);
@@ -78,12 +95,24 @@ try {
 } finally {
     configEnsaio('Contas', $cfgConta);
 }
-driver("$sessao/url", ['url' => "$origem/feira/index.php"]);
-js("const normal=window.fetch; window.fetch=(url,opts)=>typeof url==='string' && url.startsWith('feira.php?id=')
-    ? new Promise(()=>{}) : normal(url,opts); document.querySelector('[data-abrir]').scrollIntoView({block:'center'})");
-clicarFeira('[data-abrir]');
-aguardar(fn() => js("return location.pathname.endsWith('/loja.php') && !!document.querySelector('.loja-oferta:target') &&
-    new URL(location.href).searchParams.has('par')"), 'Ver oferta chega à página sem depender de uma consulta prévia');
+driver("$sessao/goog/cdp/execute", ['cmd'=>'Emulation.setTouchEmulationEnabled', 'params'=>['enabled'=>true]]);
+try {
+    foreach ([320,390] as $largura) {
+        driver("$sessao/goog/cdp/execute", ['cmd'=>'Emulation.setDeviceMetricsOverride',
+            'params'=>['width'=>$largura,'height'=>844,'deviceScaleFactor'=>1,'mobile'=>true]]);
+        foreach ([1,2] as $lado) {
+            driver("$sessao/url", ['url' => "$origem/feira/index.php"]);
+            js("const normal=window.fetch; window.fetch=(url,opts)=>typeof url==='string' && url.startsWith('feira.php?id=')
+                ? new Promise(()=>{}) : normal(url,opts)");
+            $ofertaTocada = tocarOferta("article[data-posicao=\"$lado\"] [data-abrir]");
+            aguardar(fn() => js("return location.pathname.endsWith('/loja.php') &&
+                document.querySelector('.loja-oferta:target')?.id==='oferta-'+arguments[0] &&
+                new URL(location.href).searchParams.has('par')", [$ofertaTocada]), "toque abre a oferta $lado a $largura px");
+        }
+    }
+} finally {
+    driver("$sessao/goog/cdp/execute", ['cmd'=>'Emulation.setTouchEmulationEnabled', 'params'=>['enabled'=>false]]);
+}
 foreach (['loja', 'conta', 'atendimento', 'publicar', 'pedido', 'suporte', 'avisos', 'mecanismos'] as $pagina) {
     if ($pagina !== 'loja') driver("$sessao/url", ['url' => "$origem/feira/$pagina.php"]);
     conferir(js("window.scrollTo(0,document.documentElement.scrollHeight);
