@@ -75,6 +75,10 @@ mudarCatalogo($reabertaDireta,'classificarProduto',$classificacaoDireta);
 $filtradaDireta = apiFeira($visitanteDireta,'?categoria='.$idOutrosDireta)['dados']['pares'];
 conferir(count($filtradaDireta)===1 && array_column($filtradaDireta[0]['itens'],'id')===[$anuncioDireta['id']],
     'classificação manual altera somente a categoria da própria banca');
+$separadasDireta = apiFeira($visitanteDireta,'?q=Alface+do+ensaio+direto')['dados']['pares'];
+conferir(count($separadasDireta)===2 && array_map(fn($par)=>count($par['itens']),$separadasDireta)===[1,1],
+    'categorias diferentes separam as ofertas mesmo com o mesmo nome');
+mudarCatalogo($reabertaDireta,'classificarProduto',['categoria'=>$idCategoriaDireta]+$classificacaoDireta);
 
 $outraLojaDireta = entrarAtendimento(['email'=>'terceira-direta@example.invalid','senha'=>chaveCatalogo()],'Terceira banca de ensaio');
 $alternativaDireta = contaHttp($outraLojaDireta,'publicarProduto',['preco'=>'9,90','conteudo'=>750]+$publicarDireta);
