@@ -1,6 +1,7 @@
 'use strict';
 const tela = document.querySelector('#conteudo');
 const aviso = document.querySelector('#aviso');
+const repetirConta = document.querySelector('#repetir-conta');
 const mensagens = {
     janelaAmpla: 'Reduza o período da consulta.',
     loteBloqueado: 'Este lote está em conferência física.',
@@ -31,7 +32,7 @@ let csrf = '';
 let ocupado = false;
 let conta = {};
 const link = /^#(confirmar|redefinir)\/([0-9a-f]{64})$/.exec(location.hash);
-if (location.hash) history.replaceState(null, '', location.pathname);
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
 
 function elemento(tag, texto, classe) {
     const el = document.createElement(tag);
@@ -45,19 +46,13 @@ function informar(texto, erro = false) {
     if (texto) aviso.focus();
 }
 async function api(acao, dados = {}) {
-    const resposta = await fetch(acao === 'foto' ? 'acesso.php?foto=1' : 'acesso.php', acao === 'estado' ? {cache: 'no-store'} : {
+    const {resposta, json} = await jsonAgrobanc(acao === 'foto' ? 'acesso.php?foto=1' : 'acesso.php', acao === 'estado' ? {cache: 'no-store'} : {
         method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
         body: JSON.stringify({...dados, acao})
-    });
-    const r = await resposta.json();
-    if (r.csrf) csrf = r.csrf;
-    if (!resposta.ok) {
-        const e = new Error();
-        e.codigo = r.erro;
-        e.ref = r.ref;
-        throw e;
-    }
-    return r.dados;
+    }, acao === 'foto' ? 20000 : 12000);
+    if (json?.csrf) csrf = json.csrf;
+    if (!resposta.ok || !json?.dados) throw erroAgrobanc(resposta,json);
+    return json.dados;
 }
 async function executar(fn) {
     if (ocupado) return;
@@ -75,7 +70,7 @@ async function executar(fn) {
         if (e.name === 'NotAllowedError' || e.name === 'AbortError') {
             informar('A operação foi cancelada ou expirou. Você pode tentar novamente.', true);
         } else {
-            informar(mensagens[e.codigo] || ('Não foi possível concluir. Tente novamente. ' + (e.ref || '')), true);
+            informar(mensagens[e.codigo] || avisoRedeAgrobanc(e) || 'Não foi possível concluir. Tente novamente.', true);
         }
     } finally {
         botoes.forEach(b => b.disabled = false);
@@ -264,14 +259,8 @@ async function atualizar(inicial = false) {
         return;
     }
     if (!conta.nome) return entrada();
-    if (new URLSearchParams(location.search).get('voltar') === 'feira') {
-        const destino = new URL(sessionStorage.getItem('agrobanc-retorno') || 'index.php', location.href);
-        sessionStorage.removeItem('agrobanc-retorno');
-        if (destino.origin === location.origin && ['index.php','loja.php','atendimento.php','pedido.php','suporte.php','publicar.php','avisos.php',''].includes(destino.pathname.split('/').pop())) {
-            location.replace(destino.href);
-            return;
-        }
-    }
+    const destino = retornoContaAgrobanc.destino();
+    if (destino) { location.replace(destino); return; }
     abrir(conta.nome);
     const icone = elemento('span',conta.nome.trim().slice(0,1).toLocaleUpperCase('pt-BR'),'avatar-conta');
     icone.setAttribute('aria-hidden','true');
@@ -341,5 +330,18 @@ async function atualizar(inicial = false) {
     dados.append(f);
     for (const r of conta.direitos) item(dados, r.tipo + ' · ' + r.id + ' · ' + (r.resposta || 'Em análise'));
 }
-executar(() => atualizar(true));
+function iniciarConta() {
+    repetirConta.hidden = true;
+    executar(async () => {
+        try {
+            await atualizar(true);
+        } catch (erro) {
+            if (!conta.nome) abrir('Minha conta');
+            repetirConta.hidden = false;
+            throw erro;
+        }
+    });
+}
+repetirConta.addEventListener('click', evento => { evento.preventDefault(); iniciarConta(); });
+iniciarConta();
 window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });

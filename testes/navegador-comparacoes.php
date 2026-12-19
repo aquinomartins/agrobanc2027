@@ -25,8 +25,10 @@ driver("$sessao/url", ['url' => "$origem/feira/index.php?q=acai&ordem=preco"]);
 $pdo->exec('UPDATE agb_publicacao SET liberada=0 WHERE oferta_id=@o');
 try {
     js("document.querySelector('article [data-abrir]').click()");
-    aguardar(fn() => js("return document.querySelector('.estado-par').textContent.includes('mudaram')"), 'tela antiga detectada');
-    conferir(js("return document.querySelector('aside').hidden"), 'fechar termos vencidos');
+    aguardar(fn() => js("return location.pathname.endsWith('/loja.php') &&
+        [...document.querySelectorAll('p[role=status]')].some(a=>a.textContent.includes('mudaram'))"), 'comparação vencida detectada no destino');
+    conferir(js("const cotacao=document.querySelector('a[href*=cotacao]');
+        return !!cotacao && !new URL(cotacao.href).searchParams.has('par')"), 'compra usa as condições vigentes');
 } finally {
     $pdo->exec('UPDATE agb_publicacao SET liberada=1 WHERE oferta_id=@o');
 }

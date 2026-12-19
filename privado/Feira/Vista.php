@@ -145,7 +145,7 @@ function mostrarDetalhe(array $par): void
 <?php foreach ($itens as $o): ?><p><?= dinheiro($o['preco']) ?> · <?= medida($o) ?><br><?= h($o['embalagem'] . ' ' . composicao($o)) ?></p><?php endforeach ?>
 <?php foreach ($itens as $o): ?><p>Total de <?= dinheiro($o['total']) ?> por <?= $o['pacotes'] ?> pacote(s). Mínimo de <?= $o['minimo'] ?>.</p><?php endforeach ?>
 <?php foreach ($itens as $o): ?><p>Retirada · <?= retirada($o['retirada']) ?><br><?= h($o['ponto']) ?></p><?php endforeach ?>
-<?php foreach ($itens as $i => $o): ?><a class="cta" href="<?= urlOferta($o, $par['id']) ?>" data-detalhe-pos="<?= $i+1 ?>">Ver oferta</a><?php endforeach ?>
+<?php foreach ($itens as $o): ?><a class="cta" href="<?= urlOferta($o, $par['id']) ?>">Ver oferta</a><?php endforeach ?>
 </div>
 <?php if ($par['analise']) mostrarAnalise($par);
 }

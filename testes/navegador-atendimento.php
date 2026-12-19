@@ -4,6 +4,11 @@ declare(strict_types=1);
 configEnsaio('Feira', ['dominio'=>$cfgDemoConta['dominio']] + $cfgDemoFeira);
 configEnsaio('Contas',$cfgDemoConta);
 $pdo->exec('USE ensaio_ficticio');
+$semArmazenamento = cdpConta('Page.addScriptToEvaluateOnNewDocument', ['source'=> <<<'JS'
+    for (const chave of ['sessionStorage','localStorage']) {
+        Object.defineProperty(window,chave,{get(){throw new DOMException('bloqueado','SecurityError')}});
+    }
+    JS])['identifier'];
 try {
     foreach ([320,768,1440] as $largura) {
         cdpConta('Emulation.setDeviceMetricsOverride', ['width'=>$largura,'height'=>840,'deviceScaleFactor'=>1,'mobile'=>$largura < 700]);
@@ -49,6 +54,7 @@ try {
         'conversa em 320 px com fonte ampliada');
     echo "OK · E07.1 Chromium · cotação responsiva, anúncio, retorno de login, conversa do comprador e resposta da banca.\n";
 } finally {
+    cdpConta('Page.removeScriptToEvaluateOnNewDocument',['identifier'=>$semArmazenamento]);
     configEnsaio('Feira',$leitura);
     configEnsaio('Contas',$cfgConta);
     $pdo->exec('USE ensaio');

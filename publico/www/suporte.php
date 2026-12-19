@@ -14,6 +14,7 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) {
     http_response_code(405);
     exit;
 }
+require_once __DIR__ . '/interface.php';
 ?>
 <!doctype html>
 <html lang="pt-BR">
@@ -21,12 +22,14 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atendimento de pedidos · Agrobanc</title>
-<link rel="stylesheet" href="feira.css">
+<link rel="stylesheet" href="feira.css?v=9">
 <link rel="stylesheet" href="atendimento.css">
-<script defer src="suporte.js"></script>
+<script defer src="rede.js?v=1"></script>
+<script defer src="retorno.js?v=2"></script>
+<script defer src="suporte.js?v=2"></script>
 </head>
-<body>
-<header><div class="linha"><a class="marca" href="index.php">Agrobanc</a><a href="conta.php">Minha conta</a></div></header>
+<body class="aplicacao">
+<?php cabecalhoAgrobanc('suporte'); ?>
 <main>
 <h1 id="titulo-suporte">Atendimento de pedidos</h1>
 <p id="estado-atendimento" role="status">Consultando…</p>
@@ -34,5 +37,6 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) {
 <section id="suporte"></section>
 <noscript><p>Ative JavaScript para consultar os protocolos.</p></noscript>
 </main>
+<?php rodapeAgrobanc('suporte'); ?>
 </body>
 </html>

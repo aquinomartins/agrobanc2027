@@ -80,7 +80,15 @@ try {
 }
 driver("$sessao/url", ['url' => "$origem/feira/index.php"]);
 js("const normal=window.fetch; window.fetch=(url,opts)=>typeof url==='string' && url.startsWith('feira.php?id=')
-    ? Promise.reject(new Error('sem prévia')) : normal(url,opts); document.querySelector('[data-abrir]').click()");
+    ? new Promise(()=>{}) : normal(url,opts); document.querySelector('[data-abrir]').scrollIntoView({block:'center'})");
+clicarFeira('[data-abrir]');
 aguardar(fn() => js("return location.pathname.endsWith('/loja.php') && !!document.querySelector('.loja-oferta:target') &&
-    !new URL(location.href).searchParams.has('par')"), 'Ver oferta chega à página mesmo se a consulta prévia falhar');
+    new URL(location.href).searchParams.has('par')"), 'Ver oferta chega à página sem depender de uma consulta prévia');
+foreach (['loja', 'conta', 'atendimento', 'publicar', 'pedido', 'suporte', 'avisos', 'mecanismos'] as $pagina) {
+    if ($pagina !== 'loja') driver("$sessao/url", ['url' => "$origem/feira/$pagina.php"]);
+    conferir(js("window.scrollTo(0,document.documentElement.scrollHeight);
+        return document.querySelector('.topo-feira').getBoundingClientRect().top===0 &&
+            document.querySelector('.barra-paginas').getBoundingClientRect().bottom===innerHeight &&
+            document.documentElement.scrollWidth<=innerWidth"), "cabeçalho e rodapé de $pagina no celular");
+}
 echo "OK · Controles da feira no Chromium · filtros rápidos e aplicação, métrica, favoritos, menu e oferta.\n";

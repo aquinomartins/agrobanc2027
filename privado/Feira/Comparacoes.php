@@ -195,6 +195,21 @@ final readonly class Comparacoes
         if ($posicao < 1 || $posicao > count($par['itens']) || !in_array($evento, ['visivel', 'abrir'], true)) {
             throw new Falha(400, 'evento', 'Evento inválido.');
         }
+        $this->gravarExposicao($id, $posicao, $evento);
+    }
+
+    public function registrarAbertura(string $id, string $sessao, string $oferta): void
+    {
+        $par = $this->consultar($id, $sessao);
+        $posicao = array_search($oferta, array_column($par['itens'], 'id'), true);
+        if ($posicao === false) {
+            throw new Falha(404, 'ausente', 'Oferta fora da comparação.');
+        }
+        $this->gravarExposicao($id, $posicao + 1, 'abrir');
+    }
+
+    private function gravarExposicao(string $id, int $posicao, string $evento): void
+    {
         try {
             $q = $this->db->prepare('INSERT INTO agb_exposicao (comparacao,posicao,evento) VALUES (UNHEX(?),?,?)');
             $q->execute([$id, $posicao, $evento]);

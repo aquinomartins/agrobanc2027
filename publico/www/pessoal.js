@@ -1,15 +1,19 @@
 'use strict';
 
 const pessoal = (() => {
-    if (sessionStorage.getItem('agrobanc-destino') === location.href) {
-        history.replaceState({...history.state, veioDaFeira:true}, '');
-        sessionStorage.removeItem('agrobanc-destino');
-    }
+    let preferencia = 'unitario';
+    try { preferencia = localStorage.getItem('agrobanc-estatistica') || preferencia; } catch { /* Preferência nesta tela. */ }
+    try {
+        if (sessionStorage.getItem('agrobanc-destino') === location.href) {
+            history.replaceState({...history.state, veioDaFeira:true}, '');
+            sessionStorage.removeItem('agrobanc-destino');
+        }
+    } catch { /* Os links e favoritos continuam disponíveis. */ }
     let colecao = null;
     let csrf = '';
-    let versao = 0;
+    let consulta;
     let gravando = false;
-    let falhaColecao = false;
+    let falhaColecao;
     function aviso(texto, visivel = false) {
         const estado = document.querySelector('#estado-feira');
         estado.textContent = texto;
@@ -34,12 +38,12 @@ const pessoal = (() => {
             if (salvar) b.setAttribute('aria-label', (marcado ? 'Remover dos favoritos' : 'Salvar oferta') +
                 (b.closest('article')?.querySelector('.dados span') ? ' · ' + b.closest('article').querySelector('.dados span').textContent.trim() : ''));
         }
-        metrica(colecao?.estatistica || localStorage.getItem('agrobanc-estatistica') || 'unitario');
+        metrica(colecao?.estatistica || preferencia);
         const area = document.querySelector('[data-colecao]');
         if (!area) return;
         area.replaceChildren();
         if (colecao === null) {
-            area.textContent = falhaColecao ? 'Favoritos indisponíveis. ' : 'Carregando favoritos…';
+            area.textContent = falhaColecao ? (avisoRedeAgrobanc(falhaColecao) || 'Favoritos indisponíveis.') + ' ' : 'Carregando favoritos…';
             if (falhaColecao) {
                 const tentar = document.createElement('button');
                 tentar.type = 'button';
@@ -72,9 +76,8 @@ const pessoal = (() => {
     }
     function entrar() {
         const link = document.createElement('a');
-        link.href = 'conta.php?voltar=feira';
+        link.href = retornoContaAgrobanc.entrada();
         link.textContent = 'Entrar para acessar meus favoritos e bancas';
-        link.addEventListener('click', () => sessionStorage.setItem('agrobanc-retorno', location.href));
         return link;
     }
     function pedirEntrada() {
@@ -84,52 +87,54 @@ const pessoal = (() => {
         link.focus({preventScroll:true});
         estado.scrollIntoView({block:'nearest'});
     }
-    async function carregar() {
-        const minha = ++versao;
-        falhaColecao = false;
+    async function consultarColecao() {
         try {
-            const r = await fetch('acesso.php?feira=1', {cache:'no-store'});
-            if (!r.ok) throw Error();
-            const dados = await r.json();
-            if (minha !== versao) return;
-            csrf = dados.csrf;
-            colecao = dados.dados;
-            pintar();
-        } catch {
-            if (minha !== versao) return;
+            const {resposta, json} = await jsonAgrobanc('acesso.php?feira=1', {cache:'no-store'});
+            if (!resposta.ok || typeof json?.dados?.autenticada !== 'boolean') throw erroAgrobanc(resposta, json);
+            csrf = json.csrf;
+            colecao = json.dados;
+            falhaColecao = null;
+        } catch (erro) {
             colecao = null;
-            falhaColecao = true;
-            pintar();
+            falhaColecao = erro;
         }
+        pintar();
+    }
+    function carregar() {
+        if (!consulta) consulta = consultarColecao().finally(() => { consulta = null; });
+        return consulta;
     }
     async function alterar(acao,dados) {
         if (gravando) return;
         gravando = true;
         try {
-            if (!colecao) await carregar();
-            if (!colecao) throw Error();
+            if (!colecao || consulta) await carregar();
+            if (!colecao) throw falhaColecao;
             if (!colecao.autenticada) {
-                if (acao === 'estatistica') { localStorage.setItem('agrobanc-estatistica',dados.valor); metrica(dados.valor); return; }
+                if (acao === 'estatistica') {
+                    preferencia = dados.valor;
+                    try { localStorage.setItem('agrobanc-estatistica',preferencia); } catch { /* Preferência nesta tela. */ }
+                    metrica(preferencia);
+                    return;
+                }
                 pedirEntrada();
                 return;
             }
-            ++versao;
-            const r = await fetch('acesso.php', {method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
+            const {resposta, json} = await jsonAgrobanc('acesso.php', {method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
                 body:JSON.stringify({acao,...dados})});
-            const resposta = await r.json();
-            if (!r.ok) {
+            if (!resposta.ok || !json?.dados) {
                 await carregar();
                 if (colecao?.autenticada === false) { pedirEntrada(); return; }
-                throw Error(resposta.erro);
+                throw erroAgrobanc(resposta,json);
             }
-            colecao = resposta.dados;
-            csrf = resposta.csrf;
+            colecao = json.dados;
+            csrf = json.csrf;
             pintar();
             aviso(acao === 'estatistica' ? 'Preferência salva.' : acao === 'seguir' ? 'Bancas acompanhadas atualizadas.' : 'Favoritos atualizados.');
         } catch (e) {
             pintar();
             aviso(e.message === 'alterado' ? 'A oferta mudou. Atualize a feira.' : e.message === 'colecaoCheia' ?
-                'Sua coleção chegou a 200 itens. Remova um para continuar.' : 'Confira sua conexão e tente novamente.', true);
+                'Sua coleção chegou a 200 itens. Remova um para continuar.' : avisoRedeAgrobanc(e) || 'Confira sua conexão e tente novamente.', true);
         } finally { gravando = false; }
     }
     document.addEventListener('click', e => {
@@ -137,7 +142,7 @@ const pessoal = (() => {
         if (menu && !menu.contains(e.target)) menu.open = false;
         const link = e.target.closest('a[href]');
         if (link && !link.hasAttribute('data-voltar') && link.origin === location.origin) {
-            sessionStorage.setItem('agrobanc-destino', link.href);
+            try { sessionStorage.setItem('agrobanc-destino', link.href); } catch { /* Navegação nativa. */ }
         }
         const b = e.target.closest('[data-salvar], [data-seguir], [data-painel], [data-voltar]');
         if (!b) return;

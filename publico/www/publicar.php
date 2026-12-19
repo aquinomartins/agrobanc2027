@@ -15,6 +15,7 @@ if (!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) {
     http_response_code(405);
     exit;
 }
+require_once __DIR__ . '/interface.php';
 ?>
 <!doctype html>
 <html lang="pt-BR">
@@ -22,17 +23,20 @@ if (!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Publicar produto · Agrobanc</title>
-<link rel="stylesheet" href="feira.css">
+<link rel="stylesheet" href="feira.css?v=9">
 <link rel="stylesheet" href="atendimento.css">
-<script defer src="publicar.js?v=2"></script>
+<script defer src="rede.js?v=1"></script>
+<script defer src="retorno.js?v=2"></script>
+<script defer src="publicar.js?v=3"></script>
 </head>
-<body>
-<header><div class="linha"><a class="marca" href="index.php">Agrobanc</a><a href="conta.php">Minha conta</a></div></header>
+<body class="aplicacao">
+<?php cabecalhoAgrobanc('publicar'); ?>
 <main class="publicacao">
 <h1>Publicar produto</h1>
 <p id="nome-banca"></p>
 <p id="estado-publicacao" role="status">Consultando sua banca…</p>
 <a id="entrar-publicacao" href="conta.php?voltar=feira" hidden>Entrar para publicar</a>
+<a id="repetir-publicacao" href="">Tentar novamente</a>
 <form id="publicacao" method="post" hidden>
 <div class="publicacao-linha">
 <label>Tirar foto do produto
@@ -82,5 +86,6 @@ if (!in_array($_SERVER['REQUEST_METHOD'],['GET','HEAD'],true)) {
 <nav id="resultado-publicacao" aria-label="Oferta publicada"></nav>
 <noscript><p>Ative JavaScript para publicar uma oferta.</p></noscript>
 </main>
+<?php rodapeAgrobanc('publicar'); ?>
 </body>
 </html>

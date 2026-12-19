@@ -85,6 +85,8 @@ try {
     require __DIR__ . '/navegador-feira.php';
     require __DIR__ . '/navegador-comparacoes.php';
     require __DIR__ . '/navegador-contas.php';
+    cdpConta('Page.addScriptToEvaluateOnNewDocument',['source'=>
+        'AbortSignal.timeout=undefined; crypto.randomUUID=undefined; window.createImageBitmap=undefined;']);
     require __DIR__ . '/navegador-catalogo.php';
     require __DIR__ . '/navegador-troca.php';
     require __DIR__ . '/navegador-atendimento.php';

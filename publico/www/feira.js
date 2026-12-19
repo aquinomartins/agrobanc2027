@@ -16,7 +16,7 @@ function desatualizada(secao) {
     secao.dataset.vencida = '1';
     const painel = secao.querySelector('aside');
     if (painel) painel.hidden = true;
-    secao.querySelectorAll('[data-trocar],[data-salvar]').forEach(b => { b.disabled = true; });
+    secao.querySelectorAll('[data-trocar]').forEach(b => { b.disabled = true; });
     const link = document.createElement('a');
     link.href = location.href;
     link.textContent = 'Atualizar a feira';
@@ -56,7 +56,7 @@ async function trocar(secao, lado) {
         return;
     }
     // Após uma resposta perdida a primeira ação sempre reconcilia a mesma solicitação.
-    const dados = pendente?.dados ?? {evento:'trocar', chave:crypto.randomUUID().replaceAll('-',''), posicao:lado,
+    const dados = pendente?.dados ?? {evento:'trocar', chave:chaveAcaoAgrobanc(), posicao:lado,
         contexto:secao.dataset.contexto, revisao:Number(secao.dataset.revisao), id:secao.dataset.par, token:secao.dataset.token,
         mantida:cards[2-lado].dataset.oferta, substituida:cards[lado-1].dataset.oferta};
     const operacao = {dados, ocupada:true};
@@ -69,7 +69,7 @@ async function trocar(secao, lado) {
     acionador.textContent = '…';
     alvo.setAttribute('aria-busy','true');
     try {
-        const resposta = await fetch('feira.php', {method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)});
+        const {resposta, json} = await jsonAgrobanc('feira.php', {method:'POST', headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)});
         if (!valido()) return;
         if ([404,409].includes(resposta.status)) {
             desatualizada(secao).scrollIntoView({block:'nearest'});
@@ -77,7 +77,7 @@ async function trocar(secao, lado) {
             return;
         }
         if (!resposta.ok) throw Error();
-        const {dados:retorno} = await resposta.json();
+        const retorno = json?.dados;
         if (!valido()) return;
         if (retorno.resultado === 'sem_alternativa') {
             pendencias.delete(secao);
@@ -124,7 +124,7 @@ async function trocar(secao, lado) {
     }
 }
 
-document.addEventListener('click', async e => {
+document.addEventListener('click', e => {
     const resumo = e.target.closest('.analise-expansivel > summary');
     if (resumo) {
         const analise = resumo.parentElement;
@@ -134,12 +134,12 @@ document.addEventListener('click', async e => {
         return;
     }
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const linkDireto = e.target.closest('.produto h2 a,.analise-link,[data-banca-abrir]');
+    const linkDireto = e.target.closest('.produto h2 a,.analise-link,[data-banca-abrir],[data-abrir]');
     if (linkDireto) {
         navegacaoFeira.gravar(linkDireto.closest('[data-par]'));
         return;
     }
-    const b = e.target.closest('[data-trocar],[data-abrir],[data-detalhe-pos],[data-filtro]');
+    const b = e.target.closest('[data-trocar],[data-filtro]');
     if (!b) return;
     if (b.hasAttribute('data-filtro')) {
         const campo = b.form.elements.namedItem(b.dataset.filtro);
@@ -148,36 +148,7 @@ document.addEventListener('click', async e => {
         campo.scrollIntoView({block:'nearest'});
         return;
     }
-    const secao = b.closest('[data-par]');
-    const posicao = Number(b.closest('[data-posicao]')?.dataset.posicao ?? b.dataset.detalhePos);
-    if (b.hasAttribute('data-trocar')) { trocar(secao,posicao); return; }
-    e.preventDefault();
-    if (secao?.dataset.vencida) {
-        const atualizar = secao.querySelector('.estado-par a');
-        atualizar.focus({preventScroll:true});
-        atualizar.scrollIntoView({block:'nearest'});
-        return;
-    }
-    if (b.getAttribute('aria-busy') === 'true') return;
-    const id = secao?.dataset.par ?? b.closest('[data-detalhe]').dataset.detalhe;
-    b.setAttribute('aria-busy','true');
-    try {
-        const r = await fetch('feira.php?id=' + id,{cache:'no-store'}).catch(() => null);
-        if (!b.isConnected || filtrando) return;
-        if (r?.status === 409 || r?.status === 404) {
-            if (secao) {
-                desatualizada(secao).scrollIntoView({block:'nearest'});
-            } else location.reload();
-            return;
-        }
-        if (secao) navegacaoFeira.gravar(secao);
-        const destino = new URL(b.href);
-        if (r?.ok) eventoOferta(id,posicao,'abrir');
-        else destino.searchParams.delete('par');
-        location.assign(destino);
-    } finally {
-        b.removeAttribute('aria-busy');
-    }
+    trocar(b.closest('[data-par]'), Number(b.closest('[data-posicao]').dataset.posicao));
 });
 
 function irParaOfertasRecentes(raiz) {
