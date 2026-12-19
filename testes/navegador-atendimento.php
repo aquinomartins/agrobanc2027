@@ -36,10 +36,31 @@ try {
     }
     driver("$sessao/cookie", null, 'DELETE');
     $pera = e05DemoId('oferta-pera-rita');
-    abrirE06('loja.php?id=' . $ritaE07 . '&oferta=' . $pera . '#oferta-' . $pera);
-    js("Array.from(document.querySelectorAll(':target .acoes-loja a')).find(a=>a.href.includes('atendimento.php?oferta=')).click()");
-    aguardar(fn() => js("return document.querySelector('#entrar-atendimento') && !document.querySelector('#entrar-atendimento').hidden"),
-        'autenticação pedida para mensagem privada');
+    $paginaAtendimento = "$lab/publico/feira/atendimento.php";
+    $htmlAtendimento = file_get_contents($paginaAtendimento);
+    $legada = str_replace([
+        '<script defer src="rede.js?v=1"></script>',
+        '<a id="recarregar" href="">Tentar novamente</a>',
+        '<button type="button" id="revisar-pedido" hidden>Revisar pedido</button>',
+    ], '', $htmlAtendimento, $ajustesAtendimento);
+    conferir($ajustesAtendimento === 3, 'reproduzir HTML anterior na conversa');
+    file_put_contents($paginaAtendimento, $legada);
+    cdpConta('Network.enable', []);
+    cdpConta('Network.setBlockedURLs', ['urls'=>['*rede.js*']]);
+    try {
+        abrirE06('loja.php?id=' . $ritaE07 . '&oferta=' . $pera . '#oferta-' . $pera);
+        js("Array.from(document.querySelectorAll(':target .acoes-loja a')).find(a=>a.href.includes('atendimento.php?oferta=')).click()");
+        aguardar(fn() => js("return document.querySelector('#estado-atendimento').textContent.includes('Falha ao carregar') &&
+            document.querySelector('#recarregar')?.hidden===false"), 'falha de script sai do carregamento');
+        cdpConta('Network.setBlockedURLs', ['urls'=>[]]);
+        js("document.querySelector('#recarregar').click()");
+        aguardar(fn() => js("return document.querySelector('#entrar-atendimento')?.hidden===false"),
+            'nova tentativa restaura a autenticação para a mensagem privada');
+    } finally {
+        cdpConta('Network.setBlockedURLs', ['urls'=>[]]);
+        cdpConta('Network.disable', []);
+        file_put_contents($paginaAtendimento, $htmlAtendimento);
+    }
     js("document.querySelector('#entrar-atendimento').click()");
     aguardar(fn() => js("return !!document.querySelector('[name=email]')"), 'página de entrada');
     js("document.querySelector('[name=email]').value=arguments[0].email;document.querySelector('[name=senha]').value=arguments[0].senha;
@@ -49,7 +70,7 @@ try {
         'canal da oferta e envio explícito');
     js("document.querySelector('#texto').value='Ainda tem para sábado? <b>Mensagem literal</b>';
         document.querySelector('#enviar').requestSubmit()");
-    aguardar(fn() => js("return document.querySelector('#mensagens li')?.textContent.includes('<b>Mensagem literal</b>')"), 'mensagem buyer');
+    aguardar(fn() => js("return document.querySelector('#mensagens li[data-propria]')?.textContent.includes('<b>Mensagem literal</b>')"), 'mensagem enviada pelo comprador');
     $canalNavegador = js("return new URL(location.href).searchParams.get('id')");
     driver("$sessao/cookie", null, 'DELETE');
     abrirE06('conta.php');
@@ -61,12 +82,21 @@ try {
     js("Array.from(document.links).find(a=>a.href.includes(arguments[0])).click()", [$canalNavegador]);
     aguardar(fn() => js("return document.querySelector('#mensagens li')?.textContent.includes('Mensagem literal')"), 'atendente lê a mensagem');
     js("document.querySelector('#texto').value='Sim, na janela da oferta.'; document.querySelector('#enviar').requestSubmit()");
-    aguardar(fn() => js("return document.querySelector('#mensagens li[data-lado=banca]')?.textContent.includes('Sim, na janela')"),
+    aguardar(fn() => js("return document.querySelector('#mensagens li[data-lado=banca][data-propria]')?.textContent.includes('Sim, na janela') &&
+        !document.querySelector('#mensagens li[data-lado=comprador]').hasAttribute('data-propria')"),
         'atendente responde pelo próprio painel');
     cdpConta('Emulation.setDeviceMetricsOverride', ['width'=>320,'height'=>840,'deviceScaleFactor'=>1,'mobile'=>true]);
     conferir(js("document.documentElement.style.fontSize='200%';return document.documentElement.scrollWidth <= innerWidth"),
         'conversa em 320 px com fonte ampliada');
-    echo "OK · E07.1 Chromium · cotação responsiva, anúncio, retorno de login, conversa do comprador e resposta da banca.\n";
+    driver("$sessao/cookie", null, 'DELETE');
+    abrirE06('atendimento.php?id=' . $canalNavegador);
+    aguardar(fn() => js("return document.querySelector('#entrar-atendimento')?.hidden===false"),'comprador retoma pelo canal');
+    js("document.querySelector('#entrar-atendimento').click()");
+    aguardar(fn() => js("return !!document.querySelector('#conteudo input[name=email]')"),'entrada ao retomar conversa');
+    passoConta("await salvar('entrar',arguments[0],'')",[$loginE06]);
+    aguardar(fn() => js("return document.querySelector('#mensagens li[data-lado=banca]:not([data-propria])')?.textContent.includes('Sim, na janela')"),
+        'comprador recebe a resposta da banca na mesma conversa');
+    echo "OK · E07.1 Chromium · recuperação do carregamento, mensagens dos dois lados e cotação responsiva.\n";
 } finally {
     cdpConta('Page.removeScriptToEvaluateOnNewDocument',['identifier'=>$semArmazenamento]);
     configEnsaio('Feira',$leitura);

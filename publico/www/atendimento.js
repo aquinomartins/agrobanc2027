@@ -10,6 +10,7 @@ let csrf = '';
 let geracao = 0;
 let timer;
 let lendo = false;
+let abrindo = false;
 let iniciada = false;
 let intervalo = 12000;
 let inicio;
@@ -20,14 +21,27 @@ let cotacaoExibida = false;
 let ultimaCotacao;
 let chaveRevisao;
 let autenticada = false;
-const revisar = $('#revisar-pedido');
 const abaConversa = $('#conversa');
 const areaMensagens = $('#mensagens');
 const formulario = $('#enviar');
 const texto = $('#texto');
 const formCotacao = $('#calcular');
 const estado = $('#estado-atendimento');
+const recarregar = $('#recarregar') || link('Tentar novamente', '');
+if (!recarregar.isConnected) {
+    recarregar.id = 'recarregar';
+    estado.after(recarregar);
+}
+const revisar = $('#revisar-pedido') || document.createElement('button');
+if (!revisar.isConnected) {
+    revisar.type = 'button';
+    revisar.id = 'revisar-pedido';
+    revisar.textContent = 'Revisar pedido';
+    revisar.hidden = true;
+    $('#cotacao').append(revisar);
+}
 const erros = {
+    arquivosAtendimento: 'Falha ao carregar os arquivos desta tela. Tente novamente.',
     sessao: 'Entre na sua conta para continuar.',
     csrf: 'Sua sessão mudou. Entre novamente para continuar.',
     negado: 'Seu perfil não tem acesso a este atendimento.',
@@ -55,10 +69,13 @@ async function api(acao = '', dados = {}) {
 }
 
 function informar(erro, fallback = 'A conexão falhou. Tente novamente.') {
-    estado.textContent = erros[erro.message] || avisoRedeAgrobanc(erro) || fallback;
+    estado.textContent = erros[erro.message] || (typeof avisoRedeAgrobanc === 'function' && avisoRedeAgrobanc(erro)) || fallback;
     if (['sessao','csrf','negado','conversaIndisponivel'].includes(erro.message)) {
         parar();
         abaConversa.hidden = true;
+        $('#caixa-conversas').hidden = true;
+        $('#lista-conversas').replaceChildren();
+        pagina = undefined;
         areaMensagens.replaceChildren();
         texto.value = '';
         envio = null;
@@ -96,7 +113,11 @@ async function caixa() {
     const lista = $('#lista-conversas');
     for (const item of dados.conversas) {
         const li = document.createElement('li');
-        li.append(link(item.produto + ' · ' + (banca ? item.cliente : item.vendedor), urlAtendimento({id:item.id})));
+        const a = link(banca ? item.cliente : item.vendedor, urlAtendimento({id:item.id}));
+        const produto = document.createElement('small');
+        produto.textContent = item.produto;
+        a.append(produto);
+        li.append(a);
         lista.append(li);
     }
     pagina = dados.antes;
@@ -112,13 +133,16 @@ function pintarMensagens(mensagens, anteriores) {
     for (const m of mensagens) {
         const li = document.createElement('li');
         li.dataset.lado = m.lado;
+        li.toggleAttribute('data-propria', m.lado === (banca ? 'banca' : 'comprador'));
         const autor = document.createElement('strong');
         autor.textContent = m.nome + (m.lado === 'banca' ? ' · Banca' : ' · Comprador');
-        const data = document.createElement('small');
-        data.textContent = dataHora.format(new Date(m.enviada.replace(' ', 'T').slice(0,23) + 'Z'));
+        const data = document.createElement('time');
+        data.dateTime = m.enviada.replace(' ', 'T').slice(0,23) + 'Z';
+        const instante = new Date(data.dateTime);
+        if (!Number.isNaN(instante.getTime())) data.textContent = dataHora.format(instante);
         const corpo = document.createElement('p');
         corpo.textContent = m.texto;
-        li.append(autor, data, corpo);
+        li.append(autor, corpo, data);
         fragmento.append(li);
         inicio = Math.min(inicio ?? m.numero, m.numero);
         fim = Math.max(fim ?? m.numero, m.numero);
@@ -140,18 +164,23 @@ async function ler(anteriores = false, manual = false) {
             $('#titulo-atendimento').textContent = dados.canal.produto + ' · ' + (banca ? dados.canal.cliente : dados.canal.vendedor);
             $('#voltar-atendimento').replaceChildren(link('Ver conversas', urlAtendimento()), voltarLoja(dados.canal.banca, dados.canal.oferta));
         }
+        const altura = areaMensagens.scrollHeight;
+        const posicao = areaMensagens.scrollTop;
+        const acompanhar = !iniciada || altura - posicao - areaMensagens.clientHeight < 36;
         pintarMensagens(dados.mensagens, anteriores);
         if (anteriores || !iniciada) $('#anteriores').hidden = !dados.mais;
         if (manual || !iniciada || dados.mensagens.length) estado.textContent = areaMensagens.children.length ? '' : 'A conversa começa com sua primeira mensagem.';
         iniciada = true;
         abaConversa.hidden = false;
+        if (anteriores) areaMensagens.scrollTop = posicao + areaMensagens.scrollHeight - altura;
+        else if (acompanhar) areaMensagens.scrollTop = areaMensagens.scrollHeight;
         formulario.hidden = !dados.canal.atendendo;
         if (formulario.hidden) estado.textContent = erros.atendimentoPausado;
         intervalo = dados.mensagens.length ? 12000 : Math.min(intervalo * 1.5, 45000);
     } catch (erro) {
         if (atualizacao !== geracao) return;
         informar(erro, 'Não foi possível atualizar as mensagens. Use Atualizar mensagens para tentar novamente.');
-        if (!iniciada) $('#recarregar').hidden = false;
+        if (!iniciada) recarregar.hidden = !$('#entrar-atendimento').hidden;
         intervalo = erro.message === 'limite' ? 120000 : Math.min(intervalo * 2, 60000);
     } finally {
         lendo = false;
@@ -188,7 +217,7 @@ async function calcular(pacotes) {
         estado.textContent = 'Cotação calculada.';
     } catch (erro) {
         informar(erro);
-        $('#recarregar').hidden = cotacaoExibida || ['alterado','ofertaIndisponivel','campos'].includes(erro.message);
+        recarregar.hidden = cotacaoExibida || ['alterado','ofertaIndisponivel','campos'].includes(erro.message);
     } finally {
         formCotacao.elements.pacotes.disabled = false;
         formCotacao.elements.modalidade.disabled = false;
@@ -196,11 +225,31 @@ async function calcular(pacotes) {
     }
 }
 
+function carregarArquivo(endereco) {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = endereco;
+        script.onload = resolve;
+        script.onerror = () => {
+            script.remove();
+            reject(new Error('arquivosAtendimento'));
+        };
+        document.head.append(script);
+    });
+}
+
 async function abrir() {
-    $('#recarregar').hidden = true;
+    if (abrindo) return;
+    abrindo = true;
+    recarregar.hidden = true;
     $('#entrar-atendimento').hidden = true;
     estado.textContent = 'Carregando…';
     try {
+        if (typeof jsonAgrobanc !== 'function') await carregarArquivo('rede.js?v=1');
+        if (cotando && typeof apresentarTermos !== 'function') await carregarArquivo('termos.js');
+        if (typeof jsonAgrobanc !== 'function' || (cotando && typeof apresentarTermos !== 'function')) {
+            throw new Error('arquivosAtendimento');
+        }
         const sessao = await api();
         autenticada = sessao.autenticada;
         if (cotando) {
@@ -221,11 +270,13 @@ async function abrir() {
         else { $('#titulo-atendimento').textContent = banca ? 'Conversas da banca' : 'Minhas conversas'; await caixa(); }
     } catch (erro) {
         informar(erro);
-        $('#recarregar').hidden = ['sessao','csrf','negado','campos','ofertaIndisponivel','conversaIndisponivel'].includes(erro.message);
+        recarregar.hidden = ['sessao','csrf','negado','campos','ofertaIndisponivel','conversaIndisponivel'].includes(erro.message);
+    } finally {
+        abrindo = false;
     }
 }
 
-$('#recarregar').addEventListener('click', abrir);
+recarregar.addEventListener('click', evento => { evento.preventDefault(); abrir(); });
 $('#mais-conversas').addEventListener('click', async evento => {
     const botao = evento.currentTarget;
     botao.disabled = true;
@@ -284,6 +335,7 @@ formulario.addEventListener('submit', async e => {
         texto.value = '';
         envio = null;
         estado.textContent = 'Mensagem enviada.';
+        areaMensagens.scrollTop = areaMensagens.scrollHeight;
         if (!lendo) await ler(false,true);
     } catch (erro) {
         if (atualizacao === geracao) informar(erro, 'Não foi possível confirmar o envio. Envie de novo com o mesmo texto para recuperar o resultado.');

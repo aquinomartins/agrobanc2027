@@ -21,20 +21,20 @@ require_once __DIR__ . '/interface.php';
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Atendimento · Agrobanc</title>
+<title><?= isset($_GET['cotacao']) ? 'Cotação' : 'Conversas' ?> · Agrobanc</title>
 <link rel="stylesheet" href="feira.css?v=9">
-<link rel="stylesheet" href="atendimento.css">
+<link rel="stylesheet" href="atendimento.css?v=2">
 <script defer src="rede.js?v=1"></script>
 <script defer src="retorno.js?v=2"></script>
 <script defer src="termos.js"></script>
-<script defer src="atendimento.js?v=2"></script>
+<script defer src="atendimento.js?v=3"></script>
 </head>
 <body class="aplicacao">
 <?php cabecalhoAgrobanc('atendimento'); ?>
-<main>
-<h1 id="titulo-atendimento">Atendimento</h1>
-<p role="status" id="estado-atendimento">Carregando…</p>
-<button id="recarregar" type="button" hidden>Tentar novamente</button>
+<main class="pagina-atendimento">
+<h1 id="titulo-atendimento"><?= isset($_GET['cotacao']) ? 'Cotação' : 'Conversas' ?></h1>
+<p role="status" id="estado-atendimento">Se a tela não abrir, tente recarregar.</p>
+<a id="recarregar" href="">Tentar novamente</a>
 <a id="entrar-atendimento" href="conta.php?voltar=feira" hidden>Entrar para continuar</a>
 <nav id="voltar-atendimento" aria-label="Atalhos de atendimento"></nav>
 <section id="caixa-conversas" aria-label="Conversas" hidden>
@@ -46,11 +46,11 @@ require_once __DIR__ . '/interface.php';
 <button id="anteriores" type="button" hidden>Mensagens anteriores</button>
 <button id="atualizar-mensagens" type="button">Atualizar mensagens</button>
 </div>
-<ol id="mensagens" aria-label="Mensagens"></ol>
+<ol id="mensagens" aria-label="Mensagens" tabindex="0"></ol>
 <form id="enviar">
-<label for="texto">Mensagem</label>
-<textarea id="texto" rows="3" maxlength="2000" required></textarea>
-<button type="submit">Enviar mensagem</button>
+<label class="apenas-leitor" for="texto">Mensagem</label>
+<textarea id="texto" rows="2" maxlength="2000" placeholder="Escreva uma mensagem" required></textarea>
+<button type="submit" aria-label="Enviar mensagem">Enviar</button>
 </form>
 </section>
 <section id="cotacao" aria-label="Cotação da oferta" hidden>
