@@ -10,6 +10,14 @@ const verificar = $('#verificar-pedido');
 const entrar = $('#entrar-pedido');
 const retirada = $('#retirada-pedido');
 const acoesRetirada = $('#acoes-retirada');
+const lista = $('#lista-conversas');
+const mais = $('#mais-pedidos');
+const recarregar = $('#recarregar-pedidos') || link('Tentar novamente','');
+if (!recarregar.isConnected) {
+    recarregar.id = 'recarregar-pedidos';
+    estado.after(recarregar);
+}
+let abrindo = false;
 let operacaoPendente;
 const fases = {confirmado:'Pedido confirmado', preparo:'Em preparo', pronto:'Pronto para retirada',
     entregue:'Saída registrada', concluido:'Compra concluída', cancelado:'Pedido cancelado'};
@@ -18,10 +26,12 @@ const acoes = {preparar:'Iniciar preparo', pronto:'Marcar como pronto', saida:'R
 const historico = {preparar:'Preparo iniciado', pronto:'Pronto para retirada', saida:'Saída física registrada',
     pagamento:'Pagamento declarado', receber:'Recebimento confirmado', cancelar:'Pedido cancelado', estorno_integral:'Estorno integral'};
 const dataHora = new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'});
+const moeda = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 let csrf = '';
 let resumo;
 let pagina;
 const estadoErro = {
+    arquivosPedidos:'Falha ao carregar os arquivos de pedidos. Tente novamente.',
     ausente:'Pedido indisponível para esta conta.',
     negado:'Seu perfil não tem acesso a estes pedidos.',
     campos:'Confira a referência do pedido.',
@@ -60,9 +70,14 @@ async function api(acao, dados = {}) {
 }
 
 function informar(erro) {
-    estado.textContent = estadoErro[erro.message] || avisoRedeAgrobanc(erro) || 'Não foi possível verificar. Consulte o pedido novamente.';
+    estado.textContent = estadoErro[erro.message] || (typeof avisoRedeAgrobanc === 'function' && avisoRedeAgrobanc(erro))
+        || 'Não foi possível consultar os pedidos. Tente novamente.';
     if (['sessao','csrf','ausente','negado'].includes(erro.message)) {
         $('#termos').replaceChildren();
+        if ($('#titulo-termos')) $('#titulo-termos').hidden = true;
+        lista.replaceChildren();
+        pagina = undefined;
+        mais.hidden = true;
         formulario.hidden = true;
         retirada.hidden = true;
         entrar.hidden = !['sessao','csrf'].includes(erro.message);
@@ -70,13 +85,30 @@ function informar(erro) {
     }
 }
 
+function carregarArquivo(endereco) {
+    return new Promise((resolve,reject) => {
+        const script = document.createElement('script');
+        script.src = endereco;
+        script.onload = resolve;
+        script.onerror = () => {
+            script.remove();
+            reject(new Error('arquivosPedidos'));
+        };
+        document.head.append(script);
+    });
+}
+
+function mostrarTermos(dados) {
+    apresentarTermos($('#termos'),dados);
+    if ($('#titulo-termos')) $('#titulo-termos').hidden = false;
+}
+
 function gravarComprovante(dados) {
     const t = dados.termos;
-    const moeda = valor => (valor/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
     const data = valor => dataHora.format(new Date(valor*1000));
     const texto = [
         'Agrobanc · Comprovante do pedido', 'Pedido ' + dados.pedido, 'Banca ' + t.vendedor,
-        'Produto ' + t.nome, 'Pacotes ' + t.pacotes, 'Valor por pacote ' + moeda(t.preco), 'Total ' + moeda(t.total),
+        'Produto ' + t.nome, 'Pacotes ' + t.pacotes, 'Valor por pacote ' + moeda.format(t.preco/100), 'Total ' + moeda.format(t.total/100),
         'Retirada de ' + data(t.retirada) + ' a ' + data(t.ate), 'Local ' + t.ponto,
         'Situação ' + fases[dados.fase], $('#pagamento-pedido').textContent,
         $('#recebimento-pedido').textContent, ''
@@ -170,7 +202,7 @@ function pintar(dados) {
     $('#titulo-pedido').textContent = dados.pedido ? (dados.pagamento === 'estorno_integral' ? 'Estorno registrado' : (fases[dados.fase] || fases.confirmado)) : 'Revise seu pedido';
     estado.textContent = dados.pedido ? 'Pedido ' + dados.pedido
         : vencida ? estadoErro.intencaoExpirada : 'Confira o valor e a retirada antes de confirmar.';
-    apresentarTermos($('#termos'), {...t, validade:revisao ? dados.validade : null});
+    mostrarTermos({...t, validade:revisao ? dados.validade : null});
     const parametros = new URLSearchParams({id:t.banca, oferta:t.id});
     if (t.comparacao) parametros.set('par',t.comparacao);
     const loja = 'loja.php?' + parametros + '#oferta-' + t.id;
@@ -178,7 +210,7 @@ function pintar(dados) {
     feira.dataset.retomarFeira = '';
     $('#voltar-atendimento').replaceChildren(link(revisao ? 'Voltar à loja e ajustar' : 'Ver anúncio',loja),
         link(banca ? 'Pedidos da banca' : 'Meus pedidos',banca ? 'pedido.php?banca=' + encodeURIComponent(banca) : 'pedido.php'),feira);
-    navegacaoFeira.adaptar();
+    if (typeof navegacaoFeira !== 'undefined') navegacaoFeira.adaptar();
     pintarRetirada(dados);
 }
 
@@ -191,20 +223,37 @@ async function consultar() {
 
 async function listar() {
     const dados = await api('pedidosListar', {...(banca ? {banca} : {}), ...(pagina ? {antes:pagina} : {})});
-    const lista = $('#lista-conversas');
     for (const item of dados.pedidos) {
         const li = document.createElement('li');
         const p = new URLSearchParams({intencao:item.intencao});
         if (banca) p.set('banca',banca);
-        li.append(link(item.termos.nome + ' · ' + item.termos.vendedor + ' · ' + (fases[item.fase] || fases.confirmado) + ' · ' + item.pedido,'pedido.php?' + p));
+        const cartao = link('', 'pedido.php?' + p);
+        cartao.className = 'cartao-pedido';
+        const produto = document.createElement('strong');
+        produto.textContent = item.termos.nome;
+        const situacao = document.createElement('span');
+        situacao.className = 'situacao-pedido';
+        situacao.textContent = item.pagamento === 'estorno_integral' ? 'Estorno registrado' : (fases[item.fase] || fases.confirmado);
+        const resumo = document.createElement('small');
+        const pacotes = item.termos.pacotes;
+        resumo.textContent = [banca ? '' : item.termos.vendedor, pacotes + (pacotes === 1 ? ' pacote' : ' pacotes')].filter(Boolean).join(' · ');
+        const total = document.createElement('strong');
+        total.textContent = item.termos.total === null ? 'A combinar' : moeda.format(item.termos.total/100);
+        const data = document.createElement('time');
+        const instante = new Date((item.criado || '').replace(' ','T').slice(0,23) + 'Z');
+        if (!Number.isNaN(instante.getTime())) {
+            data.dateTime = instante.toISOString();
+            data.textContent = dataHora.format(instante);
+        }
+        cartao.append(produto,situacao,resumo,total,data);
+        li.append(cartao);
         lista.append(li);
     }
     pagina = dados.antes;
-    $('#mais-pedidos').hidden = !pagina;
+    mais.hidden = !pagina;
     estado.textContent = lista.children.length ? '' : 'Nenhum pedido confirmado.';
 }
 
-entrar.href = retornoContaAgrobanc.entrada();
 verificar.addEventListener('click', async () => {
     verificar.disabled = true;
     try { await consultar(); } catch (erro) { informar(erro); } finally { verificar.disabled = false; }
@@ -224,7 +273,7 @@ formulario.addEventListener('submit', async e => {
             informar(erro);
             if (erro.cotacao) {
                 $('#titulo-pedido').textContent = 'Termos atualizados';
-                apresentarTermos($('#termos'),erro.cotacao);
+                mostrarTermos(erro.cotacao);
             }
             verificar.hidden = erro.message !== 'chaveUsada';
         } else {
@@ -239,23 +288,39 @@ formulario.addEventListener('submit', async e => {
         }
     } finally { botao.disabled = false; }
 });
-$('#mais-pedidos').addEventListener('click', async e => {
+mais.addEventListener('click', async e => {
     const botao = e.currentTarget;
     botao.disabled = true;
     try { await listar(); } catch (erro) { informar(erro); } finally { botao.disabled = false; }
 });
-window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
-(async () => {
+async function abrirPedidos() {
+    if (abrindo) return;
+    abrindo = true;
+    recarregar.hidden = true;
+    entrar.hidden = true;
+    estado.textContent = 'Consultando…';
     try {
+        if (typeof jsonAgrobanc !== 'function') await carregarArquivo('rede.js?v=1');
+        if (typeof jsonAgrobanc !== 'function' || typeof retornoContaAgrobanc === 'undefined') throw new Error('arquivosPedidos');
+        entrar.href = retornoContaAgrobanc.entrada();
         const sessao = await api();
         if (!sessao.autenticada) throw new Error('sessao');
-        if (id) await consultar();
-        else {
+        if (id) {
+            if (typeof apresentarTermos !== 'function') await carregarArquivo('termos.js');
+            if (typeof apresentarTermos !== 'function') throw new Error('arquivosPedidos');
+            await consultar();
+        } else {
             $('#titulo-pedido').textContent = banca ? 'Pedidos da banca' : 'Meus pedidos';
             await listar();
         }
     } catch (erro) {
         informar(erro);
-        if (id && !estadoErro[erro.message]) verificar.hidden = false;
+        recarregar.hidden = ['sessao','csrf','ausente','negado','campos'].includes(erro.message);
+    } finally {
+        abrindo = false;
     }
-})();
+}
+
+recarregar.addEventListener('click', evento => { evento.preventDefault(); abrirPedidos(); });
+window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+abrirPedidos();

@@ -33,3 +33,9 @@ A intenção guarda os termos revistos em bytes preservados. O pedido referencia
 - Em retorno, restrinja a aplicação durante a conferência. A E07.1 interpreta o saldo físico como disponível. Se existirem compromissos ativos, mantenha o serviço em manutenção e preserve a versão que os contabiliza até reconciliá-los. Após a conferência de saldo, restaure os pacotes anteriores em conjunto e preserve as tabelas e o histórico da 009.
 
 Os ensaios automatizados usam compradores distintos disputando ofertas do mesmo lote. Também cobrem reenvio, erro intermediário, consulta da banca e reprodução pelo auditor. Execute **php ferramentas/revisar.php --sem-caderno --navegador** para reproduzir o roteiro com dados descartáveis.
+
+## Atualizar a tela de pedidos
+
+Os cartões de **Meus pedidos** e **Pedidos da banca** mostram produto, situação, quantidade, valor e data. Abra um cartão para conferir o resumo, a retirada, o pagamento e o histórico. Uma falha na consulta oferece uma nova tentativa na mesma tela.
+
+Faça uma cópia dos arquivos a substituir. Envie os scripts e a folha de estilos da pasta `publico` do ZIP para a raiz web e substitua `pedido.php` por último. Preserve `acesso.php`, `ligacao.php` e a configuração da instalação. Esta atualização dispensa uma nova migração. Teste a lista e o mesmo pedido com as contas de comprador e vendedor. Para reverter, restaure os arquivos copiados.

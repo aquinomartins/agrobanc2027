@@ -1,0 +1,31 @@
+.pagina-pedidos { width: min(720px, 93%); overflow-wrap: anywhere }
+.pagina-pedidos #lista-conversas { display: grid; gap: 10px; margin: 18px 0 }
+.pagina-pedidos #lista-conversas:empty { display: none }
+.pagina-pedidos .cartao-pedido {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    align-items: start;
+    gap: 6px 12px;
+    padding: 14px;
+    border: 1px solid var(--borda);
+    border-radius: 14px;
+    background: white;
+    text-decoration: none;
+}
+.pagina-pedidos .cartao-pedido:is(:hover, :focus-visible) { border-color: var(--verde); background: #f1f7f2 }
+.cartao-pedido > :nth-child(even) { text-align: end }
+.cartao-pedido time { grid-column: 1 / -1; color: #50685e; font-size: .85rem }
+.situacao-pedido {
+    max-width: 13rem;
+    padding: 3px 8px;
+    border-radius: 8px;
+    color: var(--verde);
+    background: #e7f2e9;
+    font-size: .85rem;
+    font-weight: 650;
+}
+.pagina-pedidos #titulo-termos { margin-top: 22px }
+.pagina-pedidos #termos, .pagina-pedidos #retirada-pedido { background: #fff }
+.pagina-pedidos #retirada-pedido .acoes-conversa { padding: 8px 0; background: transparent }
+.pagina-pedidos #suporte-pedido { margin-bottom: 16px }
+.pagina-pedidos #confirmar-pedido button { width: 100% }
