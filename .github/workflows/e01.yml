@@ -23,7 +23,14 @@ jobs:
           export PATH="$RUNNER_TEMP/agb-bin:$PATH"
           export AGROBANC_CAPTURAS="$RUNNER_TEMP/capturas-e06"
           chromedriver --version
-          php ferramentas/revisar.php --sem-caderno --navegador
+          set -o pipefail
+          if ! php ferramentas/revisar.php --sem-caderno --navegador 2>&1 | tee "$RUNNER_TEMP/agrobanc-revisao.log"; then
+            falha=$(awk '/^(PHP )?Fatal error:/ { print substr($0, 1, 400); exit }' "$RUNNER_TEMP/agrobanc-revisao.log")
+            if [ -n "$falha" ]; then
+              printf '::error title=Primeira falha da revisão::%s\n' "${falha//%/%25}"
+            fi
+            exit 1
+          fi
       - name: Disponibilizar capturas da feira para revisão
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
